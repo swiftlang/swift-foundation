@@ -20,6 +20,8 @@ internal import _ForSwiftFoundation
 internal import os.log
 #endif
 
+internal import Synchronization
+
 @available(FoundationPreview 6.2, *)
 extension NotificationCenter {
     /// An optional identifier to associate a given message with a given type.
@@ -83,23 +85,23 @@ extension NotificationCenter {
         }
 
         fileprivate final class _NSNotificationObserverTokenWrapper: Hashable, @unchecked Sendable {
-            internal var token: _NSNotificationObserverToken?
+            private let token: Mutex<_NSNotificationObserverToken?>
             fileprivate weak var center: NotificationCenter?
 
             init(center: NotificationCenter, token: _NSNotificationObserverToken) {
-                self.token = token
+                self.token = Mutex(token)
                 self.center = center
             }
-            
 #if FOUNDATION_FRAMEWORK
             // Return value of a subclass's addObserver(), to be later handed to its removeObserver()
             internal var observer: AnyObject?
-            
+
             init(center: NotificationCenter, observer: AnyObject) {
+                self.token = Mutex(nil)
                 self.observer = observer
                 self.center = center
             }
-            
+
 #endif
             func remove() {
 #if FOUNDATION_FRAMEWORK
@@ -109,9 +111,14 @@ extension NotificationCenter {
                     return
                 }
 #endif
-                if let value = token {
+                // Take the token out atomically so that only the first of
+                // several concurrent calls unregisters it.
+                let value = token.withLock { value in
+                    defer { value = nil }
+                    return value
+                }
+                if let value {
                     self.center?._removeObserver(value)
-                    token = nil
                 }
             }
 
@@ -123,11 +130,11 @@ extension NotificationCenter {
 #if FOUNDATION_FRAMEWORK
                 guard lhs.observer === rhs.observer else { return false }
 #endif
-                return lhs.token == rhs.token
+                return lhs.token.withLock { $0 } == rhs.token.withLock { $0 }
             }
 
             func hash(into hasher: inout Hasher) {
-                hasher.combine(token)
+                hasher.combine(token.withLock { $0 })
 #if FOUNDATION_FRAMEWORK
                 hasher.combine(observer.map { ObjectIdentifier($0) })
 #endif
