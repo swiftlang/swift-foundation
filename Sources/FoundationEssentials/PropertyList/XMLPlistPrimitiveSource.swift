@@ -125,8 +125,7 @@ struct XMLPlistPrimitiveSource<Filter: ParseEventFilter & ~Copyable>: ParseEvent
 
     private mutating func advanceArrayFiltered<Sink: ParseEventSink & ~Copyable, View: FilterView & ~Copyable & ~Escapable>(into channel: inout IterativeParsingDriver<Self, Sink>, filter: borrowing View) throws -> Bool where Sink.Vocabulary == XMLPlistVocabulary {
         var f = channel.topSourceState
-        let target = filter.nextArrayIndex()
-        guard target >= 0 && target < f.sourceElementCount else { return false }
+        guard let target = filter.nextArrayIndex(), target < f.sourceElementCount else { return false }
         while f.placedCount < target {
             f.nextChildMapOffset = _nextMapOffset(after: f.nextChildMapOffset, in: top.map.value)
             f.placedCount &+= 1
