@@ -22,7 +22,7 @@ import Testing
 @Suite("Fixed Month Calendar")
 private struct FixedMonthCalendarTests {
 
-    private static let identifiers: [Calendar.Identifier] = [.coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura]
+    private static let identifiers: [Calendar.Identifier] = [.coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic]
 
     private static func calendar(_ identifier: Calendar.Identifier, timeZone: TimeZone = .gmt, firstWeekday: Int = 1, minimumDays: Int = 1) -> _CalendarFixedMonth {
         _CalendarFixedMonth(identifier: identifier, timeZone: timeZone, locale: nil, firstWeekday: firstWeekday, minimumDaysInFirstWeek: minimumDays, gregorianStartDate: nil)
@@ -166,6 +166,46 @@ private struct FixedMonthCalendarTests {
         #expect(wrong.isEmpty, "first wrong years: \(wrong.prefix(3))")
     }
 
+    // Every hour of a local day has the same date, also in a time zone far east of UTC (UTC+10:30) on a day when a new month starts.
+    @Test func islamicLocalDayHasOneDate() throws {
+        let calendar = Self.calendar(.islamic, timeZone: try #require(TimeZone(secondsFromGMT: 37_800)))
+        let dayStart = try #require(calendar.date(from: DateComponents(year: 1446, month: 11, day: 1, hour: 0)))
+        #expect(dayStart == Self.date((2025, 4, 27), hour: 13) + 1800)
+        for hour in 0..<24 {
+            let components = calendar.dateComponents([.year, .month, .day], from: dayStart + Double(hour) * 3600)
+            #expect([components.year, components.month, components.day] == [1446, 11, 1], "hour \(hour)")
+        }
+    }
+
+    // Far from today, each month starts on the first day whose 00:00 UTC comes after the new moon. The day before is day 29 or 30 of the month before.
+    @Test(arguments: [-4_500_000, -1_000_000, -400_000, 3_600_000, 4_999_000])
+    func islamicFarYearsMonthStarts(_ year: Int) throws {
+        let calendar = Self.calendar(.islamic)
+        for month in 1...12 {
+            let first = try #require(calendar.date(from: DateComponents(year: year, month: month, day: 1, hour: 0)))
+            let milliseconds = first.timeIntervalSince1970 * 1000
+            #expect(_CalendarAstronomy.SimpleMoon.angleFromSun(atMilliseconds: milliseconds) >= 0, "month \(month)")
+            #expect(_CalendarAstronomy.SimpleMoon.angleFromSun(atMilliseconds: milliseconds - 86_400_000) < 0, "month \(month)")
+            let components = calendar.dateComponents([.year, .month, .day], from: first - 43200)
+            #expect(components.year == (month == 1 ? year - 1 : year) && components.month == (month == 1 ? 12 : month - 1), "month \(month)")
+            #expect(components.day == 29 || components.day == 30, "month \(month)")
+        }
+    }
+
+    // The `.islamic` table for AH 1300 to 1600 holds the same month starts as the computation from the moon.
+    @Test func islamicTableMatchesTheMoon() {
+        let calendar = Self.calendar(.islamic)
+        var wrong: [String] = []
+        for year in 1300...1600 {
+            for month in 1...12 {
+                let start = calendar.date(from: DateComponents(year: year, month: month, day: 1, hour: 12))
+                let fromMoon = Self.date(rataDie: 227_015 + _CalendarFixedMonth.Arithmetic.islamicMonthStartFromMoon(12 * (year - 1) + month - 1))
+                if start != fromMoon { wrong.append("\(year)-\(month)") }
+            }
+        }
+        #expect(wrong.isEmpty, "first wrong months: \(wrong.prefix(3))")
+    }
+
     // MARK: Building a date
 
     @Test(arguments: lenientCases)
@@ -226,7 +266,7 @@ private struct FixedMonthCalendarTests {
 
 #if !FOUNDATION_FRAMEWORK
     // In the package build, Calendar(identifier:) uses this class for these identifiers. The framework build leaves the routing off for now.
-    @Test(arguments: [Calendar.Identifier.coptic, .ethiopicAmeteMihret, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura])
+    @Test(arguments: [Calendar.Identifier.coptic, .ethiopicAmeteMihret, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic])
     func identifierUsesTheClass(_ identifier: Calendar.Identifier) throws {
         let type = try #require(_calendarClass(identifier: identifier))
         #expect(ObjectIdentifier(type) == ObjectIdentifier(_CalendarFixedMonth.self))
@@ -293,6 +333,11 @@ private struct FixedMonthCalendarTests {
         let ummAlQura = Self.calendar(.islamicUmmAlQura)
         #expect(ummAlQura.dateInterval(of: .era, for: today) == DateInterval(start: Self.date(rataDie: 227_015, hour: 0), duration: maximum))
         #expect(ummAlQura.dateInterval(of: .era, for: Self.date(rataDie: 100_000)) == nil)
+
+        let islamic = Self.calendar(.islamic)
+        #expect(islamic.dateInterval(of: .era, for: today) == DateInterval(start: Self.date(rataDie: 227_014, hour: 0), duration: maximum))
+        #expect(islamic.dateInterval(of: .era, for: Self.date(rataDie: 100_000)) == nil)
+        #expect(islamic.ordinality(of: .day, in: .era, for: Self.date(rataDie: 100_000)) == nil)
     }
 
     // MARK: Differences
@@ -424,7 +469,7 @@ private struct FixedMonthCalendarTests {
     // MARK: Day of year
 
     // The date is 2022-08-22 22:02:38 in GMT. The day of the year counts like the day, and the hour, minute and second count inside that day.
-    @Test(arguments: [(Calendar.Identifier.coptic, 346), (.ethiopicAmeteMihret, 346), (.ethiopicAmeteAlem, 346), (.persian, 155), (.indian, 154), (.islamicCivil, 24), (.islamicTabular, 25), (.islamicUmmAlQura, 24)])
+    @Test(arguments: [(Calendar.Identifier.coptic, 346), (.ethiopicAmeteMihret, 346), (.ethiopicAmeteAlem, 346), (.persian, 155), (.indian, 154), (.islamicCivil, 24), (.islamicTabular, 25), (.islamicUmmAlQura, 24), (.islamic, 25)])
     func dayOfYearOrdinality(_ identifier: Calendar.Identifier, _ dayOfYear: Int) {
         let calendar = Self.calendar(identifier)
         let date = Self.date((2022, 8, 22), hour: 22) + 158
@@ -513,6 +558,7 @@ private struct FixedMonthCalendarTests {
         (.islamicCivil, 1, 1..<6, 1..<7),
         (.islamicCivil, 4, 1..<5, 0..<6),
         (.islamicTabular, 7, 1..<5, 0..<6),
+        (.islamic, 4, 1..<5, 0..<6),
     ])
     func weekOfMonthLimits(_ identifier: Calendar.Identifier, _ minimumDays: Int, _ minimum: Range<Int>, _ maximum: Range<Int>) {
         let calendar = Self.calendar(identifier, minimumDays: minimumDays)
@@ -534,7 +580,7 @@ private struct FixedMonthCalendarTests {
     }
 
     // The week in the era, checked against a count of the days from the first day of the era.
-    @Test(arguments: [(Calendar.Identifier.coptic, 103_605), (.persian, 226_895), (.indian, 28_570), (.islamicCivil, 227_015), (.islamicTabular, 227_014), (.islamicUmmAlQura, 227_015)], [(1, 1), (2, 4), (7, 1), (4, 7)])
+    @Test(arguments: [(Calendar.Identifier.coptic, 103_605), (.persian, 226_895), (.indian, 28_570), (.islamicCivil, 227_015), (.islamicTabular, 227_014), (.islamicUmmAlQura, 227_015), (.islamic, 227_014)], [(1, 1), (2, 4), (7, 1), (4, 7)])
     func weekInEra(_ calendarAndFirstDay: (Calendar.Identifier, Int), _ week: (firstWeekday: Int, minimumDays: Int)) {
         let (identifier, firstDay) = calendarAndFirstDay
         let calendar = Self.calendar(identifier, firstWeekday: week.firstWeekday, minimumDays: week.minimumDays)
@@ -949,6 +995,9 @@ private let knownDates: [KnownDate] = [
         KnownDate(.islamicUmmAlQura, 622, 7, 19, 0, firstWeekday: 1, minimumDays: 1, era: 0, year: 1, month: 1, day: 1, dayOfYear: 1, weekday: 6, weekOfYear: 1, yearForWeekOfYear: 1, weekOfMonth: 1, weekdayOrdinal: 1),
         KnownDate(.islamicUmmAlQura, 2026, 2, 18, 23, firstWeekday: 2, minimumDays: 4, era: 0, year: 1447, month: 9, day: 1, dayOfYear: 238, weekday: 4, weekOfYear: 35, yearForWeekOfYear: 1447, weekOfMonth: 1, weekdayOrdinal: 1),
         KnownDate(.islamicUmmAlQura, 2100, 3, 1, 12, firstWeekday: 2, minimumDays: 4, era: 0, year: 1523, month: 12, day: 19, dayOfYear: 344, weekday: 2, weekOfYear: 50, yearForWeekOfYear: 1523, weekOfMonth: 4, weekdayOrdinal: 3),
+        KnownDate(.islamic, 2026, 2, 18, 12, firstWeekday: 1, minimumDays: 1, era: 0, year: 1447, month: 9, day: 1, dayOfYear: 238, weekday: 4, weekOfYear: 35, yearForWeekOfYear: 1447, weekOfMonth: 1, weekdayOrdinal: 1),
+        KnownDate(.islamic, 2026, 2, 18, 23, firstWeekday: 2, minimumDays: 4, era: 0, year: 1447, month: 9, day: 1, dayOfYear: 238, weekday: 4, weekOfYear: 35, yearForWeekOfYear: 1447, weekOfMonth: 1, weekdayOrdinal: 1),
+        KnownDate(.islamic, 600, 1, 1, 12, firstWeekday: 1, minimumDays: 1, era: 0, year: -23, month: 10, day: 7, dayOfYear: 273, weekday: 4, weekOfYear: 40, yearForWeekOfYear: -23, weekOfMonth: 2, weekdayOrdinal: 1),
 ]
 
 private let yearStarts: [YearStart] = [
@@ -979,6 +1028,8 @@ private let yearStarts: [YearStart] = [
         YearStart(.islamicUmmAlQura, era: 0, year: 1447, gregorian: (2025, 6, 26)),
         YearStart(.islamicUmmAlQura, era: 0, year: 1448, gregorian: (2026, 6, 16)),
         YearStart(.islamicUmmAlQura, era: 0, year: 1600, gregorian: (2173, 12, 7)),
+        YearStart(.islamic, era: 0, year: 1446, gregorian: (2024, 7, 6)),
+        YearStart(.islamic, era: 0, year: 1447, gregorian: (2025, 6, 26)),
 ]
 
 private let monthLengths: [MonthLengths] = [
@@ -1002,6 +1053,9 @@ private let monthLengths: [MonthLengths] = [
         MonthLengths(.islamicUmmAlQura, era: 0, year: 1448, lengths: [29, 30, 29, 30, 30, 29, 30, 30, 29, 30, 29, 30], yearLength: 355),
         MonthLengths(.islamicUmmAlQura, era: 0, year: 1600, lengths: [29, 29, 30, 29, 30, 29, 29, 30, 30, 30, 29, 30], yearLength: 354),
         MonthLengths(.islamicUmmAlQura, era: 0, year: 1601, lengths: [30, 29, 30, 29, 30, 29, 30, 29, 30, 29, 30, 29], yearLength: 354),
+        MonthLengths(.islamic, era: 0, year: 1360, lengths: [30, 29, 30, 30, 29, 30, 29, 30, 29, 30, 29, 29], yearLength: 354),
+        MonthLengths(.islamic, era: 0, year: 1376, lengths: [29, 30, 29, 30, 30, 29, 30, 30, 29, 30, 29, 30], yearLength: 355),
+        MonthLengths(.islamic, era: 0, year: 1565, lengths: [30, 29, 30, 29, 29, 29, 30, 29, 30, 29, 30, 30], yearLength: 354),
 ]
 
 private let rangeCases: [RangeCase] = [
@@ -1013,6 +1067,7 @@ private let rangeCases: [RangeCase] = [
         RangeCase(.islamicCivil, [(.era, 0..<1, 0..<1), (.year, 1..<5000001, 1..<5000001), (.month, 1..<13, 1..<13), (.day, 1..<30, 1..<32), (.weekday, 1..<8, 1..<8), (.weekdayOrdinal, -1..<6, -1..<6), (.quarter, 1..<5, 1..<5), (.weekOfMonth, 1..<6, 1..<7), (.weekOfYear, 1..<51, 1..<52), (.yearForWeekOfYear, 1..<5000001, 1..<5000001), (.dayOfYear, 1..<355, 1..<356), (.hour, 0..<24, 0..<24), (.minute, 0..<60, 0..<60), (.second, 0..<60, 0..<60), (.nanosecond, 0..<1000000000, 0..<1000000000), (.isLeapMonth, 0..<1, 0..<1)]),
         RangeCase(.islamicTabular, [(.era, 0..<1, 0..<1), (.year, 1..<5000001, 1..<5000001), (.month, 1..<13, 1..<13), (.day, 1..<30, 1..<32), (.weekday, 1..<8, 1..<8), (.weekdayOrdinal, -1..<6, -1..<6), (.quarter, 1..<5, 1..<5), (.weekOfMonth, 1..<6, 1..<7), (.weekOfYear, 1..<51, 1..<52), (.yearForWeekOfYear, 1..<5000001, 1..<5000001), (.dayOfYear, 1..<355, 1..<356), (.hour, 0..<24, 0..<24), (.minute, 0..<60, 0..<60), (.second, 0..<60, 0..<60), (.nanosecond, 0..<1000000000, 0..<1000000000), (.isLeapMonth, 0..<1, 0..<1)]),
         RangeCase(.islamicUmmAlQura, [(.era, 0..<1, 0..<1), (.year, 1..<5000001, 1..<5000001), (.month, 1..<13, 1..<13), (.day, 1..<30, 1..<32), (.weekday, 1..<8, 1..<8), (.weekdayOrdinal, -1..<6, -1..<6), (.quarter, 1..<5, 1..<5), (.weekOfMonth, 1..<6, 1..<7), (.weekOfYear, 1..<51, 1..<52), (.yearForWeekOfYear, 1..<5000001, 1..<5000001), (.dayOfYear, 1..<355, 1..<356), (.hour, 0..<24, 0..<24), (.minute, 0..<60, 0..<60), (.second, 0..<60, 0..<60), (.nanosecond, 0..<1000000000, 0..<1000000000), (.isLeapMonth, 0..<1, 0..<1)]),
+        RangeCase(.islamic, [(.era, 0..<1, 0..<1), (.year, 1..<5000001, 1..<5000001), (.month, 1..<13, 1..<13), (.day, 1..<30, 1..<32), (.weekday, 1..<8, 1..<8), (.weekdayOrdinal, -1..<6, -1..<6), (.quarter, 1..<5, 1..<5), (.weekOfMonth, 1..<6, 1..<7), (.weekOfYear, 1..<51, 1..<52), (.yearForWeekOfYear, 1..<5000001, 1..<5000001), (.dayOfYear, 1..<355, 1..<356), (.hour, 0..<24, 0..<24), (.minute, 0..<60, 0..<60), (.second, 0..<60, 0..<60), (.nanosecond, 0..<1000000000, 0..<1000000000), (.isLeapMonth, 0..<1, 0..<1)]),
 ]
 
 // A month or a day out of range carries into the next or the previous one. A missing field takes the first value.
@@ -1066,6 +1121,8 @@ private let lenientCases: [LenientCase] = [
         LenientCase(.islamicUmmAlQura, era: 0, year: 1447, month: 12, day: 30, expected: (0, 1448, 1, 1)),
         LenientCase(.islamicUmmAlQura, era: 0, year: 1448, month: 12, day: 30, expected: (0, 1448, 12, 30)),
         LenientCase(.islamicUmmAlQura, era: 0, year: 1448, month: 1, day: 0, expected: (0, 1447, 12, 29)),
+        LenientCase(.islamic, era: 0, year: 1448, month: 0, day: 1, expected: (0, 1447, 12, 1)),
+        LenientCase(.islamic, era: 0, year: 1448, month: 2, day: 30, expected: (0, 1448, 3, 1)),
 ]
 
 // The ways to name a day other than year, month and day.
@@ -1098,6 +1155,10 @@ private let formCases: [FormCase] = [
         FormCase(.islamicUmmAlQura, era: 0, year: 1448, month: 2, hour: 12, weekday: 3, weekOfMonth: 5, expected: (0, 1448, 2, 28)),
         FormCase(.islamicUmmAlQura, hour: 12, weekday: 4, weekOfYear: 5, yearForWeekOfYear: 1448, expected: (0, 1448, 2, 1)),
         FormCase(.islamicUmmAlQura, hour: 12, weekday: 4, weekOfYear: 0, yearForWeekOfYear: 1448, expected: (0, 1447, 12, 24)),
+        FormCase(.islamic, era: 0, year: 1448, hour: 12, dayOfYear: 355, expected: (0, 1449, 1, 1)),
+        FormCase(.islamic, era: 0, year: 1448, month: 9, hour: 12, weekday: 6, weekdayOrdinal: 2, expected: (0, 1448, 9, 13)),
+        FormCase(.islamic, era: 0, year: 1448, month: 9, hour: 12, weekday: 6, weekdayOrdinal: -1, expected: (0, 1448, 9, 27)),
+        FormCase(.islamic, hour: 12, weekday: 4, weekOfYear: 5, yearForWeekOfYear: 1448, expected: (0, 1448, 2, 1)),
 ]
 
 private let addCases: [AddCase] = [
@@ -1175,6 +1236,11 @@ private let addCases: [AddCase] = [
         AddCase(.islamicUmmAlQura, (0, 1447, 12, 30), .yearForWeekOfYear, 1, wrapping: false, expected: (0, 1449, 1, 3, 12)),
         AddCase(.islamicUmmAlQura, (0, 1448, 1, 30), .month, -2, wrapping: true, expected: (0, 1448, 12, 1, 12)),
         AddCase(.islamicUmmAlQura, (0, 1448, 9, 1), .yearForWeekOfYear, -2, wrapping: false, expected: (0, 1446, 9, 3, 12)),
+        AddCase(.islamic, (0, 1447, 12, 30), .year, 1, wrapping: false, expected: (0, 1448, 12, 29, 12)),
+        AddCase(.islamic, (0, 1447, 12, 30), .day, 1, wrapping: true, expected: (0, 1447, 12, 1, 12)),
+        AddCase(.islamic, (0, 1447, 12, 30), .dayOfYear, 1, wrapping: true, expected: (0, 1447, 1, 1, 12)),
+        AddCase(.islamic, (0, 1447, 12, 30), .yearForWeekOfYear, 1, wrapping: false, expected: (0, 1448, 12, 25, 12)),
+        AddCase(.islamic, (0, 1448, 9, 1), .yearForWeekOfYear, -2, wrapping: false, expected: (0, 1446, 8, 25, 12)),
 ]
 
 private let intervalCases: [IntervalCase] = [
@@ -1205,6 +1271,10 @@ private let intervalCases: [IntervalCase] = [
         IntervalCase(.islamicUmmAlQura, (2026, 10, 7), .year, start: (2026, 6, 16), end: (2027, 6, 6)),
         IntervalCase(.islamicUmmAlQura, (2026, 10, 7), .month, start: (2026, 9, 12), end: (2026, 10, 12)),
         IntervalCase(.islamicUmmAlQura, (2026, 2, 18), .month, start: (2026, 2, 18), end: (2026, 3, 20)),
+        IntervalCase(.islamic, (2026, 10, 7), .year, start: (2026, 6, 16), end: (2027, 6, 5)),
+        IntervalCase(.islamic, (2026, 10, 7), .month, start: (2026, 9, 12), end: (2026, 10, 11)),
+        IntervalCase(.islamic, (2026, 10, 7), .quarter, start: (2026, 9, 12), end: (2026, 12, 10)),
+        IntervalCase(.islamic, (2026, 2, 18), .month, start: (2026, 2, 18), end: (2026, 3, 20)),
 ]
 
 private let ordinalityCases: [OrdinalityCase] = [
@@ -1253,6 +1323,10 @@ private let ordinalityCases: [OrdinalityCase] = [
         OrdinalityCase(.islamicUmmAlQura, (2026, 10, 7), .day, in: .year, range: 1..<356, ordinality: 114),
         OrdinalityCase(.islamicUmmAlQura, (2026, 2, 18), .day, in: .month, range: 1..<31, ordinality: 1),
         OrdinalityCase(.islamicUmmAlQura, (2026, 2, 18), .day, in: .weekOfMonth, range: 1..<5, ordinality: 4),
+        OrdinalityCase(.islamic, (2026, 10, 7), .day, in: .month, range: 1..<30, ordinality: 26),
+        OrdinalityCase(.islamic, (2026, 10, 7), .quarter, in: .year, range: 1..<5, ordinality: 2),
+        OrdinalityCase(.islamic, (2026, 2, 18), .day, in: .month, range: 1..<31, ordinality: 1),
+        OrdinalityCase(.islamic, (2026, 2, 18), .day, in: .quarter, range: 1..<90, ordinality: 60),
 ]
 
 private let differenceCases: [DifferenceCase] = [
@@ -1289,6 +1363,8 @@ private let differenceCases: [DifferenceCase] = [
         DifferenceCase(.islamicTabular, (1900, 1, 1, 1), (2026, 10, 7, 12), [.day, .year], expected: [(.year, 130), (.day, 233)]),
         DifferenceCase(.islamicUmmAlQura, (2027, 9, 12, 5), (2024, 9, 1, 12), [.dayOfYear, .month, .quarter, .weekdayOrdinal], expected: [(.quarter, 0), (.month, -37), (.weekdayOrdinal, 0), (.dayOfYear, -12)]),
         DifferenceCase(.islamicUmmAlQura, (1900, 1, 1, 1), (2026, 10, 7, 12), [.day, .year], expected: [(.year, 130), (.day, 232)]),
+        DifferenceCase(.islamic, (1900, 1, 1, 1), (2026, 10, 7, 12), [.day, .year], expected: [(.year, 130), (.day, 233)]),
+        DifferenceCase(.islamic, (2026, 2, 18, 0), (2026, 3, 20, 23), [.day, .era, .hour, .month, .weekOfMonth, .year], expected: [(.era, 0), (.year, 0), (.month, 1), (.weekOfMonth, 0), (.day, 0), (.hour, 23)]),
 ]
 
 private let searchCases: [SearchCase] = [
@@ -1321,6 +1397,8 @@ private let searchCases: [SearchCase] = [
         SearchCase(.islamicUmmAlQura, DateComponents(month: 12, day: 30), .nextTime, .forward, expected: (2027, 6, 5, 0)),
         SearchCase(.islamicUmmAlQura, DateComponents(day: 30), .strict, .backward, expected: (2026, 5, 17, 0)),
         SearchCase(.islamicUmmAlQura, DateComponents(month: 2, day: 30), .nextTime, .forward, expected: (2027, 8, 3, 0)),
+        SearchCase(.islamic, DateComponents(day: 30), .strict, .backward, expected: (2026, 9, 11, 0)),
+        SearchCase(.islamic, DateComponents(month: 2, day: 30), .nextTime, .forward, expected: (2027, 8, 3, 0)),
 ]
 
 private let ancientCases: [AncientCase] = [
