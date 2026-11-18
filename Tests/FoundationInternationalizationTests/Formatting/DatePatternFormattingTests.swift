@@ -658,7 +658,7 @@ private struct DatePatternFormattingTests {
 
     /// Fills in `pattern` with a capitalization context, which `Date.VerbatimFormatStyle` doesn't have, through whichever formatter this build uses.
     func format(_ pattern: String, locale: String, context: FormatStyleCapitalizationContext) -> String? {
-        let info = ICUDateFormatter.DateFormatInfo(localeIdentifier: locale, timeZoneIdentifier: "UTC", calendarIdentifier: .gregorian, firstWeekday: 1, minimumDaysInFirstWeek: 1, capitalizationContext: context, pattern: pattern)
+        let info = DateFormatInfo(localeIdentifier: locale, timeZoneIdentifier: "UTC", calendarIdentifier: .gregorian, firstWeekday: 1, minimumDaysInFirstWeek: 1, capitalizationContext: context, pattern: pattern)
         if foundation_date_format_feature_enabled() {
             return DatePatternFormatter(info).format(july022008)
         }
@@ -740,7 +740,7 @@ private struct DatePatternFormattingTests {
         ("tr", "'iyi' d", "İyi "),
     ])
     func titlecasingShiftsFields(locale: String, pattern: String, expected: String) {
-        let info = ICUDateFormatter.DateFormatInfo(localeIdentifier: locale, timeZoneIdentifier: "UTC", calendarIdentifier: .gregorian, firstWeekday: 1, minimumDaysInFirstWeek: 1, capitalizationContext: .beginningOfSentence, pattern: pattern)
+        let info = DateFormatInfo(localeIdentifier: locale, timeZoneIdentifier: "UTC", calendarIdentifier: .gregorian, firstWeekday: 1, minimumDaysInFirstWeek: 1, capitalizationContext: .beginningOfSentence, pattern: pattern)
         #expect(DatePatternFormatter(info).attributedFormat(july022008) == attributed([(expected, nil), ("2", .day)]))
     }
 }
@@ -765,14 +765,14 @@ struct SwiftFoundationDatePatternFormattingTests {
         ("cu_Glag", "Thu M01 CE AM 1 1970"),
     ])
     func languagesWithoutData(locale: String, expected: String) {
-        let info = ICUDateFormatter.DateFormatInfo(localeIdentifier: locale, timeZoneIdentifier: "UTC", calendarIdentifier: .gregorian, firstWeekday: 1, minimumDaysInFirstWeek: 1, capitalizationContext: .unknown, pattern: "EEEE MMMM G a d y")
+        let info = DateFormatInfo(localeIdentifier: locale, timeZoneIdentifier: "UTC", calendarIdentifier: .gregorian, firstWeekday: 1, minimumDaysInFirstWeek: 1, capitalizationContext: .unknown, pattern: "EEEE MMMM G a d y")
         #expect(DatePatternFormatter(info).format(Date(timeIntervalSince1970: 0)) == expected)
     }
 
     // MARK: - Unsupported
 
-    func info(_ pattern: String, calendar: Calendar.Identifier = .gregorian) -> ICUDateFormatter.DateFormatInfo {
-        ICUDateFormatter.DateFormatInfo(localeIdentifier: "en_US", timeZoneIdentifier: "UTC", calendarIdentifier: calendar, firstWeekday: 1, minimumDaysInFirstWeek: 1, capitalizationContext: .unknown, pattern: pattern)
+    func info(_ pattern: String, calendar: Calendar.Identifier = .gregorian) -> DateFormatInfo {
+        DateFormatInfo(localeIdentifier: "en_US", timeZoneIdentifier: "UTC", calendarIdentifier: calendar, firstWeekday: 1, minimumDaysInFirstWeek: 1, capitalizationContext: .unknown, pattern: pattern)
     }
 
     // The data has only Gregorian names.
@@ -794,7 +794,7 @@ struct SwiftFoundationDatePatternFormattingTests {
 
     // The text takes the field's attribute, and isn't titlecased.
     @Test func unsupportedFieldAttributes() {
-        let formatter = DatePatternFormatter(ICUDateFormatter.DateFormatInfo(localeIdentifier: "en_US", timeZoneIdentifier: "UTC", calendarIdentifier: .gregorian, firstWeekday: 1, minimumDaysInFirstWeek: 1, capitalizationContext: .beginningOfSentence, pattern: "vvvv d"))
+        let formatter = DatePatternFormatter(DateFormatInfo(localeIdentifier: "en_US", timeZoneIdentifier: "UTC", calendarIdentifier: .gregorian, firstWeekday: 1, minimumDaysInFirstWeek: 1, capitalizationContext: .beginningOfSentence, pattern: "vvvv d"))
         #expect(formatter.attributedFormat(date) == attributed([("vvvv_IS_UNSUPPORTED", .timeZone), (" ", nil), ("18", .day)]))
     }
 
@@ -809,3 +809,38 @@ struct SwiftFoundationDatePatternFormattingTests {
 }
 
 #endif // ICU
+
+/// Calls `DatePatternFormatter` directly, so these tests also run without ICU.
+@Suite("Date pattern formatting without ICU")
+private struct DatePatternFormatterWithoutICUTests {
+
+    // 2026-09-18 14:05:09.306 UTC, a Friday.
+    let date = Date(timeIntervalSince1970: 1_789_740_309.306)
+
+    func formatter(_ pattern: String, locale: String = "en_US", timeZone: String = "UTC") -> DatePatternFormatter {
+        DatePatternFormatter(DateFormatInfo(localeIdentifier: locale, timeZoneIdentifier: timeZone, calendarIdentifier: .gregorian, firstWeekday: 1, minimumDaysInFirstWeek: 1, capitalizationContext: .unknown, pattern: pattern))
+    }
+
+    @Test func numericFields() {
+        #expect(formatter("yyyy/MM/dd HH:mm:ss.SSS").format(date) == "2026/09/18 14:05:09.306")
+    }
+
+    @Test func names() {
+        #expect(formatter("EEEE, MMMM d, y").format(date) == "Friday, September 18, 2026")
+        #expect(formatter("EEEE d MMMM y", locale: "fr_FR").format(date) == "vendredi 18 septembre 2026")
+    }
+
+    @Test func timeZone() {
+        #expect(formatter("HH:mm xxx", timeZone: "GMT-0700").format(date) == "07:05 -07:00")
+    }
+
+    @Test func attributedFields() {
+        var expected = AttributedString("2026")
+        expected.dateField = .year
+        expected += AttributedString("-")
+        var month = AttributedString("09")
+        month.dateField = .month
+        expected += month
+        #expect(formatter("yyyy-MM").attributedFormat(date) == expected)
+    }
+}

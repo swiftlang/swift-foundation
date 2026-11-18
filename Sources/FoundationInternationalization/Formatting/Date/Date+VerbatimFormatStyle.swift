@@ -26,8 +26,7 @@ internal import _ForSwiftFoundation
 internal func foundation_date_format_feature_enabled() -> Bool {
     #if FOUNDATION_FRAMEWORK
     return _foundation_date_format_feature_enabled()
-    #elseif FOUNDATION_DATE_FORMAT_SWIFT
-    return true
+    
     #else
     return false
     #endif
@@ -232,7 +231,7 @@ extension Date.VerbatimFormatStyle : DiscreteFormatStyle {
     func bound(for input: Date, isLower: Bool) -> (bound: Date, includedInRangeOfInput: Bool)? {
         var calendar = calendar
         calendar.timeZone = timeZone
-        return calendar.bound(for: input, isLower: isLower, updateSchedule: ICUDateFormatter.DateFormatInfo.cachedUpdateSchedule(for: self))
+        return calendar.bound(for: input, isLower: isLower, updateSchedule: DateFormatInfo.cachedUpdateSchedule(for: self))
     }
 }
 

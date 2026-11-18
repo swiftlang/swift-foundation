@@ -578,7 +578,7 @@ extension Date {
         /// - Returns: An attributed string representation of the date.
         public func format(_ value: Date) -> AttributedString {
             if foundation_date_format_feature_enabled() {
-                let info: ICUDateFormatter.DateFormatInfo
+                let info: DateFormatInfo
                 switch innerStyle {
                 case .formatStyle(let formatStyle):
                     info = .init(formatStyle)
@@ -1291,7 +1291,7 @@ extension Date.FormatStyle : DiscreteFormatStyle {
     func bound(for input: Date, isLower: Bool) -> (bound: Date, includedInRangeOfInput: Bool)? {
         var calendar = calendar
         calendar.timeZone = timeZone
-        return calendar.bound(for: input, isLower: isLower, updateSchedule: ICUDateFormatter.DateFormatInfo.cachedUpdateSchedule(for: self))
+        return calendar.bound(for: input, isLower: isLower, updateSchedule: DateFormatInfo.cachedUpdateSchedule(for: self))
     }
 
     public func input(before input: Date) -> Date? {
@@ -1338,7 +1338,7 @@ extension Calendar {
         return direction == .backward ? date - inaccuracy : date + inaccuracy
     }
 
-    func bound(for input: Date, isLower: Bool, updateSchedule: ICUDateFormatter.DateFormatInfo.UpdateSchedule) -> (bound: Date, includedInRangeOfInput: Bool)? {
+    func bound(for input: Date, isLower: Bool, updateSchedule: DateFormatInfo.UpdateSchedule) -> (bound: Date, includedInRangeOfInput: Bool)? {
         let zeroDate = self.date(from: .init()) ?? Date(timeIntervalSince1970: 0)
 
         let towardZero = isLower ? input > zeroDate : input < zeroDate
