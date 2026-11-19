@@ -1734,6 +1734,7 @@ extension Locale {
 
         let canonicalizedPreferredLanguages = canonicalizeLocalizations(preferredLanguages)
 
+        // TODO: Consolidate this with `fallbackLocalizations(forAvailableLocalizations:preferredLocalizations:)`, which does the same matching. `Bundle.preferredLocalizations(from:forPreferences:)` should call that function (plus the no-match default of `en`, else the first available localization), not the other way around.
         // Combine `canonicalizedLocalizations` with `canonicalizedPreferredLanguages` to get `preferredLocalizations`. `[0]` indicates the localization that the app is currently launched in.
         let preferredLocalizations = Bundle.preferredLocalizations(from: canonicalizedLocalizations, forPreferences: canonicalizedPreferredLanguages)
 
@@ -1764,7 +1765,6 @@ extension Locale {
             Locale.canonicalLanguageIdentifier(from: $0)
         }
     }
-
 }
 
 #endif // ICU

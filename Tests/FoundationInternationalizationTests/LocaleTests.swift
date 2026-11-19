@@ -552,6 +552,42 @@ private struct LocaleTests {
         #expect(actual == testCase.expected, "input \"\(testCase.identifier)\"")
     }
 
+    @Test(arguments: [
+        (identifier: "en-latn-us", expected: "en_US", forLocalizationMatching: "en_Latn_US"),
+        (identifier: "zh-Hans_CN", expected: "zh_CN", forLocalizationMatching: "zh_Hans_CN"),
+        (identifier: "ko-Kore-KR", expected: "ko_KR", forLocalizationMatching: "ko_Kore_KR"),
+        (identifier: "sr-Cyrl-RS", expected: "sr_RS", forLocalizationMatching: "sr_Cyrl_RS"),
+        (identifier: "no", expected: "nb", forLocalizationMatching: "no"),
+        // "no-NO" is an old Apple identifier, which is replaced as a whole. "no_NO" is not one.
+        (identifier: "no-NO", expected: "nb_NO", forLocalizationMatching: "no_NO"),
+        (identifier: "no_NO", expected: "nb_NO", forLocalizationMatching: "no_NO"),
+        (identifier: "nob", expected: "nb", forLocalizationMatching: "nb"),
+        (identifier: "nor-NO", expected: "nb_NO", forLocalizationMatching: "no_NO"),
+        (identifier: "iw-IL", expected: "he_IL", forLocalizationMatching: "iw_IL"),
+        (identifier: "alb", expected: "sq", forLocalizationMatching: "alb"),
+        (identifier: "deu-DE", expected: "de_DE", forLocalizationMatching: "de_DE"),
+        (identifier: "en_UK", expected: "en_GB", forLocalizationMatching: "en_UK"),
+        // CLDR language aliases
+        (identifier: "mo-MD", expected: "ro_MD", forLocalizationMatching: "mo_MD"),
+        (identifier: "mol", expected: "ro", forLocalizationMatching: "mo"),
+        (identifier: "tl_PH", expected: "fil_PH", forLocalizationMatching: "tl_PH"),
+        (identifier: "bih", expected: "bho", forLocalizationMatching: "bih"),
+        // An alias with a script or a region fills in only what the identifier doesn't have
+        (identifier: "sh", expected: "sr_Latn", forLocalizationMatching: "sh"),
+        // "Cyrl" is kept, and then removed without the flag because it is the default script of "sr".
+        (identifier: "sh-Cyrl-RS", expected: "sr_RS", forLocalizationMatching: "sh_Cyrl_RS"),
+        (identifier: "prs", expected: "fa_AF", forLocalizationMatching: "prs"),
+        (identifier: "prs_IR", expected: "fa_IR", forLocalizationMatching: "prs_IR"),
+        (identifier: "sh_RS", expected: "sr_Latn_RS", forLocalizationMatching: "sh_RS"),
+        (identifier: "sh_HR", expected: "sr_Latn_HR", forLocalizationMatching: "sh_HR"),
+        (identifier: "sh_CS", expected: "sr_Latn_RS", forLocalizationMatching: "sh_CS"),
+    ])
+    func canonicalizingForLocalizationMatching(testCase: (identifier: String, expected: String, forLocalizationMatching: String)) {
+        // The default script of the region is removed only when the region follows an underscore, as in "zh-Hans_CN".
+        #expect(Locale.CanonicalizedIdentifier(canonicalizing: testCase.identifier).icuBaseName == testCase.expected)
+        #expect(Locale.CanonicalizedIdentifier(canonicalizing: testCase.identifier, forLocalizationMatching: true).icuBaseName == testCase.forLocalizationMatching)
+    }
+
     @Test func complexComponentsFromIdentifier() {
         struct ExpectedResult {
             let value: String?
@@ -648,6 +684,484 @@ private struct LocaleTests {
         #expect(LocaleCache.androidLanguageTag { properties[$0] } == tag)
     }
 #endif
+
+    /// One call to `Locale.fallbackLocalizations(forAvailableLocalizations:preferredLocalizations:)` with a single preferred language, and the result it should produce.
+    ///
+    /// The cases are not written out one by one. Each `TestSet` below is a table that is expanded into many cases by `all`:
+    ///
+    /// - `available` holds six lists of available localizations.
+    /// - `rows` has one row per preferred language. Each row holds six expected results, one for each list in `available`, in the same order. A `nil` result means no localization should be chosen.
+    ///
+    /// So the cell in row R, column N of a table is the expected result for preferring R's language when only list N is available. Reading across a row shows how one language behaves as the available localizations change.
+    ///
+    /// For example, in this row of a table
+    ///
+    ///     ("es-MX", [["Spanish"], ["es_MX", "es"], ["es_419", "es"], ...])
+    ///
+    /// the first cell says that with the first available list, preferring "es-MX" gives ["Spanish"]. The second cell says that with the second list, it gives ["es_MX", "es"].
+    ///
+    /// The `base`, `A` and `B` tables use different available lists and different preferred languages. Comments within a table's `rows` say where its cases came from, and a trailing comment on a row applies to that row only.
+    fileprivate struct SingleFallbackTestCase: CustomTestStringConvertible, Sendable {
+        /// The name of the table this case came from: "base", "A" or "B".
+        let testSet: String
+        /// The 1-based position of `available` within its table's six lists. It is also the 1-based column of the expected result within each row.
+        let localeList: Int
+        let available: [String]
+        /// The only preferred language.
+        let language: String
+        /// The expected result, or nil if no localization should be chosen.
+        let expected: [String]?
+
+        /// Identifies the case in test output, for example "A set, list 3, zh_HK".
+        var testDescription: String {
+            "\(testSet) set, list \(localeList), \(language)"
+        }
+
+        private typealias Row = (language: String, expected: [[String]?])
+
+        /// A table of cases that share the same six available lists. `rows[i].expected[j]` is the expected result for preferring `rows[i].language` with only `available[j]` available.
+        private struct TestSet {
+            let name: String
+            let available: [[String]]
+            let rows: [Row]
+        }
+
+        /// Every cell of every table, as an individual test case. The order is table, then available list, then language.
+        static let all: [SingleFallbackTestCase] = [baseSet, aSet, bSet].flatMap { testSet in
+            testSet.available.indices.flatMap { list in
+                testSet.rows.map { row in
+                    SingleFallbackTestCase(testSet: testSet.name, localeList: list + 1, available: testSet.available[list], language: row.language, expected: row.expected[list])
+                }
+            }
+        }
+
+        private static let baseSet = TestSet(
+            name: "base",
+            available: [
+                ["Arabic", "Danish", "Dutch", "English", "Finnish", "French", "German", "Italian", "Japanese", "Korean", "Norwegian", "Polish", "Portuguese", "Russian", "Spanish", "Swedish", "Thai", "Turkish", "ca", "cs", "el", "he", "hr", "hu", "id", "ms", "ro", "sk", "uk", "vi", "zh_CN", "zh_TW"],
+                ["ar", "ca", "cs", "da", "de", "el", "en", "en_AU", "en_GB", "es", "es_MX", "fi", "fr", "fr_CA", "he", "hr", "hu", "id", "it", "ja", "ko", "ms", "nl", "no", "pl", "pt", "pt_PT", "ro", "ru", "sk", "sv", "th", "tr", "uk", "vi", "zh_CN", "zh_HK", "zh_TW"],
+                ["ar", "ca", "cs", "da", "de", "el", "en", "en_AU", "en_CA", "en_GB", "es", "es_419", "fi", "fr", "fr_CA", "fr_FR", "he", "hr", "hu", "id", "it", "it_CH", "ja", "ko", "ms", "nb", "nl", "pl", "pt", "pt_BR", "pt_PT", "ro", "ru", "sk", "sv", "th", "tr", "uk", "vi", "zh_CN", "zh_HK", "zh_MO", "zh_TW"],
+                ["en", "en_AU", "en_CA", "en_GB", "en_IN", "en_US", "es", "es_419", "es_MX", "fr", "fr_CA", "fr_CH", "fr_FR", "it", "it_CH", "it_IT", "nl", "nl_BE", "nl_NL", "pt", "pt_BR", "ro", "ro_MD", "ro_RO", "zh_Hans", "zh_Hant", "zh_Hant_HK"],
+                ["en", "en_001", "en_AU", "en_GB", "es", "es_ES", "es_MX", "zh_CN", "zh_Hans", "zh_Hant", "zh_TW", "yi", "fil", "haw", "tlh", "sr", "sr-Latn"],
+                ["en", "en_001", "en_150", "en_AU", "en_GB", "es", "es_419", "es_ES", "es_MX", "zh_CN", "zh_Hans", "zh_Hant", "zh_Hant_HK", "zh_HK", "zh_TW", "iw", "in", "mo", "tl"],
+            ],
+            rows: [
+                ("zh",                 [["zh_CN"],      ["zh_CN"],                ["zh_CN"],                   ["zh_Hans"],               ["zh_Hans"],                        ["zh_Hans"]]),
+                ("zh-Hans",            [["zh_CN"],      ["zh_CN"],                ["zh_CN"],                   ["zh_Hans"],               ["zh_Hans"],                        ["zh_Hans"]]),
+                ("zh-Hant",            [["zh_TW"],      ["zh_TW"],                ["zh_TW"],                   ["zh_Hant"],               ["zh_Hant"],                        ["zh_Hant"]]),
+                ("zh-Hans-CN",         [["zh_CN"],      ["zh_CN"],                ["zh_CN"],                   ["zh_Hans"],               ["zh_CN", "zh_Hans"],               ["zh_CN", "zh_Hans"]]),
+                ("zh-Hans-SG",         [["zh_CN"],      ["zh_CN"],                ["zh_CN"],                   ["zh_Hans"],               ["zh_Hans"],                        ["zh_Hans"]]),
+                ("zh-Hant-TW",         [["zh_TW"],      ["zh_TW"],                ["zh_TW"],                   ["zh_Hant"],               ["zh_TW", "zh_Hant"],               ["zh_TW", "zh_Hant"]]),
+                ("zh-Hant-HK",         [["zh_TW"],      ["zh_HK", "zh_TW"],       ["zh_HK", "zh_TW"],          ["zh_Hant_HK", "zh_Hant"], ["zh_Hant"],                        ["zh_Hant_HK", "zh_HK", "zh_TW", "zh_Hant"]]),
+                ("zh-Hant-MO",         [["zh_TW"],      ["zh_HK", "zh_TW"],       ["zh_MO", "zh_HK", "zh_TW"], ["zh_Hant_HK", "zh_Hant"], ["zh_Hant"],                        ["zh_Hant_HK", "zh_HK", "zh_TW", "zh_Hant"]]),
+                ("zh-Hans-HK",         [["zh_CN"],      ["zh_CN"],                ["zh_CN"],                   ["zh_Hans"],               ["zh_Hans"],                        ["zh_Hans"]]),
+                ("zh-CN",              [["zh_CN"],      ["zh_CN"],                ["zh_CN"],                   ["zh_Hans"],               ["zh_CN", "zh_Hans"],               ["zh_CN", "zh_Hans"]]),
+                ("zh-SG",              [["zh_CN"],      ["zh_CN"],                ["zh_CN"],                   ["zh_Hans"],               ["zh_Hans"],                        ["zh_Hans"]]),
+                ("zh-TW",              [["zh_TW"],      ["zh_TW"],                ["zh_TW"],                   ["zh_Hant"],               ["zh_TW", "zh_Hant"],               ["zh_TW", "zh_Hant"]]),
+                ("zh-HK",              [["zh_TW"],      ["zh_HK", "zh_TW"],       ["zh_HK", "zh_TW"],          ["zh_Hant_HK", "zh_Hant"], ["zh_Hant"],                        ["zh_HK", "zh_Hant_HK", "zh_TW", "zh_Hant"]]),
+                ("zh-MO",              [["zh_TW"],      ["zh_HK", "zh_TW"],       ["zh_MO", "zh_HK", "zh_TW"], ["zh_Hant_HK", "zh_Hant"], ["zh_Hant"],                        ["zh_Hant_HK", "zh_HK", "zh_TW", "zh_Hant"]]),
+                ("yue-CN",             [["zh_CN"],      ["zh_CN"],                ["zh_CN"],                   ["zh_Hans"],               ["zh_Hans"],                        ["zh_Hans"]]), // rdar://30671866 should 5/6 be zh_CN?
+                ("yue-HK",             [["zh_TW"],      ["zh_HK", "zh_TW"],       ["zh_HK", "zh_TW"],          ["zh_Hant_HK", "zh_Hant"], ["zh_Hant"],                        ["zh_Hant_HK", "zh_HK", "zh_TW", "zh_Hant"]]),
+                ("yue-Hans",           [["zh_CN"],      ["zh_CN"],                ["zh_CN"],                   ["zh_Hans"],               ["zh_Hans"],                        ["zh_Hans"]]),
+                ("yue-Hant",           [["zh_TW"],      ["zh_HK", "zh_TW"],       ["zh_HK", "zh_TW"],          ["zh_Hant_HK", "zh_Hant"], ["zh_Hant"],                        ["zh_Hant_HK", "zh_HK", "zh_TW", "zh_Hant"]]),
+                ("en",                 [["English"],    ["en"],                   ["en"],                      ["en"],                    ["en"],                             ["en"]]),
+                ("en-US",              [["English"],    ["en"],                   ["en"],                      ["en_US", "en"],           ["en"],                             ["en"]]),
+                ("en_US",              [["English"],    ["en"],                   ["en"],                      ["en_US", "en"],           ["en"],                             ["en"]]),
+                ("en-CN",              [["English"],    ["en"],                   ["en"],                      ["en"],                    ["en"],                             ["en"]]),
+                ("en-JP",              [["English"],    ["en"],                   ["en"],                      ["en"],                    ["en"],                             ["en"]]),
+                ("en-TW",              [["English"],    ["en"],                   ["en"],                      ["en"],                    ["en"],                             ["en"]]),
+                ("en-TR",              [["English"],    ["en"],                   ["en"],                      ["en"],                    ["en"],                             ["en"]]),
+                ("en-001",             [["English"],    ["en"],                   ["en"],                      ["en"],                    ["en_001", "en"],                   ["en_001", "en"]]),
+                ("en-CA",              [["English"],    ["en"],                   ["en_CA", "en"],             ["en_CA", "en"],           ["en"],                             ["en"]]),
+                ("en-IL",              [["English"],    ["en"],                   ["en"],                      ["en"],                    ["en_001", "en"],                   ["en_001", "en"]]),
+                ("en-GB",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_GB", "en_001", "en"]]),
+                ("en-IN",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_IN", "en_GB", "en"],  ["en_GB", "en_001", "en"],          ["en_GB", "en_001", "en"]]),
+                ("en-BD",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_GB", "en_001", "en"]]),
+                ("en-LK",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_GB", "en_001", "en"]]),
+                ("en-GG",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_GB", "en_001", "en"]]),
+                ("en-HK",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_GB", "en_001", "en"]]),
+                ("en-IE",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_GB", "en_001", "en"]]),
+                ("en-JM",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_GB", "en_001", "en"]]),
+                ("en-MO",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_GB", "en_001", "en"]]),
+                ("en-MT",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_GB", "en_001", "en"]]),
+                ("en-PK",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_GB", "en_001", "en"]]),
+                ("en-SG",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_GB", "en_001", "en"]]),
+                ("en-VG",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_GB", "en_001", "en"]]),
+                ("en-ZA",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_GB", "en_001", "en"]]),
+                ("en-AU",              [["English"],    ["en_AU", "en_GB", "en"], ["en_AU", "en_GB", "en"],    ["en_AU", "en_GB", "en"],  ["en_AU", "en_GB", "en_001", "en"], ["en_AU", "en_GB", "en_001", "en"]]),
+                ("en-NZ",              [["English"],    ["en_AU", "en_GB", "en"], ["en_AU", "en_GB", "en"],    ["en_AU", "en_GB", "en"],  ["en_AU", "en_GB", "en_001", "en"], ["en_AU", "en_GB", "en_001", "en"]]),
+                ("en-WS",              [["English"],    ["en_AU", "en_GB", "en"], ["en_AU", "en_GB", "en"],    ["en_AU", "en_GB", "en"],  ["en_AU", "en_GB", "en_001", "en"], ["en_AU", "en_GB", "en_001", "en"]]),
+                ("en-150",             [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_150", "en_GB", "en_001", "en"]]),
+                ("en-FR",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_150", "en_GB", "en_001", "en"]]),
+                ("en-BE",              [["English"],    ["en_GB", "en"],          ["en_GB", "en"],             ["en_GB", "en"],           ["en_GB", "en_001", "en"],          ["en_150", "en_GB", "en_001", "en"]]),
+                ("en-Latn",            [["English"],    ["en"],                   ["en"],                      ["en"],                    ["en"],                             ["en"]]),
+                ("en-Latn-US",         [["English"],    ["en"],                   ["en"],                      ["en"],                    ["en"],                             ["en"]]),
+                ("en-US-POSIX",        [["English"],    ["en"],                   ["en"],                      ["en_US", "en"],           ["en"],                             ["en"]]),
+                ("en-Latn-US-POSIX",   [["English"],    ["en"],                   ["en"],                      ["en"],                    ["en"],                             ["en"]]),
+                ("en-u-ca-hebrew",     [["English"],    ["en"],                   ["en"],                      ["en"],                    ["en"],                             ["en"]]),
+                ("en@calendar=hebrew", [["English"],    ["en"],                   ["en"],                      ["en"],                    ["en"],                             ["en"]]),
+                ("en-",                [["English"],    ["en"],                   ["en"],                      ["en"],                    ["en"],                             ["en"]]),
+                ("en_",                [["English"],    ["en"],                   ["en"],                      ["en"],                    ["en"],                             ["en"]]),
+                ("es",                 [["Spanish"],    ["es"],                   ["es"],                      ["es"],                    ["es"],                             ["es"]]),
+                ("es-ES",              [["Spanish"],    ["es"],                   ["es"],                      ["es"],                    ["es_ES", "es"],                    ["es_ES", "es"]]),
+                ("es-419",             [["Spanish"],    ["es"],                   ["es_419", "es"],            ["es_419", "es"],          ["es"],                             ["es_419", "es"]]),
+                ("es-MX",              [["Spanish"],    ["es_MX", "es"],          ["es_419", "es"],            ["es_MX", "es_419", "es"], ["es_MX", "es"],                    ["es_MX", "es_419", "es"]]),
+                ("es-AR",              [["Spanish"],    ["es"],                   ["es_419", "es"],            ["es_419", "es"],          ["es"],                             ["es_419", "es"]]),
+                ("es-BO",              [["Spanish"],    ["es"],                   ["es_419", "es"],            ["es_419", "es"],          ["es"],                             ["es_419", "es"]]), // rdar://34459988
+                ("es-BR",              [["Spanish"],    ["es"],                   ["es_419", "es"],            ["es_419", "es"],          ["es"],                             ["es_419", "es"]]),
+                ("es-BZ",              [["Spanish"],    ["es"],                   ["es_419", "es"],            ["es_419", "es"],          ["es"],                             ["es_419", "es"]]),
+                ("es-AG",              [["Spanish"],    ["es"],                   ["es_419", "es"],            ["es_419", "es"],          ["es"],                             ["es_419", "es"]]),
+                ("es-AW",              [["Spanish"],    ["es"],                   ["es_419", "es"],            ["es_419", "es"],          ["es"],                             ["es_419", "es"]]),
+                ("es-CA",              [["Spanish"],    ["es"],                   ["es_419", "es"],            ["es_419", "es"],          ["es"],                             ["es_419", "es"]]),
+                ("es-CW",              [["Spanish"],    ["es"],                   ["es_419", "es"],            ["es_419", "es"],          ["es"],                             ["es_419", "es"]]),
+                ("es-SX",              [["Spanish"],    ["es"],                   ["es_419", "es"],            ["es_419", "es"],          ["es"],                             ["es_419", "es"]]),
+                ("es-TT",              [["Spanish"],    ["es"],                   ["es_419", "es"],            ["es_419", "es"],          ["es"],                             ["es_419", "es"]]),
+                ("es-Latn",            [["Spanish"],    ["es"],                   ["es"],                      ["es"],                    ["es"],                             ["es"]]),
+                ("es-Latn-MX",         [["Spanish"],    ["es"],                   ["es"],                      ["es"],                    ["es"],                             ["es"]]),
+                ("pt",                 [["Portuguese"], ["pt"],                   ["pt"],                      ["pt"],                    nil,                                nil]),
+                ("pt-BR",              [["Portuguese"], ["pt"],                   ["pt_BR", "pt"],             ["pt_BR", "pt"],           nil,                                nil]),
+                ("pt-PT",              [["Portuguese"], ["pt_PT", "pt"],          ["pt_PT", "pt"],             ["pt"],                    nil,                                nil]),
+                ("pt-MO",              [["Portuguese"], ["pt_PT", "pt"],          ["pt_PT", "pt"],             ["pt"],                    nil,                                nil]),
+                ("pt-CH",              [["Portuguese"], ["pt_PT", "pt"],          ["pt_PT", "pt"],             ["pt"],                    nil,                                nil]),
+                ("pt-FR",              [["Portuguese"], ["pt_PT", "pt"],          ["pt_PT", "pt"],             ["pt"],                    nil,                                nil]),
+                ("pt-GQ",              [["Portuguese"], ["pt_PT", "pt"],          ["pt_PT", "pt"],             ["pt"],                    nil,                                nil]),
+                ("pt-LU",              [["Portuguese"], ["pt_PT", "pt"],          ["pt_PT", "pt"],             ["pt"],                    nil,                                nil]),
+                ("fr",                 [["French"],     ["fr"],                   ["fr"],                      ["fr"],                    nil,                                nil]),
+                ("fr-FR",              [["French"],     ["fr"],                   ["fr_FR", "fr"],             ["fr_FR", "fr"],           nil,                                nil]),
+                ("fr-CA",              [["French"],     ["fr_CA", "fr"],          ["fr_CA", "fr"],             ["fr_CA", "fr"],           nil,                                nil]),
+                ("fr-CH",              [["French"],     ["fr"],                   ["fr"],                      ["fr_CH", "fr"],           nil,                                nil]),
+                ("ar",                 [["Arabic"],     ["ar"],                   ["ar"],                      nil,                       nil,                                nil]),
+                ("da",                 [["Danish"],     ["da"],                   ["da"],                      nil,                       nil,                                nil]),
+                ("nl",                 [["Dutch"],      ["nl"],                   ["nl"],                      ["nl"],                    nil,                                nil]),
+                ("nl-BE",              [["Dutch"],      ["nl"],                   ["nl"],                      ["nl_BE", "nl"],           nil,                                nil]),
+                ("fi",                 [["Finnish"],    ["fi"],                   ["fi"],                      nil,                       nil,                                nil]),
+                ("de",                 [["German"],     ["de"],                   ["de"],                      nil,                       nil,                                nil]),
+                ("it",                 [["Italian"],    ["it"],                   ["it"],                      ["it"],                    nil,                                nil]),
+                ("it_CH",              [["Italian"],    ["it"],                   ["it_CH", "it"],             ["it_CH", "it"],           nil,                                nil]), // rdar://35829322
+                ("it_IT",              [["Italian"],    ["it"],                   ["it"],                      ["it_IT", "it"],           nil,                                nil]), // rdar://35829322
+                ("it_VA",              [["Italian"],    ["it"],                   ["it"],                      ["it"],                    nil,                                nil]), // rdar://35829322
+                ("ja",                 [["Japanese"],   ["ja"],                   ["ja"],                      nil,                       nil,                                nil]),
+                ("ko",                 [["Korean"],     ["ko"],                   ["ko"],                      nil,                       nil,                                nil]),
+                ("nb",                 [["Norwegian"],  ["no"],                   ["nb"],                      nil,                       nil,                                nil]),
+                ("no",                 [["Norwegian"],  ["no"],                   ["nb"],                      nil,                       nil,                                nil]),
+                ("pl",                 [["Polish"],     ["pl"],                   ["pl"],                      nil,                       nil,                                nil]),
+                ("ru",                 [["Russian"],    ["ru"],                   ["ru"],                      nil,                       nil,                                nil]),
+                ("sv",                 [["Swedish"],    ["sv"],                   ["sv"],                      nil,                       nil,                                nil]),
+                ("th",                 [["Thai"],       ["th"],                   ["th"],                      nil,                       nil,                                nil]),
+                ("tr",                 [["Turkish"],    ["tr"],                   ["tr"],                      nil,                       nil,                                nil]),
+                ("ca",                 [["ca"],         ["ca"],                   ["ca"],                      nil,                       nil,                                nil]),
+                ("cs",                 [["cs"],         ["cs"],                   ["cs"],                      nil,                       nil,                                nil]),
+                ("el",                 [["el"],         ["el"],                   ["el"],                      nil,                       nil,                                nil]),
+                ("he",                 [["he"],         ["he"],                   ["he"],                      nil,                       nil,                                ["iw"]]),
+                ("iw",                 [["he"],         ["he"],                   ["he"],                      nil,                       nil,                                ["iw"]]),
+                ("hr",                 [["hr"],         ["hr"],                   ["hr"],                      nil,                       nil,                                nil]),
+                ("hu",                 [["hu"],         ["hu"],                   ["hu"],                      nil,                       nil,                                nil]),
+                ("id",                 [["id"],         ["id"],                   ["id"],                      nil,                       nil,                                ["in"]]),
+                ("in",                 [["id"],         ["id"],                   ["id"],                      nil,                       nil,                                ["in"]]),
+                ("ms",                 [["ms"],         ["ms"],                   ["ms"],                      nil,                       nil,                                nil]),
+                ("ro",                 [["ro"],         ["ro"],                   ["ro"],                      ["ro"],                    nil,                                ["mo"]]),
+                ("mo",                 [["ro"],         ["ro"],                   ["ro"],                      ["ro"],                    nil,                                ["mo"]]),
+                ("sk",                 [["sk"],         ["sk"],                   ["sk"],                      nil,                       nil,                                nil]),
+                ("uk",                 [["uk"],         ["uk"],                   ["uk"],                      nil,                       nil,                                nil]),
+                ("vi",                 [["vi"],         ["vi"],                   ["vi"],                      nil,                       nil,                                nil]),
+                ("yi",                 [nil,            nil,                      nil,                         nil,                       ["yi"],                             nil]),
+                ("ji",                 [nil,            nil,                      nil,                         nil,                       ["yi"],                             nil]),
+                ("fil",                [nil,            nil,                      nil,                         nil,                       ["fil"],                            ["tl"]]),
+                ("tl",                 [nil,            nil,                      nil,                         nil,                       ["fil"],                            ["tl"]]),
+                ("haw",                [nil,            nil,                      nil,                         nil,                       ["haw"],                            nil]),
+                ("sr",                 [nil,            nil,                      nil,                         nil,                       ["sr"],                             nil]),
+                ("sr-Cyrl",            [nil,            nil,                      nil,                         nil,                       ["sr"],                             nil]),
+                ("sr-Latn",            [nil,            nil,                      nil,                         nil,                       ["sr-Latn"],                        nil]),
+                ("tlh",                [nil,            nil,                      nil,                         nil,                       ["tlh"],                            nil]),
+                ("Default@2x",         [nil,            nil,                      nil,                         nil,                       nil,                                nil]),
+                ("default",            [nil,            nil,                      nil,                         nil,                       nil,                                nil]),
+                ("root",               [nil,            nil,                      nil,                         nil,                       nil,                                nil]),
+                ("",                   [nil,            nil,                      nil,                         nil,                       nil,                                nil]),
+                ("_US",                [nil,            nil,                      nil,                         nil,                       nil,                                nil]),
+                ("-US",                [nil,            nil,                      nil,                         nil,                       nil,                                nil]),
+                ("-u-ca-hebrew",       [nil,            nil,                      nil,                         nil,                       nil,                                nil]),
+                ("-u-ca-hebrew",       [nil,            nil,                      nil,                         nil,                       nil,                                nil]),
+                ("@calendar=hebrew",   [nil,            nil,                      nil,                         nil,                       nil,                                nil]),
+            ]
+        )
+
+        // tests from rdar://21518031
+        private static let aSet = TestSet(
+            name: "A",
+            available: [
+                ["en", "fr", "no", "zh-Hant"],
+                ["en", "fr", "nb", "zh_TW", "zh_CN", "zh-Hant"],
+                ["en", "en_IN", "en_GB", "fr", "de", "zh_TW"],
+                ["Spanish", "es_MX", "English", "en_GB"],
+                ["en", "fr", "de", "pt", "pt_PT"],
+                ["en", "no", "no_NO", "pt_PT"],
+            ],
+            rows: [
+                ("zh-Hant", [["zh-Hant"], ["zh-Hant"], ["zh_TW"],                nil,                  nil,             nil]),
+                ("zh_Hant", [["zh-Hant"], ["zh-Hant"], ["zh_TW"],                nil,                  nil,             nil]),
+                ("zh_HK",   [["zh-Hant"], ["zh-Hant"], ["zh_TW"],                nil,                  nil,             nil]),
+                ("en_IN",   [["en"],      ["en"],      ["en_IN", "en_GB", "en"], ["en_GB", "English"], ["en"],          ["en"]]),
+                ("es_MX",   [nil,         nil,         nil,                      ["es_MX", "Spanish"], nil,             nil]),
+                ("pt_PT",   [nil,         nil,         nil,                      nil,                  ["pt_PT", "pt"], ["pt_PT"]]),
+                ("pt",      [nil,         nil,         nil,                      nil,                  ["pt"],          ["pt_PT"]]),
+                ("no",      [["no"],      ["nb"],      nil,                      nil,                  nil,             ["no"]]),
+                ("no_NO",   [["no"],      ["nb"],      nil,                      nil,                  nil,             ["no_NO", "no"]]),
+                ("nb",      [["no"],      ["nb"],      nil,                      nil,                  nil,             ["no_NO", "no"]]),
+                ("nb_NO",   [["no"],      ["nb"],      nil,                      nil,                  nil,             ["no_NO", "no"]]),
+            ]
+        )
+
+        // tests from log attached to rdar://21682790
+        private static let bSet = TestSet(
+            name: "B",
+            available: [
+                ["ar", "Base", "ca", "cs", "da", "Dutch", "el", "English", "es_MX", "fi", "French", "German", "he", "hr", "hu", "id", "Italian", "Japanese", "ko", "ms", "no", "pl", "pt", "pt_PT", "ro", "ru", "sk", "Spanish", "sv", "th", "tr", "uk", "vi", "zh_CN", "zh_TW"],
+                ["ar", "ca", "cs", "da", "Dutch", "el", "English", "es_MX", "fi", "French", "German", "he", "hr", "hu", "id", "Italian", "Japanese", "ko", "ms", "no", "pl", "pt", "pt_PT", "ro", "ru", "sk", "Spanish", "sv", "th", "tr", "uk", "vi", "zh_CN", "zh_TW"],
+                ["ar", "ca", "cs", "da", "de", "el", "en", "es", "es_MX", "fi", "French", "he", "hr", "hu", "id", "Italian", "ja", "ko", "ms", "nl", "no", "pl", "pt", "pt_PT", "ro", "ru", "sk", "sv", "th", "tr", "uk", "vi", "zh_CN", "zh_TW"],
+                ["ar", "ca", "cs", "da", "de", "el", "en", "es", "es_MX", "fi", "fr", "he", "hr", "hu", "id", "it", "ja", "ko", "ms", "nl", "no", "pl", "pt", "pt_PT", "ro", "ru", "sk", "sv", "th", "tr", "uk", "vi", "zh_CN", "zh_TW"],
+                ["en"],
+                ["English"],
+            ],
+            rows: [
+                // Prefs 1, logged with sets B1-B3
+                ("en",      [["English"], ["English"], ["en"], ["en"], ["en"], ["English"]]),
+                ("es",      [["Spanish"], ["Spanish"], ["es"], ["es"], nil,    nil]),
+                // Prefs 2, logged with sets B1-B6
+                ("English", [["English"], ["English"], ["en"], ["en"], ["en"], ["English"]]),
+                ("Spanish", [["Spanish"], ["Spanish"], ["es"], ["es"], nil,    nil]),
+            ]
+        )
+    }
+
+    @Test(arguments: SingleFallbackTestCase.all)
+    func fallbackLocalizationsSingle(testCase: SingleFallbackTestCase) {
+        #expect(Locale.fallbackLocalizations(forAvailableLocalizations: testCase.available, preferredLocalizations: [testCase.language]) == testCase.expected)
+    }
+
+    @Test(arguments: [
+        // tests for multiple prefs sets
+        (available: ["en", "en_GB", "pt", "pt_PT", "zh_CN", "zh_Hant"], preferred: ["tlh", "zh_HK", "zh_SG", "zh_Hans", "pt_BR", "pt_PT", "en_IN", "en"], expected: ["zh_Hant"]),
+        // tests from first pass at rdar://22012864, 2015-11-18
+        (available: ["fr-FR", "en-US", "en-GB"], preferred: ["fr-CH"],                expected: ["fr-FR"]),
+        (available: ["es-es", "fr-fr"],          preferred: ["fr-US", "fr", "en-US"], expected: ["fr-fr"]),
+        (available: ["es-es", "fr-fr", "fr"],    preferred: ["fr-US", "fr", "en-US"], expected: ["fr"]),
+        // tests from second pass at rdar://22012864, 2015-12-08
+        (available: ["en-US", "fr-FR", "de-DE", "es-ES", "es-419", "pt-PT", "pt-BR", "zh-CN", "zh-TW", "zh-HK", "ja-JP", "ko-KR"], preferred: ["fr-US", "en-US"], expected: ["fr-FR"]),
+        // expected result changed from "en-US" to "de-CH" per rdar://26559053
+        (available: ["de-CH", "en-US"],                                                       preferred: ["de-DE", "en-US"], expected: ["de-CH"]),
+        (available: ["de-DE", "en-AU", "es-ES", "fr-FR", "hi-IN", "pt-BR", "zh-HK", "zh-TW"], preferred: ["fr-ES", "en-AU"], expected: ["fr-FR"]),
+        (available: ["de-DE", "en-AU", "es-ES", "fr-FR", "hi-IN", "pt-BR", "zh-HK", "zh-TW"], preferred: ["de-IT", "en-AU"], expected: ["de-DE"]),
+        (available: ["de-DE", "en-AU", "es-ES", "fr-FR", "hi-IN", "pt-BR", "zh-HK", "zh-TW"], preferred: ["hi-US", "en-AU"], expected: ["hi-IN"]),
+        (available: ["de-DE", "en-AU", "es-ES", "fr-FR", "hi-IN", "pt-BR", "zh-HK", "zh-TW"], preferred: ["en-IN", "zh-HK"], expected: ["en-AU"]),
+        (available: ["de-DE", "en-AU", "es-ES", "fr-FR", "hi-IN", "pt-BR", "zh-HK", "zh-TW"], preferred: ["pt-PT", "en-AU"], expected: ["en-AU"]),
+        (available: ["de-DE", "en-AU", "es-ES", "fr-FR", "hi-IN", "pt-BR", "zh-HK", "zh-TW"], preferred: ["pt-PT", "ar"],    expected: ["pt-BR"]),
+        (available: ["de-DE", "en-AU", "es-ES", "fr-FR", "hi-IN", "pt-BR", "zh-HK", "zh-TW"], preferred: ["zh-CN", "en-AU"], expected: ["en-AU"]),
+        (available: ["de-DE", "en-AU", "es-ES", "fr-FR", "hi-IN", "pt-BR", "zh-CN", "zh-HK"], preferred: ["zh-TW", "en-AU"], expected: ["zh-HK"]),
+        // rdar://22012864 and rdar://23815194
+        (available: ["en", "en-GB", "fr", "es"], preferred: ["en-IN", "en-GB", "de", "fr"], expected: ["en-GB", "en"]),
+        // rdar://23982460
+        (available: ["zh-Hans", "zh-Hant", "zh-HK"], preferred: ["zh-Hans-US", "zh-HK", "en-US"], expected: ["zh-Hans"]),
+        // rdar://25903891
+        (available: ["zh-TW", "zh-CN", "zh-HK"], preferred: ["zh-Hans-HK", "zh-HK", "en"], expected: ["zh-CN"]),
+        // rdar://26559053
+        (available: ["unk", "en-US", "ar-SA"], preferred: ["ar-US"], expected: ["ar-SA"]),
+        // rdar://30501523: first for comparison with zh, then the real test
+        (available: ["zh-CN", "en-US"], preferred: ["zh", "zh_AC"], expected: ["zh-CN"]),
+        // "yue" must not match "yue-CN": the default script for "yue" is Hant, and cross-script matching isn't allowed (rdar://66938404)
+        (available: ["yue-CN", "en-US"], preferred: ["yue", "yue_AC"], expected: Optional<[String]>.none),
+        // "yue-CN" still matches "yue_Hans" and "yue_CN", even with the change for rdar://66938404
+        (available: ["yue-CN", "en-US"], preferred: ["yue", "yue_Hans"], expected: ["yue-CN"]),
+        (available: ["yue-CN", "en-US"], preferred: ["yue", "yue_CN"],   expected: ["yue-CN"]),
+        // Per rdar://30433534
+        (
+            available: ["nl_NL", "es_MX", "fr_FR", "zh_TW", "it_IT", "vi_VN", "fr_CH", "es_CL", "en_ZA", "ko_KR", "ca_ES", "ro_RO", "en_PH", "en_CA", "en_SG", "en_IN", "en_NZ", "it_CH", "fr_CA", "da_DK", "de_AT", "pt_BR", "yue_CN", "zh_CN", "sv_SE", "es_ES", "ar_SA", "hu_HU", "fr_BE", "en_GB", "ja_JP", "zh_HK", "fi_FI", "tr_TR", "nb_NO", "en_ID", "en_SA", "pl_PL", "ms_MY", "cs_CZ", "el_GR", "id_ID", "hr_HR", "en_AE", "he_IL", "ru_RU", "wuu_CN", "de_DE", "de_CH", "en_AU", "nl_BE", "th_TH", "pt_PT", "sk_SK", "en_US", "en_IE", "es_CO", "uk_UA", "es_US"],
+            preferred: ["en-JP"],
+            expected: ["en_US"]
+        ),
+        // Per rdar://30671866
+        // should we also get "zh-CN" as a second option?
+        (
+            available: ["nl_NL", "es_MX", "fr_FR", "zh_TW", "it_IT", "vi_VN", "fr_CH", "es_CL", "en_ZA", "ko_KR", "ca_ES", "ro_RO", "en_PH", "en_CA", "en_SG", "en_IN", "en_NZ", "it_CH", "fr_CA", "da_DK", "de_AT", "pt_BR", "yue_CN", "zh_CN", "sv_SE", "es_ES", "ar_SA", "hu_HU", "fr_BE", "en_GB", "ja_JP", "zh_HK", "fi_FI", "tr_TR", "nb_NO", "en_ID", "en_SA", "pl_PL", "ms_MY", "cs_CZ", "el_GR", "id_ID", "hr_HR", "en_AE", "he_IL", "ru_RU", "wuu_CN", "de_DE", "de_CH", "en_AU", "nl_BE", "th_TH", "pt_PT", "sk_SK", "en_US", "en_IE", "es_CO", "uk_UA", "es_US"],
+            preferred: ["yue-CN", "zh-CN"],
+            expected: ["yue_CN"]
+        ),
+        (
+            available: ["nl_NL", "es_MX", "fr_FR", "zh_TW", "it_IT", "vi_VN", "fr_CH", "es_CL", "en_ZA", "ko_KR", "ca_ES", "ro_RO", "en_PH", "en_CA", "en_SG", "en_IN", "en_NZ", "it_CH", "fr_CA", "da_DK", "de_AT", "pt_BR", "yue_CN", "zh_CN", "sv_SE", "es_ES", "ar_SA", "hu_HU", "fr_BE", "en_GB", "ja_JP", "zh_HK", "fi_FI", "tr_TR", "nb_NO", "en_ID", "en_SA", "pl_PL", "ms_MY", "cs_CZ", "el_GR", "id_ID", "hr_HR", "en_AE", "he_IL", "ru_RU", "wuu_CN", "de_DE", "de_CH", "en_AU", "nl_BE", "th_TH", "pt_PT", "sk_SK", "en_US", "en_IE", "es_CO", "uk_UA", "es_US"],
+            preferred: ["yue-Hans", "zh-Hans"],
+            expected: ["yue_CN"]
+        ),
+        // Per rdar://32421203
+        (available: ["pt-PT"],                preferred: ["pt-PT"],       expected: ["pt-PT"]),
+        (available: ["pt-BR"],                preferred: ["pt-PT"],       expected: ["pt-BR"]),
+        (available: ["pt-PT", "pt-BR"],       preferred: ["pt-PT"],       expected: ["pt-PT"]),
+        (available: ["en", "pt-PT"],          preferred: ["pt-PT"],       expected: ["pt-PT"]),
+        (available: ["en", "pt-BR"],          preferred: ["pt-PT"],       expected: ["pt-BR"]),
+        (available: ["en", "pt-PT", "pt-BR"], preferred: ["pt-PT"],       expected: ["pt-PT"]),
+        (available: ["pt-PT"],                preferred: ["pt-BR"],       expected: ["pt-PT"]),
+        (available: ["pt-BR"],                preferred: ["pt-BR"],       expected: ["pt-BR"]),
+        (available: ["pt-PT", "pt-BR"],       preferred: ["pt-BR"],       expected: ["pt-BR"]),
+        (available: ["en", "pt-PT"],          preferred: ["pt-BR"],       expected: ["pt-PT"]),
+        (available: ["en", "pt-BR"],          preferred: ["pt-BR"],       expected: ["pt-BR"]),
+        (available: ["en", "pt-PT", "pt-BR"], preferred: ["pt-BR"],       expected: ["pt-BR"]),
+        (available: ["pt-PT"],                preferred: ["pt"],          expected: ["pt-PT"]),
+        (available: ["pt-BR"],                preferred: ["pt"],          expected: ["pt-BR"]),
+        (available: ["pt-PT", "pt-BR"],       preferred: ["pt"],          expected: ["pt-BR"]),
+        (available: ["en", "pt-PT"],          preferred: ["pt"],          expected: ["pt-PT"]),
+        (available: ["en", "pt-BR"],          preferred: ["pt"],          expected: ["pt-BR"]),
+        (available: ["en", "pt-PT", "pt-BR"], preferred: ["pt"],          expected: ["pt-BR"]),
+        (available: ["pt-PT"],                preferred: ["pt-PT", "en"], expected: ["pt-PT"]),
+        (available: ["pt-BR"],                preferred: ["pt-PT", "en"], expected: ["pt-BR"]),
+        (available: ["pt-PT", "pt-BR"],       preferred: ["pt-PT", "en"], expected: ["pt-PT"]),
+        (available: ["en", "pt-PT"],          preferred: ["pt-PT", "en"], expected: ["pt-PT"]),
+        // want en, see rdar://22012864
+        (available: ["en", "pt-BR"],          preferred: ["pt-PT", "en"], expected: ["en"]),
+        (available: ["en", "pt-PT", "pt-BR"], preferred: ["pt-PT", "en"], expected: ["pt-PT"]),
+        (available: ["pt-PT"],                preferred: ["pt-BR", "en"], expected: ["pt-PT"]),
+        (available: ["pt-BR"],                preferred: ["pt-BR", "en"], expected: ["pt-BR"]),
+        (available: ["pt-PT", "pt-BR"],       preferred: ["pt-BR", "en"], expected: ["pt-BR"]),
+        (available: ["en", "pt-PT"],          preferred: ["pt-BR", "en"], expected: ["pt-PT"]),
+        (available: ["en", "pt-BR"],          preferred: ["pt-BR", "en"], expected: ["pt-BR"]),
+        (available: ["en", "pt-PT", "pt-BR"], preferred: ["pt-BR", "en"], expected: ["pt-BR"]),
+        (available: ["pt-PT"],                preferred: ["pt", "en"],    expected: ["pt-PT"]),
+        (available: ["pt-BR"],                preferred: ["pt", "en"],    expected: ["pt-BR"]),
+        (available: ["pt-PT", "pt-BR"],       preferred: ["pt", "en"],    expected: ["pt-BR"]),
+        (available: ["en", "pt-PT"],          preferred: ["pt", "en"],    expected: ["pt-PT"]),
+        (available: ["en", "pt-BR"],          preferred: ["pt", "en"],    expected: ["pt-BR"]),
+        (available: ["en", "pt-PT", "pt-BR"], preferred: ["pt", "en"],    expected: ["pt-BR"]),
+        // Per rdar://32658828
+        (available: ["en-US", "en-GB"], preferred: ["en-KR"], expected: ["en-US"]),
+        (available: ["en-US", "en-GB"], preferred: ["en-SA"], expected: ["en-US"]),
+        (available: ["en-US", "en-GB"], preferred: ["en-TW"], expected: ["en-US"]),
+        (available: ["en-US", "en-GB"], preferred: ["en-JP"], expected: ["en-US"]),
+        // Per rdar://36010857
+        (
+            available: ["Dutch", "French", "German", "Italian", "Japanese", "Spanish", "ar", "ca", "cs", "da", "el", "en_AU", "en_GB", "en_IN", "es_419", "fi", "fr_CA", "he", "hi", "hr", "hu", "id", "ko", "ms", "no", "pl", "pt", "pt_PT", "ro", "ru", "sk", "sv", "th", "tr", "uk", "vi", "zh_CN", "zh_HK", "zh_TW"],
+            preferred: ["en-US"],
+            expected: ["en_GB"]
+        ),
+        // Per rdar://47494729
+        (available: ["en-IN", "hi-IN"], preferred: ["hi-Latn-IN", "en-IN"], expected: ["en-IN"]),
+        // Per rdar://34459988&35829322
+        (available: ["en_AU", "en_IE", "en_IN", "en_SA", "en_UK", "en_US", "es_AR", "es_CO", "es_ES", "es_MX", "fr_CA", "fr_FR", "it_CH", "it_IT", "zh_CN", "zh_HK", "zh_TW"], preferred: ["es-BO"], expected: ["es_MX"]),
+        (available: ["en_AU", "en_IE", "en_IN", "en_SA", "en_UK", "en_US", "es_AR", "es_CO", "es_ES", "es_MX", "fr_CA", "fr_FR", "it_CH", "it_IT", "zh_CN", "zh_HK", "zh_TW"], preferred: ["it-VA"], expected: ["it_IT"]),
+        (available: ["en_AU", "en_IE", "en_IN", "en_SA", "en_UK", "en", "es_AR", "es_CO", "es", "es_MX", "fr_CA", "fr", "it_CH", "it", "zh_CN", "zh_HK", "zh_TW"],             preferred: ["it-VA"], expected: ["it"]),
+        // Per rdar://50913699
+        (available: ["en", "hi"],            preferred: ["hi_Latn_IN", "en_IN", "hi_IN"], expected: ["en"]),
+        (available: ["en", "hi", "hi_Latn"], preferred: ["hi_Latn_IN", "en_IN", "hi_IN"], expected: ["hi_Latn", "en"]),
+        (available: ["en", "hi"],            preferred: ["hi_Latn", "en", "hi"],          expected: ["en"]),
+        (available: ["en", "hi", "hi_Latn"], preferred: ["hi_Latn", "en", "hi"],          expected: ["hi_Latn", "en"]),
+        // For rdar://50280505
+        (available: ["en", "en_GB"],          preferred: ["en_NZ"],          expected: ["en_GB", "en"]),
+        (available: ["en", "en_GB"],          preferred: ["en_NZ", "en_AU"], expected: ["en_GB", "en"]),
+        (available: ["en", "en_GB", "en_AU"], preferred: ["en_NZ"],          expected: ["en_AU", "en_GB", "en"]),
+        (available: ["en", "en_GB", "en_AU"], preferred: ["en_NZ", "en_AU"], expected: ["en_AU", "en_GB", "en"]),
+        // For rdar://55885283
+        (
+            available: ["ca-ES", "fi", "nl", "en-US", "hu", "pt-BR", "pl-PL", "it", "ru", "el", "el-GR", "ca", "de-DE", "sv-SE", "tr", "pl", "sv", "tr-TR", "da", "en", "nb", "pt-PT", "nb-NO", "es-ES@collation=traditional", "sl-SI", "cs", "hu-HU", "cs-CZ", "sk", "sl", "de", "da-DK", "es-MX", "vi", "nl-NL", "es", "fi-FI", "fr", "it-IT", "es-ES", "fr-CA", "vi-VN", "pt", "sk-SK", "eu-ES", "ru-RU", "eu", "fr-FR", "unk"],
+            preferred: ["en"],
+            expected: ["en"]
+        ),
+        (
+            available: ["ca-ES", "fi", "nl", "en-US", "hu", "pt-BR", "pl-PL", "it", "ru", "el", "el-GR", "ca", "de-DE", "sv-SE", "tr", "pl", "sv", "tr-TR", "da", "en", "nb", "pt-PT", "nb-NO", "es-ES@collation=traditional", "sl-SI", "cs", "hu-HU", "cs-CZ", "sk", "sl", "de", "da-DK", "es-MX", "vi", "nl-NL", "es", "fi-FI", "fr", "it-IT", "es-ES", "fr-CA", "vi-VN", "pt", "sk-SK", "eu-ES", "ru-RU", "eu", "fr-FR", "unk"],
+            preferred: ["he"],
+            expected: Optional<[String]>.none
+        ),
+        // For rdar://64350332
+        (available: ["hi", "en-IN"], preferred: ["en-US"], expected: ["en-IN"]),
+        // For rdar://59520369
+        (available: ["zh", "zh-Hans", "zh-Hant"], preferred: ["zh-Hans-US"], expected: ["zh-Hans", "zh"]),
+        (available: ["zh-Hans", "zh", "zh-Hant"], preferred: ["zh-Hans-US"], expected: ["zh-Hans", "zh"]),
+        (available: ["zh", "zh-Hans", "zh-Hant"], preferred: ["zh-Hans"],    expected: ["zh-Hans", "zh"]),
+        // comment in Developer Forums, not made into a Radar
+        (available: ["fr-CA", "pt-BR", "es-MX", "en-US", "en"], preferred: ["es-ES"], expected: ["es-MX"]),
+        // For rdar://64811575
+        (available: ["en", "fr", "de", "zh_CN", "zh_TW", "zh-Hant"], preferred: ["zh_HK"], expected: ["zh-Hant"]),
+        // For rdar://59520369
+        (available: ["en", "ars", "ar"],           preferred: ["ars_SA"], expected: ["ars", "ar"]),
+        (available: ["en", "ar"],                  preferred: ["ars_SA"], expected: ["ar"]),
+        (available: ["en", "ars"],                 preferred: ["ars_SA"], expected: ["ars"]),
+        (available: ["en", "ars", "ar"],           preferred: ["ar_SA"],  expected: ["ar"]),
+        (available: ["en", "ar"],                  preferred: ["ar_SA"],  expected: ["ar"]),
+        (available: ["en", "ars"],                 preferred: ["ar_SA"],  expected: ["ars"]),
+        (available: ["en", "wuu-Hans", "zh-Hans"], preferred: ["wuu_CN"], expected: ["wuu-Hans", "zh-Hans"]),
+        (available: ["en", "zh-Hans"],             preferred: ["wuu_CN"], expected: ["zh-Hans"]),
+        (available: ["en", "wuu-Hans"],            preferred: ["wuu_CN"], expected: ["wuu-Hans"]),
+        (available: ["en", "wuu-Hans", "zh-Hans"], preferred: ["zh_CN"],  expected: ["zh-Hans"]),
+        (available: ["en", "zh-Hans"],             preferred: ["zh_CN"],  expected: ["zh-Hans"]),
+        (available: ["en", "wuu-Hans"],            preferred: ["zh_CN"],  expected: ["wuu-Hans"]),
+        // For rdar://64916132
+        (available: ["fr-CH", "ja-JP", "fr-CA"], preferred: ["fr-FR", "ja-JP", "fr-CA"], expected: ["fr-CA"]),
+        // For rdar://65843542
+        (available: ["en", "yue", "yue-Hans", "zh-CN", "zh-HK"], preferred: ["zh-Hans-US"], expected: ["zh-CN"]),
+        // For rdar://66729600
+        (available: ["en", "en-AU", "en-GB"], preferred: ["en-US", "en-GB"],          expected: ["en"]),
+        (available: ["en", "zh-CN", "en-AU"], preferred: ["en-CN", "zh-CN", "en-AU"], expected: ["en"]),
+        // For rdar://66403688
+        (available: ["unk", "zh-Hant", "yue"], preferred: ["zh-Hans"], expected: Optional<[String]>.none),
+        // For rdar://68146613
+        (available: ["zxx", "en_HK", "en_MO"], preferred: ["th_TH"], expected: ["zxx"]),
+        // For rdar://69272236
+        (available: ["en_US", "en_GB"], preferred: ["en_BN"], expected: ["en_GB"]),
+        // For rdar://67469388
+        (available: ["en", "zh-CN", "zh-TW", "zh-HK"], preferred: ["yue-Hant-HK"], expected: ["zh-HK", "zh-TW"]),
+        (available: ["en", "zh-CN", "zh-TW", "zh-HK"], preferred: ["zh-Hant-HK"],  expected: ["zh-HK", "zh-TW"]),
+        // For rdar://70677637 (and rdar://69336571)
+        (available: ["zh-Hans", "en_GB"],       preferred: ["hi-Latn"], expected: ["en_GB"]),
+        (available: ["zh-Hans", "en", "en_GB"], preferred: ["hi-Latn"], expected: ["en_GB", "en"]),
+        // For rdar://79163271
+        (available: ["en", "tl"],            preferred: ["tl"],     expected: ["tl"]),
+        (available: ["en", "tl"],            preferred: ["tl_PH"],  expected: ["tl"]),
+        (available: ["en", "tl"],            preferred: ["fil"],    expected: ["tl"]),
+        (available: ["en", "tl"],            preferred: ["fil_PH"], expected: ["tl"]),
+        (available: ["en", "tl_PH"],         preferred: ["tl"],     expected: ["tl_PH"]),
+        (available: ["en", "tl_PH"],         preferred: ["tl_PH"],  expected: ["tl_PH"]),
+        (available: ["en", "tl_PH"],         preferred: ["fil"],    expected: ["tl_PH"]),
+        (available: ["en", "tl_PH"],         preferred: ["fil_PH"], expected: ["tl_PH"]),
+        (available: ["en", "fil"],           preferred: ["tl"],     expected: ["fil"]),
+        (available: ["en", "fil"],           preferred: ["tl_PH"],  expected: ["fil"]),
+        (available: ["en", "fil"],           preferred: ["fil"],    expected: ["fil"]),
+        (available: ["en", "fil"],           preferred: ["fil_PH"], expected: ["fil"]),
+        (available: ["en", "fil_PH"],        preferred: ["tl"],     expected: ["fil_PH"]),
+        (available: ["en", "fil_PH"],        preferred: ["tl_PH"],  expected: ["fil_PH"]),
+        (available: ["en", "fil_PH"],        preferred: ["fil"],    expected: ["fil_PH"]),
+        (available: ["en", "fil_PH"],        preferred: ["fil_PH"], expected: ["fil_PH"]),
+        (available: ["en_US", "sr_Latn_RS"], preferred: ["sh_RS"],  expected: ["sr_Latn_RS"]),
+        (available: ["en_US", "fa_AF"],      preferred: ["prs_AF"], expected: ["fa_AF"]),
+        // For rdar://99195843
+        (available: ["en", "no"], preferred: ["nn"], expected: ["no"]),
+        (available: ["en", "no"], preferred: ["nb"], expected: ["no"]),
+        // For rdar://120006679
+        (
+            available: ["ar", "bg", "cs", "en-AU", "en-GB", "en-IN", "hi", "ja", "pt", "zh-Hans", "zh-Hant"],
+            preferred: ["en", "en-GB", "en-AU", "en-IN", "zh-Hans", "zh-Hant", "zh-HK", "ja", "es", "es-419", "fr", "fr-CA", "de", "ru", "pt-BR", "pt-PT", "it", "ko", "tr", "nl", "ar", "th", "sv", "da", "vi", "nb", "pl", "fi", "id", "he", "el", "ro", "hu", "cs", "ca", "sk", "uk", "hr", "ms", "hi", "kk-Cyrl", "bg"],
+            expected: ["en-GB"]
+        ),
+        // For rdar://143084229
+        (
+            available: ["zxx", "Bali", "Buhd", "Hano", "Ital", "Java", "Tagb", "applesymbols", "ar", "bg", "bn", "bo", "braille", "chr", "cs", "cy", "da", "de", "dingbats", "el", "emoji", "en", "es", "fi", "gez", "gu", "haw", "he", "hi", "hr", "hy", "iu", "ja", "ka", "km", "kn", "ko", "lo", "mi", "ml", "my", "nb", "or", "ornaments", "pa", "pl", "ro", "ru", "si", "sr", "sv", "symbol", "ta", "te", "th", "tl", "tr", "uk", "ur", "vi", "webdings", "zh-Hans", "zh-Hant"],
+            preferred: ["en-US"],
+            expected: ["en"]
+        ),
+        // For rdar://151735904
+        (available: ["zh-Hans_CN", "zh-Hant_HK"], preferred: ["yue_CN"], expected: ["zh-Hans_CN"]),
+        (available: ["zh-Hans_CN", "zh-Hant_HK"], preferred: ["yue_HK"], expected: ["zh-Hant_HK"]),
+        // Locales that differ only in their keywords match as the same locale, so a later preferred language does not outrank an earlier one.
+        (available: ["en_US", "fr"], preferred: ["en_US@calendar=hebrew", "fr"], expected: ["en_US"]),
+        (available: ["en_US@calendar=hebrew", "fr"], preferred: ["en_US", "fr"], expected: ["en_US@calendar=hebrew"]),
+        (available: ["en_US@calendar=hebrew", "fr"], preferred: ["en_US@calendar=buddhist", "fr"], expected: ["en_US@calendar=hebrew"]),
+        // Any single-word legacy language name that `Locale` knows matches, in any case, not only the ones that ICU knows.
+        (available: ["English", "Vietnamese"], preferred: ["vi"], expected: ["Vietnamese"]),
+        (available: ["en", "vietnamese"], preferred: ["vi-VN"], expected: ["vietnamese"]),
+        (available: ["en", "VIETNAMESE"], preferred: ["vi"], expected: ["VIETNAMESE"]),
+        // A BCP 47 extension or private use is not part of the base name, so it doesn't keep an exact match from being exact.
+        (available: ["fr_FR", "fr_CA"], preferred: ["fr-CA-u-ca-gregory", "fr-FR"], expected: ["fr_CA"]),
+        (available: ["pt", "pt_PT", "pt_BR"], preferred: ["pt-BR-u-nu-latn"], expected: ["pt_BR", "pt"]),
+        (available: ["de", "de_AT", "de_DE"], preferred: ["de-DE-x-private"], expected: ["de_DE", "de"]),
+        (available: ["en_US", "en_GB"], preferred: ["en_US_u_ca_gregory"], expected: ["en_US"]),
+    ])
+    func fallbackLocalizationsMulti(testCase: (available: [String], preferred: [String], expected: [String]?)) {
+        #expect(Locale.fallbackLocalizations(forAvailableLocalizations: testCase.available, preferredLocalizations: testCase.preferred) == testCase.expected)
+    }
 }
 
 @Suite("Locale Properties", .tags(.locale))
