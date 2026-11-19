@@ -19,6 +19,7 @@ target_sources(FoundationInternationalization PRIVATE
     Date/Date+IntervalFormatStyle.swift
     Date/Date+RelativeFormatStyle.swift
     Date/Date+VerbatimFormatStyle.swift
+    Date/DateFieldCollection+ICU.swift
     Date/DateFieldSymbol.swift
     Date/DateFormatInfo.swift
     Date/DateFormatString.swift

@@ -314,10 +314,6 @@ extension DateFormatInfo {
         self.init(localeIdentifier: format.locale.identifier, timeZoneIdentifier: format.timeZone.identifier, calendarIdentifier: calendarIdentifier, firstWeekday: firstWeekday, minimumDaysInFirstWeek: format.calendar.minimumDaysInFirstWeek, capitalizationContext: format.capitalizationContext, pattern: dateFormatPattern, parseLenient: format.parseLenient)
     }
 
-    init(_ format: Date.VerbatimFormatStyle) {
-        self.init(localeIdentifier: format.locale?.identifier, timeZoneIdentifier: format.timeZone.identifier, calendarIdentifier: format.calendar.identifier, firstWeekday: format.calendar.firstWeekday, minimumDaysInFirstWeek: format.calendar.minimumDaysInFirstWeek, capitalizationContext: .unknown, pattern: format.formatPattern)
-    }
-
     // Returns the info for as formatter to retrieve localized calendar symbols
     init(_ calendar: Calendar) {
         // Currently this always uses `.unknown` for capitalization. We should

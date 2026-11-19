@@ -843,4 +843,35 @@ private struct DatePatternFormatterWithoutICUTests {
         expected += month
         #expect(formatter("yyyy-MM").attributedFormat(date) == expected)
     }
+
+    // MARK: - Date.VerbatimFormatStyle
+
+    let gregorian = Calendar(identifier: .gregorian)
+
+    @Test func verbatimFormatStyle() {
+        let style = Date.VerbatimFormatStyle(format: "\(year: .defaultDigits)/\(month: .twoDigits)/\(day: .twoDigits) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)", locale: Locale(identifier: "en_001"), timeZone: .gmt, calendar: gregorian)
+        #expect(style.format(date) == "2026/09/18 14:05")
+        #expect(date.formatted(style) == "2026/09/18 14:05")
+    }
+
+    @Test func verbatimFormatStyleNames() {
+        let format: Date.FormatString = "\(weekday: .wide), \(month: .wide) \(day: .defaultDigits)"
+        #expect(date.formatted(.verbatim(format, locale: Locale(identifier: "en_001"), timeZone: .gmt, calendar: gregorian)) == "Friday, September 18")
+    }
+
+    @Test func verbatimFormatStyleTimeZone() {
+        let style = Date.VerbatimFormatStyle(format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits) \(timeZone: .iso8601(.short))", locale: Locale(identifier: "en_001"), timeZone: TimeZone(secondsFromGMT: -7 * 3600)!, calendar: gregorian)
+        #expect(style.format(date) == "07:05 -0700")
+    }
+
+    @Test func verbatimFormatStyleAttributed() {
+        let style = Date.VerbatimFormatStyle(format: "\(year: .defaultDigits)-\(month: .twoDigits)", locale: Locale(identifier: "en_001"), timeZone: .gmt, calendar: gregorian)
+        var expected = AttributedString("2026")
+        expected.dateField = .year
+        expected += AttributedString("-")
+        var month = AttributedString("09")
+        month.dateField = .month
+        expected += month
+        #expect(style.attributedStyle.format(date) == expected)
+    }
 }

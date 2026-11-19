@@ -46,3 +46,9 @@ struct DateFormatInfo: Hashable {
         self.parseTwoDigitStartDate = parseTwoDigitStartDate
     }
 }
+
+extension DateFormatInfo {
+    init(_ format: Date.VerbatimFormatStyle) {
+        self.init(localeIdentifier: format.locale?.identifier, timeZoneIdentifier: format.timeZone.identifier, calendarIdentifier: format.calendar.identifier, firstWeekday: format.calendar.firstWeekday, minimumDaysInFirstWeek: format.calendar.minimumDaysInFirstWeek, capitalizationContext: .unknown, pattern: format.formatPattern)
+    }
+}
