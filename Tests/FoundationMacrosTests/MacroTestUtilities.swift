@@ -21,7 +21,7 @@ import SwiftOperators
 import SwiftSyntaxMacroExpansion
 import SwiftIfConfig
 
-#if FOUNDATION_FRAMEWORK
+#if FOUNDATION_SINGLE_MODULE
 let foundationModuleName = "Foundation"
 #else
 let foundationModuleName = "FoundationEssentials"
