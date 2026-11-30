@@ -1126,7 +1126,7 @@ extension JSONParserDecoder {
                     switch peek() {
                     case .none:
                         return .pureInteger(0)
-                    case (_0 ..< _0 + numericalUpperBound)?:
+                    case (_0 ..< numericalUpperBound)?:
                         throw JSONError.numberWithLeadingZero(location: .countingLinesAndColumns(upTo: startOffset, in: bytes))
                     case ._dot, ._e, ._E:
                         self.readOffset = startOffset

@@ -1097,6 +1097,11 @@ struct JSONEncodingDecodingTests {
         }
     }
     
+    @Test func integerZeroAtEndOfArray() {
+        _testRoundTrip(of: [0] as [Int])
+        _testRoundTrip(of: [1, 0] as [UInt8])
+    }
+    
     // TODO: This is a bit of a mess. 0x42 is a value accepted by strtof. However, the parser currently considers 'x' *not* a number character (because it's not in JSON). So we attempt to pass into into strtof just address of the single "0" byte. It actually parses the "0x42", though it gives an end ptr after the "0" and we reject the result. But then "validateNumber" is confused because the sole "0" looks like a valid JSON number, so it asserts. I wonder if we'll need to consume all input that looks like it could be something that's parsable by strtof.
     // TODO: But the "2s" example is concerning as well.
     @Test(arguments: ["0.", "1e ", "-2.01e- ", "+", "2.01e-1234", "+2.0q", "2s", "NaN", "nan", "Infinity", "inf", "-", /*"0x42",*/ "1.e2"])
