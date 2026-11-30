@@ -395,6 +395,22 @@ private struct NumberFormatStyleTests {
         }
     }
 
+    @Test func decimal_currentLocale_enUSPOSIX() async {
+        await usingCurrentInternationalizationPreferences {
+            var prefs = LocalePreferences()
+            prefs.languages = ["en-US"]
+            prefs.locale = "en_US_POSIX"
+            LocaleCache.cache.resetCurrent(to: prefs)
+
+            // The current locale must format like the fixed locale with the same identifier.
+            let posix = Locale(identifier: "en_US_POSIX")
+            #expect(Locale.current.identifier == "en_US_POSIX")
+            #expect((12345.678 as Decimal).formatted(.number.locale(.current)) == (12345.678 as Decimal).formatted(.number.locale(posix)))
+            #expect((12345.678 as Decimal).formatted(.currency(code: "USD").locale(.current)) == (12345.678 as Decimal).formatted(.currency(code: "USD").locale(posix)))
+            #expect((12345.678 as Decimal).formatted(.number.locale(.current)) == "12345.678")
+        }
+    }
+
     @Test func decimal_default() async {
         await usingCurrentInternationalizationPreferences {
             let style = Decimal.FormatStyle()

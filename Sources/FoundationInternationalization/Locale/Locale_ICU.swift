@@ -437,28 +437,27 @@ internal final class _LocaleICU: _LocaleProtocol, Sendable {
             return identifier
         }
         
-        var components = Locale.Components(identifier: identifier)
-        
+        // Add the preferences as keywords to the identifier. Do not rebuild the identifier from `Locale.Components`:
+        // it moves a variant such as "POSIX" to the "va" keyword, and ICU ignores that keyword when it loads locale data.
+        var keyValues: [(key: ICULegacyKey, value: String)] = []
+
         if let id = prefs.collationOrder {
-            components.collation = .init(id)
+            keyValues.append((Locale.Collation.legacyKeywordKey, Locale.Collation(id)._normalizedIdentifier))
         }
-        
-        if let firstWeekdayPrefs = prefs.firstWeekday {
-            let calendarID = calendarIdentifier
-            if let weekdayNumber = firstWeekdayPrefs[calendarID], let weekday = Locale.Weekday(Int32(weekdayNumber)) {
-                components.firstDayOfWeek = weekday
-            }
+
+        if let weekdayNumber = prefs.firstWeekday?[calendarIdentifier], let weekday = Locale.Weekday(Int32(weekdayNumber)) {
+            keyValues.append((Locale.Weekday.legacyKeywordKey, weekday.rawValue))
         }
-        
+
         if let measurementSystem = prefs.measurementSystem {
-            components.measurementSystem = measurementSystem
+            keyValues.append((Locale.MeasurementSystem.legacyKeywordKey, measurementSystem._normalizedIdentifier))
         }
-        
+
         if let hourCycle = prefs.hourCycle {
-            components.hourCycle = hourCycle
+            keyValues.append((Locale.HourCycle.legacyKeywordKey, hourCycle.rawValue))
         }
-        
-        return components.icuIdentifier
+
+        return keyValues.reduce(identifier) { Locale.identifierWithKeywordValue($0, key: $1.key, value: $1.value) }
     }
 
     // MARK: - Language Code
