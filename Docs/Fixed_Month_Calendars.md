@@ -1,6 +1,6 @@
 # How the fixed month calendars work
 
-A guide to the arithmetic of eight calendars: Coptic, Ethiopic Amete Mihret, Ethiopic Amete Alem, Persian, Indian, and the Islamic civil, tabular and Umm al-Qura calendars.
+A guide to the arithmetic of the calendars that have fixed months.
 
 ## What "fixed month" means
 
@@ -40,10 +40,10 @@ The day number is the start of the year, plus the days of the months before, plu
 
 The way back:
 
-* **Coptic and Ethiopic:** four years make a cycle of 1461 days. The last year in a cycle is the long one. Division gives the cycle, the year in the cycle, the month and the day.
-* **Persian:** the average length of 33 years (12,053 days) gives the year. Near a year start it can be one year off, so it is checked against the start of the year and moved up or down.
-* **Indian:** the year is the Gregorian year minus 78, moved down by one if the date is before the start of that year. A subtraction then gives the month and the day.
-* **Islamic:** the average length of 30 years (10,631 days) gives the year, which is checked and moved as for Persian. The months of 30 and 29 days in turn give the month and the day. In an Umm al-Qura table year, the month lengths of the table give them.
+* **Coptic and Ethiopic:** four years make a cycle of 1461 days, and the last year of a cycle is the long one. We divide the days by 1461 to find the cycle. The days that remain tell us the year in the cycle, and then the month and the day.
+* **Persian:** we divide the days by the average year of 12,053 / 33 days to find the year. Near the start of a year, this can be one year off. So we compare the day with the start of that year and of the next year, and we move the year by one if necessary.
+* **Indian:** the year is the Gregorian year minus 78, or one less if the date is before the start of that year. Then we subtract the start of the year to find the month and the day.
+* **Islamic:** we find the year in the same way as for Persian, with an average year of 10,631 / 30 days. Then we count the months of 30 and 29 days from the start of the year to find the month and the day. In an Umm al-Qura table year, we count with the month lengths of the table.
 
 ## The Persian correction table
 
@@ -55,7 +55,7 @@ A table of 78 years, from 1502 to 2987, moves the start of some years by one day
 
 The civil and tabular calendars use the same 30 year cycle. In each cycle, the years 2, 5, 7, 10, 13, 16, 18, 21, 24, 26 and 29 are leap years. The tabular calendar starts one day earlier, so the same year, month and day is one day earlier.
 
-Umm al-Qura is the calendar of Saudi Arabia. For the years 1300 to 1600 AH, a table gives the length of each month and the start of each year. The values come from the ICU table. In these years, a month has 29 or 30 days with no fixed pattern. Outside these years, Umm al-Qura uses the civil rules.
+Umm al-Qura is the calendar of Saudi Arabia. For the years 1300 to 1600 AH, we look up the length of each month and the first day of each year in a table. The table has the same values as the table in ICU. In these years, a month has 29 or 30 days with no fixed pattern. Outside these years, Umm al-Qura uses the civil rules.
 
 ## Eras and quarters
 
