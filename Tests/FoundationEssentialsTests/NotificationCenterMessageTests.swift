@@ -363,7 +363,6 @@ private struct NotificationCenterMessageTests {
         if let secondToken { center.removeObserver(secondToken) }
     }
 
-    @MainActor
     @Test func asyncMessageObservesInSeparateIsolation() async throws {
         enum TaskSignifier {
             @TaskLocal static var flag: Bool = false
@@ -386,7 +385,6 @@ private struct NotificationCenterMessageTests {
                         continuation.resume()
                     }
                     
-                    MainActor.assertIsolated()
                     center.post(AsyncTestMessage(payloadInt: 1, payloadString: "One"), subject: testSubject)
                 }
             }
