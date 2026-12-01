@@ -606,6 +606,8 @@ extension URL {
                         assert(!host.isEmpty) // Validation failed, so host is non-empty
                         if containsIPLiteralBracket(host: host) { return false }
                     }
+                } else if useStrictValidation() {
+                    if containsIPLiteralBracket(host: host) { return false }
                 }
                 flags.insert(.shouldEncodeHost)
                 shouldEncode = true
