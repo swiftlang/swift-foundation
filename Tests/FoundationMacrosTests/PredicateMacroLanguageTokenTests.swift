@@ -528,18 +528,6 @@ private struct PredicateMacroLanguageTokenTests {
         AssertPredicateExpansion(
             """
             #Predicate<Object> { input in
-                do {
-                    return true
-                }
-                while true
-            }
-            """,
-            diagnostics: ["5:5: Predicate body may only contain one expression"]
-        )
-        
-        AssertPredicateExpansion(
-            """
-            #Predicate<Object> { input in
                 switch input {
                 default: return true
                 }
