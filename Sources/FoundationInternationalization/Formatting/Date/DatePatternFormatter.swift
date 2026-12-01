@@ -160,8 +160,7 @@ final class DatePatternFormatter : Sendable {
             }
             runs.append((field.range.lowerBound - position, AttributeContainer()))
             var attributes = AttributeContainer()
-            // Fully qualify the attribute name to workaround a compiler crash
-            attributes[AttributeScopes.FoundationAttributes.DateFieldAttribute.self] = dateField
+            attributes.dateField = dateField
             runs.append((field.range.count, attributes))
             position = field.range.upperBound
         }
