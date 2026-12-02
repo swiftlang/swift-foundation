@@ -39,7 +39,7 @@ extension CocoaError {
         if let additional {
             debug += ": \(additional)"
         }
-        return CocoaError(.formatting, debugDescription: debug)
+        return CocoaError(.formatting, userInfo: [NSDebugDescriptionErrorKey: debug])
     }
 }
 
