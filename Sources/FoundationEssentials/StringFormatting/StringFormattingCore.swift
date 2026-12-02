@@ -31,11 +31,13 @@ import WinSDK
 @preconcurrency import WASILibc
 #elseif os(Emscripten)
 @preconcurrency import EmscriptenLibc
+#elseif canImport(_FoundationEmbeddedExtras)
+import _FoundationEmbeddedExtras
 #endif
 
 extension CocoaError {
     static var overflowError: CocoaError {
-        CocoaError(.formatting, debugDescription: "Overflow occurred")
+        return CocoaError(.formatting, userInfo: [NSDebugDescriptionErrorKey: "Overflow occurred"])
     }
 }
 
@@ -92,7 +94,7 @@ func _AppendFormatCore(
     arguments: consuming _VarArgs
 ) throws(CocoaError) {
     guard stringsDictLevel < MAX_STRINGSDICT_LEVEL else {
-        throw CocoaError(.formatting, debugDescription: "Exceeded maximum number of allowed nested stringsdict entry references")
+        throw CocoaError(.formatting, userInfo: [NSDebugDescriptionErrorKey: "Exceeded maximum number of allowed nested stringsdict entry references"])
     }
 
     let maxSpecs = try formatString.count(of: ._percent).multipledThrowingOverflow(by: 2).addingThrowingOverflow(1)
