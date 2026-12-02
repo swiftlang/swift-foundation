@@ -10,10 +10,10 @@
 //
 //===----------------------------------------------------------------------===//
 
-internal import Synchronization
-
 // This type supports `NotificationRegistrar`, which is not yet available in embedded mode.
 #if !hasFeature(Embedded)
+
+internal import Synchronization
 
 // A bloom filter is a probabilistic data structure designed to quickly check for element existence.
 //

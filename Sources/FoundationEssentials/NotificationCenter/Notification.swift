@@ -10,12 +10,12 @@
 //
 //===----------------------------------------------------------------------===//
 
+// `Notification` relies on `AnyHashable` which is not available in embedded
+#if !hasFeature(Embedded)
+
 #if FOUNDATION_FRAMEWORK
 @_exported import Foundation // Clang module
 #endif
-
-// `Notification` relies on `AnyHashable` which is not available in embedded
-#if !hasFeature(Embedded)
 
 /// A container for information broadcast through a notification center to all registered observers.
 @available(macOS 10.10, iOS 8.0, watchOS 2.0, tvOS 9.0, *)
@@ -97,7 +97,7 @@ extension Notification : Equatable, Hashable {
                 // FIXME: Converting an arbitrary value to AnyObject won't use a
                 // stable address when the value needs to be boxed.  Therefore,
                 // this comparison makes == non-reflexive, violating Equatable
-                // requirements. (rdar://problem/49797185)
+                // requirements.
                 if lhsObj as AnyObject !== rhsObj as AnyObject {
                     return false
                 }
@@ -177,8 +177,6 @@ extension Notification : CustomReflectable {
 @available(*, unavailable)
 extension Notification : Sendable {}
 
-#endif
-
 #if FOUNDATION_FRAMEWORK
 
 @available(macOS 10.10, iOS 8.0, watchOS 2.0, tvOS 9.0, *)
@@ -223,5 +221,7 @@ extension NSNotification : _HasCustomAnyHashableRepresentation {
         return AnyHashable(self as Notification)
     }
 }
+
+#endif
 
 #endif
