@@ -42,7 +42,7 @@ open class NotificationCenter: @unchecked Sendable {
         return _defaultCenter
     }
     
-    @_spi(SwiftCorelibsFoundation) public func _addObserver(_ name: String?, object: AnyObject?, using block: @escaping @Sendable (Notification) -> Void) -> UInt64 {
+    internal func _addObserver(_ name: String?, object: AnyObject?, using block: @escaping @Sendable (Notification) -> Void) -> UInt64 {
         return registrar.addObserver(nameHash: _notificationNameHashFor(name), name: name, object: Self._objectPointer(object), using: block).rawValue
     }
     
@@ -50,7 +50,7 @@ open class NotificationCenter: @unchecked Sendable {
         return registrar.addObserver(nameHash: _notificationNameHashFor(name), name: name, object: Self._objectPointer(object), queue: nil, using: block)
     }
 
-    @_spi(SwiftCorelibsFoundation) public func _removeObserver(_ token: UInt64) {
+    internal func _removeObserver(_ token: UInt64) {
         registrar.removeObserver(Token(token))
     }
     
