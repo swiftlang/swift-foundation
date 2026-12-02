@@ -41,19 +41,21 @@ import WinSDK
 
 // MARK: - Helpers
 
+// All file descriptors opened here are for the exclusive use of this process, so don't let child processes (e.g. spawned by another thread) inherit them. An inherited descriptor keeps the file open in the child, which can make a subsequent rename or removal fail until the child exits.
+
 #if os(Windows)
 private func openFileDescriptorProtected(path: UnsafePointer<UInt16>, flags: Int32, options: Data.WritingOptions) -> Int32 {
     var fd: CInt = 0
-    _ = _wsopen_s(&fd, path, flags, _SH_DENYNO, _S_IREAD | _S_IWRITE)
+    _ = _wsopen_s(&fd, path, flags | _O_NOINHERIT, _SH_DENYNO, _S_IREAD | _S_IWRITE)
     return fd
 }
 #else
 private func openFileDescriptorProtected(path: UnsafePointer<CChar>, flags: Int32, options: Data.WritingOptions) -> Int32 {
 #if FOUNDATION_FRAMEWORK
     // Use file protection on this platform
-    return _NSOpenFileDescriptor_Protected(path, Int(flags), options, 0o666)
+    return _NSOpenFileDescriptor_Protected(path, Int(flags | O_CLOEXEC), options, 0o666)
 #else
-    return open(path, flags, 0o666)
+    return open(path, flags | O_CLOEXEC, 0o666)
 #endif
 }
 
@@ -61,9 +63,9 @@ private func openFileDescriptorProtected(path: UnsafePointer<CChar>, flags: Int3
 /// at-style equivalent of `openFileDescriptorProtected` that takes a parent dirfd plus a relative name.
 private func openatFileDescriptorProtected(dirfd: Int32, name: UnsafePointer<CChar>, flags: Int32, options: Data.WritingOptions, mode: mode_t) -> Int32 {
 #if FOUNDATION_FRAMEWORK
-    return _NSOpenAtFileDescriptor_Protected(dirfd, name, Int(flags), options, Int(mode))
+    return _NSOpenAtFileDescriptor_Protected(dirfd, name, Int(flags | O_CLOEXEC), options, Int(mode))
 #else
-    return openat(dirfd, name, flags, mode)
+    return openat(dirfd, name, flags | O_CLOEXEC, mode)
 #endif
 }
 #endif
@@ -72,11 +74,11 @@ private func openatFileDescriptorProtected(dirfd: Int32, name: UnsafePointer<CCh
 #if !os(Windows)
 private var minimalOpenFlagsForDirectories: Int32 {
 #if canImport(Darwin)
-    O_SEARCH
+    O_SEARCH | O_CLOEXEC
 #elseif os(WASI) || os(Emscripten) || os(OpenBSD)
-    O_DIRECTORY | O_RDONLY
+    O_DIRECTORY | O_RDONLY | O_CLOEXEC
 #else
-    O_DIRECTORY | O_PATH
+    O_DIRECTORY | O_PATH | O_CLOEXEC
 #endif
 }
 #endif
