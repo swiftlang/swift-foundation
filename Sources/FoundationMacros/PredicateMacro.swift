@@ -1154,7 +1154,7 @@ private struct PredicateExpansionDiagnostic: DiagnosticMessage, FixItMessage, Ex
 }
 
 private func moduleName(internationalization: Bool = false) -> String {
-    #if FOUNDATION_FRAMEWORK
+    #if FOUNDATION_SINGLE_MODULE
     "Foundation"
     #else
     internationalization ? "FoundationInternationalization" : "FoundationEssentials"

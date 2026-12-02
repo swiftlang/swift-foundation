@@ -51,6 +51,8 @@ let featureSettings: [SwiftSetting] = [
     .swiftLanguageMode(.v5)
 ]
 
+let macroSingleModuleSetting: [SwiftSetting] = embeddedLayout ? [.define("FOUNDATION_SINGLE_MODULE")] : []
+
 var dependencies: [Package.Dependency] = []
 
 if let useLocalDepsEnv = Context.environment["SWIFTCI_USE_LOCAL_DEPS"], !useLocalDepsEnv.isEmpty {
@@ -249,7 +251,7 @@ var package = Package(
             exclude: ["CMakeLists.txt"],
             swiftSettings: [
                 .enableExperimentalFeature("AccessLevelOnImport")
-            ] + availabilityMacros + featureSettings
+            ] + availabilityMacros + featureSettings + macroSingleModuleSetting
         ),
         
         .testTarget(
@@ -258,7 +260,7 @@ var package = Package(
                 "FoundationMacros",
                 "FoundationEssentials"
             ],
-            swiftSettings: availabilityMacros + featureSettings + testOnlySwiftSettings
+            swiftSettings: availabilityMacros + featureSettings + macroSingleModuleSetting + testOnlySwiftSettings
         )
     ]
 )
