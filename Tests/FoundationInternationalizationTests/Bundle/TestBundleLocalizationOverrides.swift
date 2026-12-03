@@ -218,12 +218,7 @@ private struct BundleLocalizationLookupTests {
 @Suite("Bundle Unique Instances")
 private struct BundleUniqueInstanceTests {
     private func uniqueBundle(at path: String) throws -> Bundle {
-        let url = URL(filePath: path, directoryHint: .isDirectory)
-#if FOUNDATION_FRAMEWORK
-        return Bundle._uniqueBundle(with: url, options: [])
-#else
-        return try #require(Bundle.uniqueBundle(url: url))
-#endif
+        try #require(makeUniqueBundle(at: URL(filePath: path, directoryHint: .isDirectory)))
     }
 
     @Test func uniqueBundlesAreNotShared() throws {

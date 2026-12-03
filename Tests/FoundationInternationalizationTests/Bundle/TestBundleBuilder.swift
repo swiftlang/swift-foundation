@@ -153,7 +153,7 @@ struct BundleBuilder {
 
         try self.build(at: destination)
 
-        let bundle = try #require(unique ? Bundle.uniqueBundle(url: destination) : Bundle(url: destination))
+        let bundle = try #require(unique ? makeUniqueBundle(at: destination) : Bundle(url: destination))
         try tester(bundle)
     }
 #endif // !FOUNDATION_FRAMEWORK

@@ -906,3 +906,76 @@ private struct BundlePlatformLayoutTests {
         #expect(languages(["LANGUAGE": "en:en", "LANG": "en"]) == ["en"])
     }
 }
+
+@Suite("Bundle Executable Architectures")
+private struct BundleExecutableArchitectureTests {
+    /// The start of an ELF file with `machine` in e_machine.
+    private func elf(machine: UInt16, bigEndian: Bool = false) -> [UInt8] {
+        var bytes = [UInt8](repeating: 0, count: 64)
+        bytes[0...3] = [0x7F, 0x45, 0x4C, 0x46]
+        bytes[4] = 2 // ELFCLASS64
+        bytes[5] = bigEndian ? 2 : 1
+        let (low, high) = (UInt8(machine & 0xFF), UInt8(machine >> 8))
+        (bytes[18], bytes[19]) = bigEndian ? (high, low) : (low, high)
+        return bytes
+    }
+
+    /// The start of a PE file with `machine` in the COFF header, which follows the signature at 0x80.
+    private func pe(machine: UInt16, signature: [UInt8] = [0x50, 0x45, 0, 0]) -> [UInt8] {
+        var bytes = [UInt8](repeating: 0, count: 256)
+        bytes[0...1] = [0x4D, 0x5A]
+        bytes[0x3C] = 0x80
+        bytes[0x80...0x83] = signature[...]
+        (bytes[0x84], bytes[0x85]) = (UInt8(machine & 0xFF), UInt8(machine >> 8))
+        return bytes
+    }
+
+    private func isLoadable(_ header: [UInt8]) -> Bool {
+        BundleInner.isLoadableBinaryHeader(header.span)
+    }
+
+    private func architectures(_ header: [UInt8]) -> [Int32]? {
+        BundleInner.executableArchitectures(fromHeader: header.span)
+    }
+
+    @Test func elfMachines() {
+        #expect(architectures(elf(machine: 62)) == [0x01000007])
+        #expect(architectures(elf(machine: 183)) == [0x0100000c])
+        #expect(architectures(elf(machine: 3)) == [0x00000007])
+        #expect(architectures(elf(machine: 40)) == [0x0000000c])
+        #expect(architectures(elf(machine: 21, bigEndian: true)) == [0x01000012])
+        #expect(architectures(elf(machine: 20, bigEndian: true)) == [0x00000012])
+        // RISC-V has no NSBundleExecutableArchitecture value
+        #expect(architectures(elf(machine: 243)) == nil)
+    }
+
+    @Test func peMachines() {
+        #expect(architectures(pe(machine: 0x8664)) == [0x01000007])
+        #expect(architectures(pe(machine: 0xAA64)) == [0x0100000c])
+        #expect(architectures(pe(machine: 0x014C)) == [0x00000007])
+        #expect(architectures(pe(machine: 0x01C4)) == [0x0000000c])
+        #expect(architectures(pe(machine: 0x8664, signature: [0x50, 0x46, 0, 0])) == nil)
+    }
+
+    @Test func loadableHeaders() {
+        #expect(isLoadable(elf(machine: 62)))
+        #expect(isLoadable(pe(machine: 0x8664)))
+        #expect(!isLoadable([UInt8]()))
+        #expect(!isLoadable(Array("#!/bin/sh".utf8)))
+        #expect(!isLoadable([0x7F, 0x45, 0x4C]))
+    }
+
+    @Test func malformedHeaders() {
+        #expect(architectures([UInt8]()) == nil)
+        // Cut off before e_machine
+        #expect(architectures(Array(elf(machine: 62).prefix(18))) == nil)
+        // The PE signature offset points past the end
+        var farOffset = pe(machine: 0x8664)
+        farOffset[0x3C...0x3F] = [0xFF, 0xFF, 0xFF, 0xFF]
+        #expect(architectures(farOffset) == nil)
+        // A WebAssembly module
+        #expect(architectures([0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00]) == nil)
+        // A Mach-O header is not read by this function
+        #expect(architectures([0xCF, 0xFA, 0xED, 0xFE, 0x0C, 0x00, 0x00, 0x01]) == nil)
+    }
+}

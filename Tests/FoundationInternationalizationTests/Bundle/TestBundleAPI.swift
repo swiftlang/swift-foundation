@@ -19,6 +19,10 @@ import TestSupport
 @testable import FoundationInternationalization
 #endif // FOUNDATION_FRAMEWORK
 
+#if os(Linux) && !FOUNDATION_FRAMEWORK
+internal import _FoundationCShims
+#endif
+
 private func makeIdentifier(_ name: String) -> String {
     "com.example.bundleapi.\(name).\(UUID().uuidString)"
 }
@@ -368,3 +372,198 @@ private struct BundleLocalizedStringsAPITests {
         }
     }
 }
+
+#if !FOUNDATION_FRAMEWORK
+/// A class in the test image, for `Bundle(for:)` and `classNamed(_:)`. It is not private, so that it has a name that `classNamed(_:)` can look up.
+final class BundleClassLookupAnchor {}
+
+@Suite("Bundle Classes and Images")
+private struct BundleClassAndImageTests {
+    /// The bundle of the image that has the tests in it.
+    private func expectTestImageBundle(_ bundle: Bundle) {
+#if canImport(Darwin)
+        // The tests are in an .xctest bundle that a test runner loads
+        #expect(bundle.bundlePath.hasSuffix(".xctest"))
+#else
+        // SwiftPM links the tests into the test executable, and WASI has no loader to ask, so this is the main bundle
+        #expect(bundle === Bundle.main)
+#endif
+    }
+
+    @Test func bundleForClass() {
+        expectTestImageBundle(Bundle(for: BundleClassLookupAnchor.self))
+    }
+
+    @Test func bundleForDSOHandle() throws {
+        // Both find the image that has the tests in it. That image is a bundle's executable only in some test runners; if it is not, Bundle(_dsoHandle:) is nil and Bundle(for:) is the main bundle.
+        #expect((Bundle(_dsoHandle: #dsohandle) ?? .main) === Bundle(for: BundleClassLookupAnchor.self))
+#if os(WASI)
+        // There is no loader to find the image of an address
+        #expect(Bundle(_dsoHandle: #dsohandle) == nil)
+#endif
+    }
+
+#if os(Linux)
+    @Test func addressInTheMainProgram() throws {
+        // The kernel reports where the main program's headers are mapped. For the main program, dladdr reports argv[0], which can be a relative path, so this checks that the main bundle is found anyway.
+        let programHeaders = try #require(bundleMainProgramHeaders())
+        #expect(Bundle(_dsoHandle: programHeaders) === Bundle.main)
+    }
+#endif
+
+    @Test func bundleMacro() {
+        // This target has no resource bundle, so the macro finds the bundle of the image
+        #expect(#bundle === Bundle(for: BundleClassLookupAnchor.self))
+    }
+
+    @Test func classNamed() {
+        let bundle = Bundle(for: BundleClassLookupAnchor.self)
+        let found = bundle.classNamed(String(reflecting: BundleClassLookupAnchor.self))
+        #expect(found.map { ObjectIdentifier($0) } == ObjectIdentifier(BundleClassLookupAnchor.self))
+        #expect(bundle.classNamed("NoSuchModule.NoSuchClass") == nil)
+        // A struct is not a class
+        #expect(bundle.classNamed("Swift.Int") == nil)
+    }
+
+    @Test func classNamedInABundleWithoutCode() throws {
+        try BundleBuilder {
+            InfoPlist {
+                "CFBundleIdentifier" => makeIdentifier("nocode")
+                "NSPrincipalClass" => String(reflecting: BundleClassLookupAnchor.self)
+            }
+        }.test { bundle in
+            // The bundle cannot be loaded, so it has no classes, even if the class exists in another image
+            #expect(bundle.classNamed(String(reflecting: BundleClassLookupAnchor.self)) == nil)
+            #expect(bundle.principalClass == nil)
+        }
+    }
+
+    @Test func mainBundleWithoutPrincipalClass() {
+        // The test executable has no Info.plist
+        #expect(Bundle.main.principalClass == nil)
+    }
+
+#if os(Linux)
+    @Test func executableArchitecturesOfTheTestExecutable() {
+#if arch(arm64)
+        let expected: [Int32] = [0x0100000c]
+#elseif arch(x86_64)
+        let expected: [Int32] = [0x01000007]
+#else
+        let expected: [Int32]? = nil
+#endif
+        #expect(Bundle.main.inner.executableArchitectures == expected)
+    }
+#endif
+}
+
+@Suite("Bundle Executables")
+private struct BundleExecutableTests {
+    /// Builds a flat bundle whose executable `Tool` has `contents`, and calls `body` with the paths of the bundle and the executable.
+    private func withExecutableBundle(contents: [UInt8], _ body: (_ bundlePath: String, _ executablePath: String) throws -> Void) throws {
+        try BundleBuilder {
+            InfoPlist {
+                "CFBundleIdentifier" => makeIdentifier("executable")
+                "CFBundleExecutable" => "Tool"
+            }
+        }.testPath { path in
+            let executablePath = path + "/Tool"
+            #expect(FileManager.default.createFile(atPath: executablePath, contents: Data(contents)))
+            try body(path, executablePath)
+        }
+    }
+
+    @Test func bundleForExecutablePath() throws {
+        try withExecutableBundle(contents: []) { path, executablePath in
+            // BundleCache is noncopyable, so the results are bound before the expectations
+            let foundByExecutable = BundleCache.cache.bundle(forExecutablePath: executablePath)
+            let byExecutable = try #require(foundByExecutable)
+            let byPath = try #require(Bundle(path: path))
+            #expect(byExecutable === byPath)
+
+            // Another file in the bundle is not its executable
+            let otherPath = path + "/Other"
+            #expect(FileManager.default.createFile(atPath: otherPath, contents: Data()))
+            let foundByOtherFile = BundleCache.cache.bundle(forExecutablePath: otherPath)
+            #expect(foundByOtherFile == nil)
+        }
+    }
+
+#if os(Linux) || os(FreeBSD) || os(OpenBSD)
+    /// The executable of a bundle installed in the FHS layout is in `<prefix>/lib`, outside the bundle, so the layout does not lead from the executable to the bundle. The lookup by executable finds the bundle that already exists.
+    @Test(.enabled(if: BundlePlatformLayout.current.supportsFHSBundles))
+    func bundleForExecutablePathFindsAnFHSBundle() throws {
+        let fm = FileManager.default
+        let prefix = fm.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory).fileSystemPath()
+        defer { try? fm.removeItem(atPath: prefix) }
+
+        let name = "FHSLookup"
+        let bundlePath = prefix + "/share/\(name).resources"
+        try fm.createDirectory(atPath: bundlePath, withIntermediateDirectories: true)
+        try fm.createDirectory(atPath: prefix + "/lib", withIntermediateDirectories: true)
+        let executablePath = prefix + "/lib/lib\(name).so"
+        #expect(fm.createFile(atPath: executablePath, contents: Data()))
+
+        let bundle = try #require(Bundle(path: bundlePath))
+        // Precondition on the test fixture: the bundle finds its executable in the FHS layout
+        let executableURL = try #require(bundle.executableURL)
+        #expect(executableURL.fileSystemPath() == executablePath)
+
+        // BundleCache is noncopyable, so the result is bound before the expectation
+        let found = BundleCache.cache.bundle(forExecutablePath: executablePath)
+        #expect(found === bundle)
+    }
+#endif
+
+    @Test func preflightRejectsAFileThatIsNotABinary() throws {
+        try withExecutableBundle(contents: Array("#!/bin/sh\n".utf8)) { path, _ in
+            let bundle = try #require(Bundle(path: path))
+            #expect(throws: (any Error).self) {
+                try bundle.preflight()
+            }
+        }
+    }
+
+#if os(Windows)
+    @Test func preflightAcceptsAPEFile() throws {
+        // Only the start of the file is checked; loading it would fail
+        try withExecutableBundle(contents: [0x4D, 0x5A] + [UInt8](repeating: 0, count: 62)) { path, _ in
+            let bundle = try #require(Bundle(path: path))
+            #expect(throws: Never.self) {
+                try bundle.preflight()
+            }
+        }
+    }
+#endif
+
+#if os(Linux) || os(Android) || os(FreeBSD) || os(OpenBSD)
+    @Test func preflightAcceptsAnELFFile() throws {
+        // Only the start of the file is checked; loading it would fail
+        try withExecutableBundle(contents: [0x7F, 0x45, 0x4C, 0x46] + [UInt8](repeating: 0, count: 60)) { path, _ in
+            let bundle = try #require(Bundle(path: path))
+            #expect(throws: Never.self) {
+                try bundle.preflight()
+            }
+        }
+    }
+#endif
+}
+
+#if canImport(Darwin)
+@Suite("Bundle App Store Receipt")
+private struct BundleAppStoreReceiptTests {
+    @Test(arguments: [
+        (BundleTestLayout.flat, "_MASReceipt/receipt"),
+        (.oldStyleResources, "_MASReceipt/receipt"),
+        (.supportFiles, "Support Files/_MASReceipt/receipt"),
+        (.contentsResources, "Contents/_MASReceipt/receipt"),
+    ])
+    func receiptURL(layout: BundleTestLayout, expected: String) throws {
+        try BundleBuilder(layout: layout, resources: [.plainTextFile(PlainTextFile("a.txt"))]).test(folderName: layout.bundleName) { bundle in
+            let receipt = try #require(bundle.appStoreReceiptURL)
+            #expect(receipt.absoluteURL.fileSystemPath() == bundle.bundleURL.appending(path: expected).fileSystemPath())
+        }
+    }
+}
+#endif // canImport(Darwin)
+#endif // !FOUNDATION_FRAMEWORK

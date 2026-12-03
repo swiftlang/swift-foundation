@@ -21,6 +21,15 @@ import TestSupport
 
 // Helpers that the Bundle tests in this directory share.
 
+/// A new bundle at `url` that is not shared with any other caller and is not in the cache. Symlinks in `url` are resolved.
+func makeUniqueBundle(at url: URL) -> Bundle? {
+#if FOUNDATION_FRAMEWORK
+    Bundle._uniqueBundle(with: url, options: [])
+#else
+    Bundle(_uniqueURL: url)
+#endif
+}
+
 extension Trait where Self == ConditionTrait {
     /// Runs the test only when the Swift implementation of Bundle is the one under test. Use it on tests that check behavior that only the Swift implementation has.
     /// On other platforms the Swift implementation is the only implementation, so the test always runs.

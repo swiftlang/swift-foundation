@@ -272,8 +272,87 @@ private let isWindows = false
 
 // MARK: - Lists
 
+/// A class in the test image, for `Bundle(for:)`.
+private final class BundleObjectIdentityAnchor {}
+
+/// The initializers return the one object that the cache keeps for each bundle.
+@Suite("Bundle Object Identity")
+private struct BundleObjectIdentityTests {
+    // The old implementation registers the identifier of a bundle only after something has read its Info.plist, so `Bundle(identifier:)` does not find a bundle that was only created by path. The Swift implementation registers it when it creates the bundle.
+    @Test(.swiftBundleImplementation) func initializersReturnTheSameObject() throws {
+        let identifier = makeIdentifier("sameobject")
+        try BundleBuilder {
+            InfoPlist {
+                "CFBundleIdentifier" => identifier
+            }
+        }.testPath { path in
+            let byPath = try #require(Bundle(path: path))
+            let again = try #require(Bundle(path: path))
+            let byURL = try #require(Bundle(url: URL(filePath: path, directoryHint: .isDirectory)))
+            let byIdentifier = try #require(Bundle(identifier: identifier))
+            #expect(again === byPath)
+            #expect(byURL === byPath)
+            #expect(byIdentifier === byPath)
+        }
+    }
+
+    @Test func mainBundleIsOneObject() throws {
+        #expect(Bundle.main === Bundle.main)
+        let byPath = try #require(Bundle(path: Bundle.main.bundlePath))
+        #expect(byPath === Bundle.main)
+    }
+
+    @Test func bundleForClassIsOneObject() {
+        #expect(Bundle(for: BundleObjectIdentityAnchor.self) === Bundle(for: BundleObjectIdentityAnchor.self))
+    }
+
+    @Test func uniqueBundleIsANewObject() throws {
+        try BundleBuilder {
+            InfoPlist {
+                "CFBundleIdentifier" => makeIdentifier("uniqueobject")
+            }
+        }.testPath { path in
+            let shared = try #require(Bundle(path: path))
+            let unique = try #require(makeUniqueBundle(at: URL(filePath: path, directoryHint: .isDirectory)))
+            #expect(unique !== shared)
+            #expect(unique != shared)
+        }
+    }
+}
+
 @Suite("Bundle Lists")
 private struct BundleListsTests {
+#if !canImport(Darwin)
+#if os(Windows)
+    private static let sharedLibraryCases: [(String, Bool)] = [
+        ("Example.dll", true),
+        ("EXAMPLE.DLL", true),
+        ("Example.exe", false),
+        ("Example", false),
+    ]
+#else
+    private static let sharedLibraryCases: [(String, Bool)] = [
+        ("libExample.so", true),
+        ("libExample.so.2.3.4", true),
+        ("Example.so", false),
+        ("libExample.txt", false),
+        ("Example", false),
+    ]
+#endif
+
+    /// Off Apple platforms, a bundle is a framework if its executable is a shared library, and not if its executable is any other file.
+    @Test(.swiftBundleImplementation, arguments: sharedLibraryCases)
+    func sharedLibraryBundleIsAFramework(executableName: String, isFramework: Bool) throws {
+        let identifier = "com.example.sharedLibrary.\(UUID().uuidString)"
+        try BundleBuilder(layout: .flat, infoPlist: ["CFBundleIdentifier": identifier, "CFBundleExecutable": executableName], resources: [.plainTextFile(PlainTextFile(executableName))]).test { bundle in
+            #expect(bundle.executableURL != nil, "The test needs a bundle with an executable")
+            #expect(Bundle.allFrameworks.contains { $0 == bundle } == isFramework)
+            #expect(Bundle.allBundles.contains { $0 == bundle } != isFramework)
+        }
+    }
+
+#endif
+
     /// `allBundles` and `allFrameworks` are built from different sources than `Bundle(path:)` is, so they exercise a different creation path. Everything they contain must still be a properly formed bundle.
     @Test(.swiftBundleImplementation)
     func bundleListsAreWellFormed() throws {
