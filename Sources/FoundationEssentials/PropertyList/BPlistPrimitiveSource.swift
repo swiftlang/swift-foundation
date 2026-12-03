@@ -201,9 +201,8 @@ struct BPlistPrimitiveSource<Filter: ParseEventFilter & ~Copyable>: ParseEventSo
 
     private mutating func advanceArrayFiltered<Sink: ParseEventSink & ~Copyable, View: FilterView & ~Copyable & ~Escapable>(into channel: inout IterativeParsingDriver<Self, Sink>, filter: borrowing View) throws -> Bool where Sink.Vocabulary == BPlistVocabulary {
         let f = channel.topSourceState
-        let refIdx = filter.nextArrayIndex()
         // Filter's index set is sorted ascending; a first out-of-range index means all later ones are also out of range. Stop iterating.
-        guard refIdx >= 0 && refIdx < f.sourceElementCount else { return false }
+        guard let refIdx = filter.nextArrayIndex(), refIdx < f.sourceElementCount else { return false }
         let child = try readChild(at: refIdx, source: topPrimitive, frame: f)
         try beginObject(prim: child, into: &channel)
         return true
