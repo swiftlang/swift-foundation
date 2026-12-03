@@ -178,17 +178,18 @@ private struct FixedMonthCalendarTests {
     }
 
     // Far from today, each month starts on the first day whose 00:00 UTC comes after the new moon. The day before is day 29 or 30 of the month before.
-    @Test(arguments: [-4_500_000, -1_000_000, -400_000, 3_600_000, 4_999_000])
-    func islamicFarYearsMonthStarts(_ year: Int) throws {
+    @Test func islamicFarYearsMonthStarts() throws {
         let calendar = Self.calendar(.islamic)
-        for month in 1...12 {
-            let first = try #require(calendar.date(from: DateComponents(year: year, month: month, day: 1, hour: 0)))
-            let milliseconds = first.timeIntervalSince1970 * 1000
-            #expect(_CalendarAstronomy.SimpleMoon.angleFromSun(atMilliseconds: milliseconds) >= 0, "month \(month)")
-            #expect(_CalendarAstronomy.SimpleMoon.angleFromSun(atMilliseconds: milliseconds - 86_400_000) < 0, "month \(month)")
-            let components = calendar.dateComponents([.year, .month, .day], from: first - 43200)
-            #expect(components.year == (month == 1 ? year - 1 : year) && components.month == (month == 1 ? 12 : month - 1), "month \(month)")
-            #expect(components.day == 29 || components.day == 30, "month \(month)")
+        for year in [-4_500_000, -1_000_000, -400_000, 3_600_000, 4_999_000] {
+            for month in 1...12 {
+                let first = try #require(calendar.date(from: DateComponents(year: year, month: month, day: 1, hour: 0)))
+                let milliseconds = first.timeIntervalSince1970 * 1000
+                #expect(_CalendarAstronomy.SimpleMoon.angleFromSun(atMilliseconds: milliseconds) >= 0, "\(year)-\(month)")
+                #expect(_CalendarAstronomy.SimpleMoon.angleFromSun(atMilliseconds: milliseconds - 86_400_000) < 0, "\(year)-\(month)")
+                let components = calendar.dateComponents([.year, .month, .day], from: first - 43200)
+                #expect(components.year == (month == 1 ? year - 1 : year) && components.month == (month == 1 ? 12 : month - 1), "\(year)-\(month)")
+                #expect(components.day == 29 || components.day == 30, "\(year)-\(month)")
+            }
         }
     }
 
