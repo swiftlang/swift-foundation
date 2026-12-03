@@ -72,8 +72,8 @@ protocol FilterView: ~Copyable, ~Escapable {
     borrowing func matchesKey(_ bytes: borrowing Span<UInt8>, encoding: FilterKeyEncoding) -> Bool
 
     /// Only meaningful when `state == .unsatisfied` for array containers.
-    /// Returns the next array index the filter wants. The source should seek to and process the value for that index.
-    borrowing func nextArrayIndex() -> Int
+    /// Returns the next array index the filter wants, or nil if it wants no more. The source should seek to and process the value for that index. Indices are non-negative and strictly increasing.
+    borrowing func nextArrayIndex() -> Int?
 }
 
 // MARK: - NullFilter
@@ -82,7 +82,7 @@ protocol FilterView: ~Copyable, ~Escapable {
 struct NullFilterView: FilterView, ~Copyable, ~Escapable {
     @inline(__always) var state: FilterState { .matchesAll }
     @inline(__always) borrowing func matchesKey(_ bytes: borrowing Span<UInt8>, encoding: FilterKeyEncoding) -> Bool { true }
-    @inline(__always) borrowing func nextArrayIndex() -> Int { -1 }
+    @inline(__always) borrowing func nextArrayIndex() -> Int? { nil }
 }
 
 struct NullFilter: ParseEventFilter, ~Copyable {
