@@ -105,7 +105,11 @@ package struct DataLocaleIdentifier {
     }
 
     private static func lowercasedString(_ bytes: Span<UInt8>) -> String {
-        String(decoding: (0 ..< bytes.count).map { lowercased(bytes[$0]) }, as: UTF8.self)
+        String(utf8Capacity: bytes.count) { output in
+            for i in 0 ..< bytes.count {
+                output.append(lowercased(bytes[i]))
+            }
+        }
     }
 
     /// Whether the `index`th subtag is in the case the tables use. A singleton starts an extension, so it isn't.
@@ -124,53 +128,53 @@ package struct DataLocaleIdentifier {
     /// The base name of `utf8`, an identifier without `@` keywords, with `_` separators and each subtag in the case
     /// the tables use. Also reads the keywords from its Unicode extension.
     private static func parseBaseName(_ utf8: Span<UInt8>, numbers: inout String?, regionOverride: inout String?) -> String {
-        var bytes: [UInt8] = []
-        bytes.reserveCapacity(utf8.count)
-        var index = 0
-        // The singleton of the extension being read, such as `u`, in lowercase, and the key whose value comes next.
-        var extensionType: UInt8?
-        var extensionKey: Range<Int>?
-        var subtagStart = 0
-        for position in 0 ... utf8.count {
-            guard position == utf8.count || utf8[position] == UInt8(ascii: "_") || utf8[position] == UInt8(ascii: "-") else { continue }
-            let subtag = utf8.extracting(subtagStart ..< position)
-            defer {
-                index &+= 1
-                subtagStart = position &+ 1
-            }
-            if index > 0 && subtag.count == 1 {
-                // A singleton starts an extension, and `x` starts private use, which runs to the end.
-                let singleton = lowercased(subtag[0])
-                if singleton == UInt8(ascii: "x") { break }
-                extensionType = singleton
-                extensionKey = nil
-            } else if let extensionType {
-                // Only the Unicode extension has keys the tables use.
-                guard extensionType == UInt8(ascii: "u") else { continue }
-                if subtag.count == 2 {
-                    extensionKey = subtagStart ..< position
-                } else if let key = extensionKey {
-                    if equalsIgnoringCase(utf8.extracting(key), "nu") {
-                        numbers = lowercasedString(subtag)
-                    } else if equalsIgnoringCase(utf8.extracting(key), "rg") {
-                        regionOverride = lowercasedString(subtag)
-                    }
-                    // Only a key's first value counts.
+        let baseName = String(utf8Capacity: utf8.count) { bytes in
+            var index = 0
+            // The singleton of the extension being read, such as `u`, in lowercase, and the key whose value comes next.
+            var extensionType: UInt8?
+            var extensionKey: Range<Int>?
+            var subtagStart = 0
+            for position in 0 ... utf8.count {
+                guard position == utf8.count || utf8[position] == UInt8(ascii: "_") || utf8[position] == UInt8(ascii: "-") else { continue }
+                let subtag = utf8.extracting(subtagStart ..< position)
+                defer {
+                    index &+= 1
+                    subtagStart = position &+ 1
+                }
+                if index > 0 && subtag.count == 1 {
+                    // A singleton starts an extension, and `x` starts private use, which runs to the end.
+                    let singleton = lowercased(subtag[0])
+                    if singleton == UInt8(ascii: "x") { break }
+                    extensionType = singleton
                     extensionKey = nil
-                }
-            } else {
-                if index > 0 {
-                    bytes.append(UInt8(ascii: "_"))
-                }
-                // The language is lowercase, a script such as Hant is titlecase, and a region or variant such as TW or
-                // POSIX is uppercase.
-                let isScript = index == 1 && subtag.count == 4 && isAllLetters(subtag)
-                for i in 0 ..< subtag.count {
-                    bytes.append(index == 0 || (isScript && i > 0) ? lowercased(subtag[i]) : uppercased(subtag[i]))
+                } else if let extensionType {
+                    // Only the Unicode extension has keys the tables use.
+                    guard extensionType == UInt8(ascii: "u") else { continue }
+                    if subtag.count == 2 {
+                        extensionKey = subtagStart ..< position
+                    } else if let key = extensionKey {
+                        if equalsIgnoringCase(utf8.extracting(key), "nu") {
+                            numbers = lowercasedString(subtag)
+                        } else if equalsIgnoringCase(utf8.extracting(key), "rg") {
+                            regionOverride = lowercasedString(subtag)
+                        }
+                        // Only a key's first value counts.
+                        extensionKey = nil
+                    }
+                } else {
+                    if index > 0 {
+                        bytes.append(UInt8(ascii: "_"))
+                    }
+                    // The language is lowercase, a script such as Hant is titlecase, and a region or variant such as TW or
+                    // POSIX is uppercase.
+                    let isScript = index == 1 && subtag.count == 4 && isAllLetters(subtag)
+                    for i in 0 ..< subtag.count {
+                        bytes.append(index == 0 || (isScript && i > 0) ? lowercased(subtag[i]) : uppercased(subtag[i]))
+                    }
                 }
             }
         }
-        return bytes.isEmpty ? "root" : String(decoding: bytes, as: UTF8.self)
+        return baseName.isEmpty ? "root" : baseName
     }
 
     private static func isAllLetters(_ bytes: Span<UInt8>) -> Bool {
