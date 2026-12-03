@@ -294,3 +294,26 @@ struct BPlistPrimitiveSource<Filter: ParseEventFilter & ~Copyable>: ParseEventSo
         return source.child(at: childIdx)
     }
 }
+
+// MARK: -
+
+/// Parse `data` as a binary property list into the output of a sink, or return `nil` if `data` is not a binary property list. The primitive and the source that walks it depend on the bytes of `data`, so they are made and used here.
+///
+/// `makeSink` and `makeFilter` make their values here because neither can be captured and then consumed.
+package func parseBinaryPropertyList<Sink: ParseEventSink & ~Copyable, Filter: ParseEventFilter & ~Copyable>(_ data: Data, makeSink: () -> Sink, makeFilter: () -> Filter) throws -> Sink.Output? where Sink.Vocabulary == BPlistVocabulary {
+    let bytes = data.bytes
+    // A binary property list has a header and trailer that identify it.
+    guard let metadata = try? BPlistMetadata.parse(from: bytes) else {
+        return nil
+    }
+    return try parseBinaryPropertyList(data, metadata: metadata, objectIndex: metadata.topObjectIndex, makeSink: makeSink, makeFilter: makeFilter)
+}
+
+/// Parse the object at `objectIndex` of the binary property list `data` into the output of a sink, with `metadata` that was read from `data` before. Only that object and the objects inside it are read.
+///
+/// `makeSink` and `makeFilter` make their values here because neither can be captured and then consumed.
+package func parseBinaryPropertyList<Sink: ParseEventSink & ~Copyable, Filter: ParseEventFilter & ~Copyable>(_ data: Data, metadata: BPlistMetadata, objectIndex: ValidatedBPlistObjectIndex, makeSink: () -> Sink, makeFilter: () -> Filter) throws -> Sink.Output where Sink.Vocabulary == BPlistVocabulary {
+    let top = BPlistPrimitive(metadata: metadata, bplistData: data.bytes, objectIndex: objectIndex)
+    let source = BPlistPrimitiveSource<Filter>(top: top)
+    return try IterativeParsingDriver(sink: makeSink()).run(source: source, filter: makeFilter())
+}

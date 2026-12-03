@@ -50,7 +50,7 @@ extension String {
 
     // MARK: - Non-filesystem String Extensions
 
-    internal var pathComponents: [String] {
+    package var pathComponents: [String] {
         _convertingSlashesIfNeeded()._pathComponents
     }
 
@@ -80,7 +80,7 @@ extension String {
         return result
     }
 
-    internal func deletingLastPathComponent() -> String {
+    package func deletingLastPathComponent() -> String {
         _convertingSlashesIfNeeded()._deletingLastPathComponent()
     }
     
@@ -117,7 +117,7 @@ extension String {
         return String(self[...previousNonSlash])
     }
         
-    internal func appendingPathComponent(_ component: String) -> String {
+    package func appendingPathComponent(_ component: String) -> String {
         _convertingSlashesIfNeeded()._appendingPathComponent(component)
     }
     
@@ -133,7 +133,7 @@ extension String {
         return (self + "/" + component)._standardizingSlashes
     }
 
-    internal var lastPathComponent: String {
+    package var lastPathComponent: String {
         _convertingSlashesIfNeeded()._lastPathComponent
     }
     
@@ -183,7 +183,7 @@ extension String {
         "\u{2069}", // POP DIRECTIONAL ISOLATE
     ])
 
-    internal func deletingPathExtension() -> String {
+    package func deletingPathExtension() -> String {
         guard !pathExtension.isEmpty else {
             return self
         }
@@ -210,7 +210,7 @@ extension String {
         }
     }
 
-    internal func appendingPathExtension(_ pathExtension: String) -> String {
+    package func appendingPathExtension(_ pathExtension: String) -> String {
         guard !pathExtension.isEmpty, validatePathExtension(pathExtension) else {
             return self
         }
@@ -227,7 +227,7 @@ extension String {
         return result
     }
 
-    internal var pathExtension: String {
+    package var pathExtension: String {
         let utf8Component = lastPathComponent.utf8
         guard utf8Component.last != ._dot,
               let lastDot = utf8Component.lastIndex(of: ._dot),
@@ -261,7 +261,7 @@ extension String {
         return self[...basePathEnd] + relativePath
     }
 
-    internal var removingDotSegments: String {
+    package var removingDotSegments: String {
         removingDotSegments()
     }
 
@@ -329,7 +329,7 @@ extension String {
         return String(Substring(utf8.dropLast()))
     }
 
-    internal var _droppingTrailingSlashes: String {
+    package var _droppingTrailingSlashes: String {
         guard !self.isEmpty else {
             return self
         }
@@ -638,7 +638,7 @@ extension String {
         #endif // canImport(Darwin)
     }
     
-    func _resolvingSymlinksInPath() -> String? {
+    package func _resolvingSymlinksInPath() -> String? {
         guard !isEmpty else { return nil }
         #if os(Windows)
         return try? self.withNTPathRepresentation {
@@ -751,7 +751,7 @@ extension String {
         #endif // os(Windows)
     }
     
-    var resolvingSymlinksInPath: String {
+    package var resolvingSymlinksInPath: String {
         var result = expandingTildeInPath
         if let resolved = result._resolvingSymlinksInPath() {
             result = resolved

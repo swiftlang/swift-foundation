@@ -14,7 +14,6 @@
 
 add_library(FoundationEssentials
     _ThreadLocal.swift
-    Bundle+Stub.swift
     Codable.swift
     CodableUtilities.swift
     CodableWithConfiguration.swift

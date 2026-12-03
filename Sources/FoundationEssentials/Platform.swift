@@ -257,7 +257,7 @@ extension Platform {
 
 // MARK: - Environment Variables
 extension Platform {
-    static func getEnvSecure(_ name: String) -> String? {
+    package static func getEnvSecure(_ name: String) -> String? {
         #if canImport(Glibc) && !os(OpenBSD)
         if let value = secure_getenv(name) {
             return String(cString: value)
@@ -374,7 +374,7 @@ extension Platform {
     /// The path of the main executable.
     ///
     /// Pass `standardized: true` to get the path through `standardizingPath`, on the platforms that standardize it. That also removes the `/private` prefix of paths in `/private/tmp`, `/private/var` and `/private/etc`. Pass `false` to get the path as the system gives it, for example to compare it with the paths of the loaded images.
-    static func getFullExecutablePath(standardized: Bool) -> String? {
+    package static func getFullExecutablePath(standardized: Bool) -> String? {
 #if !NO_FILESYSTEM && (canImport(Darwin) || os(Linux) || os(Android))
         return if standardized {
             _getFullExecutablePath()?.standardizingPath
@@ -426,16 +426,35 @@ extension Platform {
         return try? FileManager.default.destinationOfSymbolicLink(
             atPath: "/proc/self/exe")
 #elseif os(Windows)
-        return withUnsafeTemporaryAllocation(of: WCHAR.self, capacity: Int(MAX_PATH)) { lpBuffer in
-            let actualLength = GetModuleFileNameW(nil, lpBuffer.baseAddress!, DWORD(lpBuffer.count))
-            // Windows Documentation:
-            // If the function fails, the return value is 0 (zero).
-            // To get extended error information, call GetLastError.
-            guard actualLength > 0 else {
+        // A path can be longer than MAX_PATH. When the buffer is too small, the result is cut off and the return value is the size of the buffer, so try again with a larger buffer.
+        // With long paths enabled, a Windows path can have up to 32,767 UTF-16 characters, plus the null terminator
+        let maximumCapacity = 32768
+        var capacity = Int(MAX_PATH)
+        while true {
+            let result: String?? = withUnsafeTemporaryAllocation(of: WCHAR.self, capacity: capacity) { lpBuffer in
+                let actualLength = GetModuleFileNameW(nil, lpBuffer.baseAddress!, DWORD(lpBuffer.count))
+                // Windows Documentation:
+                // If the function fails, the return value is 0 (zero).
+                // To get extended error information, call GetLastError.
+                guard actualLength > 0 else {
+                    return .some(nil)
+                }
+                guard Int(actualLength) < lpBuffer.count else {
+                    // The path was cut off
+                    return nil
+                }
+                return String(decodingCString: lpBuffer.baseAddress!, as: UTF16.self)
+            }
+            if let result {
+                return result
+            }
+            guard capacity < maximumCapacity else {
                 return nil
             }
-            return String(decodingCString: lpBuffer.baseAddress!, as: UTF16.self)
+            capacity = min(capacity * 2, maximumCapacity)
         }
+#elseif os(FreeBSD) || os(OpenBSD)
+        return bsdExecutablePath()
 #elseif !NO_FILESYSTEM && !hasFeature(Embedded)
         if let processPath = CommandLine.arguments.first {
             return processPath
@@ -445,6 +464,57 @@ extension Platform {
         return nil
 #endif
     }
+
+#if os(FreeBSD) || os(OpenBSD)
+    /// The absolute path of the main executable on FreeBSD and OpenBSD.
+    ///
+    /// FreeBSD gives the path with `sysctl`. OpenBSD has no such call, so the path starts from argv[0]. If that path is not absolute, the directories in `PATH` are searched for an executable with that name, and then the `_` variable that the shell sets is used. The environment is not read in a process that runs with other privileges than its user.
+    private static func bsdExecutablePath() -> String? {
+        var argv0: String? = nil
+#if os(FreeBSD)
+        // A process ID of -1 means the current process
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, -1]
+        var length = 0
+        if sysctl(&mib, UInt32(mib.count), nil, &length, nil, 0) == 0, length > 0 {
+            var buffer = [CChar](repeating: 0, count: length)
+            if sysctl(&mib, UInt32(mib.count), &buffer, &length, nil, 0) == 0 {
+                argv0 = buffer.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
+            }
+        }
+#else
+        if let first = CommandLine.arguments.first {
+            if let resolved = realpath(first, nil) {
+                argv0 = String(cString: resolved)
+                free(resolved)
+            } else {
+                argv0 = first
+            }
+        }
+#endif
+        guard let argv0, !argv0.isEmpty else {
+            return getEnvSecure("_")
+        }
+        if argv0.hasPrefix("/") {
+            return argv0
+        }
+
+        // Search PATH for an executable with this name
+        if let path = getEnvSecure("PATH") {
+            for directory in path.split(separator: ":", omittingEmptySubsequences: false) {
+                guard let resolved = realpath("\(directory)/\(argv0)", nil) else {
+                    continue
+                }
+                defer { free(resolved) }
+                if access(resolved, X_OK) == 0 {
+                    return String(cString: resolved)
+                }
+            }
+        }
+
+        // The shell sets `_` to the path of the program it started
+        return getEnvSecure("_")
+    }
+#endif
 }
 
 extension Platform {
