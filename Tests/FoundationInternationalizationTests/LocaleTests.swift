@@ -398,6 +398,10 @@ private struct LocaleTests {
             
             // Preferences not representable by locale identifier are ignored
             expectIdentifier("en_US", preferences: .init(minDaysInFirstWeek: [.gregorian: 7]), expectedFullIdentifier: "en_US")
+
+            // The variant stays a variant. ICU ignores the "va" keyword when it loads locale data, so "en_US@va=posix" formats like "en_US".
+            expectIdentifier("en_US_POSIX", preferences: .init(), expectedFullIdentifier: "en_US_POSIX")
+            expectIdentifier("en_US_POSIX", preferences: .init(metricUnits: true, measurementUnits: .centimeters), expectedFullIdentifier: "en_US_POSIX@measure=metric")
 #if FOUNDATION_FRAMEWORK
             expectIdentifier("en_US", preferences: .init(dateFormats: [.abbreviated: "custom style"]), expectedFullIdentifier: "en_US")
 #endif
