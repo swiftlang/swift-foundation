@@ -11,7 +11,7 @@
 //===----------------------------------------------------------------------===//
 
 extension String {
-    var stringsDictConfiguration: StringsDictConfig? {
+    fileprivate var stringsDictConfiguration: StringsDictConfig? {
         #if FOUNDATION_FRAMEWORK
         (self as NSString).stringsDictConfiguration
         #else
@@ -52,13 +52,13 @@ extension String {
 
     #if !FOUNDATION_FRAMEWORK
     @_spi(SwiftCorelibsFoundation)
-    public init(_format format: String, locale: Locale?, args: CVaListPointer, descriptionFunc: StringFormattingDescriptionFunction?) {
+    public init(_format format: String, locale: Locale?, args: CVaListPointer, descriptionFunc: StringFormatting.DescriptionFunction?) {
         self.init()
         try! self.__append(format: format, validFormatSpecifiers: nil, pluralizationNumber: nil, locale: locale, args: args, descriptionFunc: descriptionFunc)
     }
     #endif
 
-    private static var defaultDescriptionFunc: StringFormattingDescriptionFunction? {
+    private static var defaultDescriptionFunc: StringFormatting.DescriptionFunction? {
         #if FOUNDATION_FRAMEWORK
         __NSSwiftDescriptionWithLocale
         #else
@@ -66,22 +66,22 @@ extension String {
         #endif
     }
 
-    private mutating func __append(format: String, validFormatSpecifiers: String?, pluralizationNumber: String.LocalizationOptions._PluralizationNumber?, locale: Locale?, args: CVaListPointer, descriptionFunc: StringFormattingDescriptionFunction? = defaultDescriptionFunc) throws {
+    private mutating func __append(format: String, validFormatSpecifiers: String?, pluralizationNumber: String.LocalizationOptions._PluralizationNumber?, locale: Locale?, args: CVaListPointer, descriptionFunc: StringFormatting.DescriptionFunction? = defaultDescriptionFunc) throws {
         var builder = SwiftStringBuilder(self)
 
         #if FOUNDATION_FRAMEWORK
-        let contextDescriptionFunc: StringFormattingContextDescriptionFunction? = { object, formatString, run, found in
+        let contextDescriptionFunc: StringFormatting.ContextDescriptionFunction? = { object, formatString, run, found in
             formatString.withNSStringBorrow { nsFormatString in
-                __NSSwiftDescriptionWithStringProxy(object, nsFormatString, STRING_FORMATTING_CONTEXT_REPLACEMENT as NSString, run, &found)
+                __NSSwiftDescriptionWithStringProxy(object, nsFormatString, StringFormatting.CONTEXT_REPLACEMENT as NSString, run, &found)
             }
         }
         #else
-        let contextDescriptionFunc: StringFormattingContextDescriptionFunction? = nil
+        let contextDescriptionFunc: StringFormatting.ContextDescriptionFunction? = nil
         #endif
 
         try format.withContents { formatString in
             try validFormatSpecifiers.withContents { validFormatSpecifiers in
-                try _AppendFormatCore(
+                try StringFormatting.appendFormat(
                     into: &builder,
                     descriptionFunc: descriptionFunc,
                     contextDescriptionFunc: contextDescriptionFunc,
@@ -144,16 +144,16 @@ extension AttributedString {
         }
 
         var builder = AttributedStringBuilder(applyReplacementIndex: options.applyReplacementIndexAttribute, fixups: fixups)
-        let contextCallback: StringFormattingContextDescriptionFunction = { object, formatString, run, found in
+        let contextCallback: StringFormatting.ContextDescriptionFunction = { object, formatString, run, found in
             formatString.withNSStringBorrow { nsFormatString in
-                __NSSwiftDescriptionWithStringProxy(object, nsFormatString, STRING_FORMATTING_CONTEXT_REPLACEMENT as NSString, run, &found)
+                __NSSwiftDescriptionWithStringProxy(object, nsFormatString, StringFormatting.CONTEXT_REPLACEMENT as NSString, run, &found)
             }
         }
         var success = false
         format.withContents { formatContents in
             withVaList(varArgs) { varArgsPointer in
                 do {
-                    try _AppendFormatCore(
+                    try StringFormatting.appendFormat(
                         into: &builder,
                         descriptionFunc: __NSSwiftDescriptionWithLocale,
                         contextDescriptionFunc: contextCallback,

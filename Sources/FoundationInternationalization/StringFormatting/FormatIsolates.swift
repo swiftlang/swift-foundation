@@ -19,46 +19,48 @@ internal import _FoundationICU
 #endif
 
 #if canImport(FoundationEssentials)
-import FoundationEssentials
+@_spi(SwiftCorelibsFoundation) import FoundationEssentials
 #endif
 
-/// Appends a %@ value, surrounding it with directional isolates when localized formatting mixes in right-to-left text
-#if !FOUNDATION_FRAMEWORK && !hasFeature(Embedded)
-@_dynamicReplacement(for: appendObjectValue(_:producedFrom:for:locale:trailingFormat:isolates:into:))
-#endif
-func appendObjectValue_localized(_ value: String, producedFrom object: AnyObject, for spec: ParsedFormatSpec, locale: Locale?, trailingFormat: StringContents, isolates: inout FormatIsolatesState, into output: inout some StringBuilder & ~Copyable) {
-    #if FOUNDATION_FRAMEWORK
-    if let locale, !disableIsolates {
-        let detector = RightToLeftDetector()
-        let valueIsMark = RightToLeftDetector.statistical && (value == "\u{200E}" || value == "\u{200F}")
-        if !isolates.usingIsolates {
-            isolates.usingIsolates = output.withContents {
-                isolates.shouldUseIsolates(for: value, valueIsMark: valueIsMark, locale: locale, output: $0, trailingFormat: trailingFormat, detector)
+extension StringFormatting {
+    /// Appends a %@ value, surrounding it with directional isolates when localized formatting mixes in right-to-left text
+    #if !FOUNDATION_FRAMEWORK && !hasFeature(Embedded)
+    @_dynamicReplacement(for: appendObjectValue(_:producedFrom:for:locale:trailingFormat:isolates:into:))
+    #endif
+    static func appendObjectValue_localized(_ value: String, producedFrom object: AnyObject, for spec: ParsedSpec, locale: Locale?, trailingFormat: StringContents, isolates: inout IsolatesState, into output: inout some StringBuilder & ~Copyable) {
+        #if FOUNDATION_FRAMEWORK
+        if let locale, !disableIsolates {
+            let detector = RightToLeftDetector()
+            let valueIsMark = RightToLeftDetector.statistical && (value == "\u{200E}" || value == "\u{200F}")
+            if !isolates.usingIsolates {
+                isolates.usingIsolates = output.withContents {
+                    isolates.shouldUseIsolates(for: value, valueIsMark: valueIsMark, locale: locale, output: $0, trailingFormat: trailingFormat, detector)
+                }
             }
-        }
 
-        let openingIsolate = (isolates.usingIsolates && !valueIsMark) ? openingIsolate(for: value, statistical: RightToLeftDetector.statistical) : nil
-        if let openingIsolate {
-            output._append(copying: openingIsolate.utf8.span.bytes, encoding: .utf8, source: .extras(for: spec.sourceRange))
+            let openingIsolate = (isolates.usingIsolates && !valueIsMark) ? _openingIsolate(for: value, statistical: RightToLeftDetector.statistical) : nil
+            if let openingIsolate {
+                output._append(copying: openingIsolate.utf8.span.bytes, encoding: .utf8, source: .extras(for: spec.sourceRange))
+            }
+            value.withContents {
+                output._append(copying: $0.bytes, encoding: $0.encoding.stringEncoding, source: .object(object, for: spec))
+            }
+            if openingIsolate != nil {
+                output._append(copying: "\u{2069}".utf8.span.bytes, encoding: .utf8, source: .extras(for: spec.sourceRange)) // POP DIRECTIONAL ISOLATE
+            }
+
+            if !isolates.usingIsolates {
+                output.withContents {
+                    isolates.checkedOutputCount = $0.count
+                    isolates.checkedOutputEncoding = $0.encoding
+                }
+            }
+            return
         }
+        #endif
         value.withContents {
             output._append(copying: $0.bytes, encoding: $0.encoding.stringEncoding, source: .object(object, for: spec))
         }
-        if openingIsolate != nil {
-            output._append(copying: "\u{2069}".utf8.span.bytes, encoding: .utf8, source: .extras(for: spec.sourceRange)) // POP DIRECTIONAL ISOLATE
-        }
-
-        if !isolates.usingIsolates {
-            output.withContents {
-                isolates.checkedOutputCount = $0.count
-                isolates.checkedOutputEncoding = $0.encoding
-            }
-        }
-        return
-    }
-    #endif
-    value.withContents {
-        output._append(copying: $0.bytes, encoding: $0.encoding.stringEncoding, source: .object(object, for: spec))
     }
 }
 
@@ -69,7 +71,7 @@ private var disableIsolates: Bool { false }
 private let disableIsolates = String.compatibility4 || ProcessInfo.processInfo.environment["CFStringDisableIsolates"] != nil
 #endif
 
-extension FormatIsolatesState {
+extension StringFormatting.IsolatesState {
     fileprivate mutating func shouldUseIsolates(for value: String, valueIsMark: Bool, locale: Locale, output: StringContents, trailingFormat: StringContents, _ detector: RightToLeftDetector) -> Bool {
         #if ICU
         if RightToLeftDetector.statistical {
@@ -106,7 +108,7 @@ extension FormatIsolatesState {
     #endif
 }
 
-private func openingIsolate(for value: String, statistical: Bool) -> String {
+private func _openingIsolate(for value: String, statistical: Bool) -> String {
     #if ICU
     if statistical && _foundation_swift_language_aware_string_enabled() {
         let paragraphs = CFStringCopyStatisticalWritingDirections(value as CFString) as NSArray
