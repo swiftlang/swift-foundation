@@ -125,9 +125,8 @@ struct JSONPrimitiveSource: ParseEventSource, ~Copyable, ~Escapable {
 
     private mutating func advanceArrayFiltered<Sink: ParseEventSink & ~Copyable, View: FilterView & ~Copyable & ~Escapable>(into channel: inout IterativeParsingDriver<Self, Sink>, filter: borrowing View) throws -> Bool where Sink.Vocabulary == JSONVocabulary {
         var f = channel.topSourceState
-        let target = filter.nextArrayIndex()
         // `arrayIndices` is sorted ascending, so a first out-of-range target means the rest are too.
-        guard target >= 0 && target < f.sourceElementCount else { return false }
+        guard let target = filter.nextArrayIndex(), target < f.sourceElementCount else { return false }
         // Sequential source: walk the map from placedCount to target, skipping intermediates.
         while f.placedCount < target {
             f.nextChildMapOffset = top.map.value.offset(after: f.nextChildMapOffset)
