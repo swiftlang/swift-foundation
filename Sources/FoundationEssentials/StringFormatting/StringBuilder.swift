@@ -46,15 +46,15 @@ package struct StringBuilderSource {
         StringBuilderSource(formatRange: formatRange, interpolatedObject: nil, argumentIndex: nil)
     }
 
-    package static func object(_ object: AnyObject, for spec: ParsedFormatSpec) -> StringBuilderSource {
+    package static func object(_ object: AnyObject, for spec: StringFormatting.ParsedSpec) -> StringBuilderSource {
         StringBuilderSource(formatRange: spec.sourceRange, interpolatedObject: .object(object), argumentIndex: spec.mainArgNum.map { Int($0) })
     }
 
-    package static func number(_ number: any CVarArg, for spec: ParsedFormatSpec) -> StringBuilderSource {
+    package static func number(_ number: any CVarArg, for spec: StringFormatting.ParsedSpec) -> StringBuilderSource {
         StringBuilderSource(formatRange: spec.sourceRange, interpolatedObject: .number(number), argumentIndex: spec.mainArgNum.map { Int($0) })
     }
 
-    package static func other(for spec: ParsedFormatSpec) -> StringBuilderSource {
+    package static func other(for spec: StringFormatting.ParsedSpec) -> StringBuilderSource {
         StringBuilderSource(formatRange: spec.sourceRange, interpolatedObject: .other, argumentIndex: spec.mainArgNum.map { Int($0) })
     }
 }
@@ -545,7 +545,7 @@ struct NSAttributedStringBuilder: ~Copyable, StringBuilder {
 
     var content: NSMutableAttributedString
     var needsInflection: Bool
-    var nestedFormatRange: Range<Int>?
+    private var nestedFormatRange: Range<Int>?
     private let formatEncoding: StringContents.Encoding
     private let format: NSAttributedString
     private let applyReplacementIndex: Bool

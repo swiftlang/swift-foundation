@@ -67,7 +67,7 @@ package struct _VarArgs: ~Copyable {
         _stringformatshims_va_arg_pointer(&box)
     }
 
-    mutating func pop(kind: ParsedFormatSpec.Kind) -> Argument {
+    mutating func pop(kind: StringFormatting.ParsedSpec.Kind) -> Argument {
         switch kind {
         case .integer(let flags):
             let value = switch flags.size {

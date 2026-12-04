@@ -11,10 +11,10 @@
 //===----------------------------------------------------------------------===//
 
 #if canImport(FoundationEssentials)
-import FoundationEssentials
+@_spi(SwiftCorelibsFoundation) import FoundationEssentials
 #endif
 
-extension ParsedFormatSpec {
+extension StringFormatting.ParsedSpec {
     #if !FOUNDATION_FRAMEWORK && !hasFeature(Embedded)
     @_dynamicReplacement(for: innerFormatInfo(in:from:))
     #endif
@@ -25,7 +25,7 @@ extension ParsedFormatSpec {
         }
         // TODO: Should this be cached?
         if let innerFormat = rule.formatValueType, !innerFormat.isEmpty {
-            let parsedSpec = try ParsedFormatSpec(parsingFrom: innerFormat.utf8.span, withoutPercent: true)
+            let parsedSpec = try StringFormatting.ParsedSpec(parsingFrom: innerFormat.utf8.span, withoutPercent: true)
             if parsedSpec.kind.usesArgument {
                 return StringsDictConfig.InnerFormatInfo(innerFormat: innerFormat, innerKind: parsedSpec.kind)
             } else {
@@ -63,7 +63,7 @@ enum StringsDictFormattingRule {
         case literal(String)
     }
 
-    init?(for config: ParsedFormatSpec.ConfigArgument, in stringsDict: StringsDictConfig?, keyString: String) {
+    init?(for config: StringFormatting.ParsedSpec.ConfigArgument, in stringsDict: StringsDictConfig?, keyString: String) {
         if config.entityMarker {
             if keyString.utf8.elementsEqual("tt".utf8) {
                 self = .technicalTerm
@@ -97,7 +97,7 @@ enum StringsDictFormattingRule {
         }
     }
 
-    func resolve(specKind: ParsedFormatSpec.Kind, object: _VarArgs.Argument, locale: Locale?) -> Resolution? {
+    func resolve(specKind: StringFormatting.ParsedSpec.Kind, object: _VarArgs.Argument, locale: Locale?) -> Resolution? {
         switch self {
         case .stringsDict(let contents):
             // Other stringsdict rule types (gender, affix, entity formatting, and vocative names) are unsupported
@@ -125,7 +125,7 @@ extension StringsDictFormattingRule {
         contents[kCFStringFormatSpecTypeKey] as? String == kCFStringPluralRuleType as String
     }
 
-    private static func operandNumber(from object: _VarArgs.Argument, specKind: ParsedFormatSpec.Kind) -> (doubleValue: Double?, integerValue: Int64?)? {
+    private static func operandNumber(from object: _VarArgs.Argument, specKind: StringFormatting.ParsedSpec.Kind) -> (doubleValue: Double?, integerValue: Int64?)? {
         switch specKind {
         case .integer(_):
             return (Double(object.integerValue), object.integerValue)
@@ -150,7 +150,7 @@ extension StringsDictFormattingRule {
         }
     }
 
-    private static func resolvePlural(_ contents: StringsDictConfig.RuleConfig, specKind: ParsedFormatSpec.Kind, object: _VarArgs.Argument, locale: Locale) -> String? {
+    private static func resolvePlural(_ contents: StringsDictConfig.RuleConfig, specKind: StringFormatting.ParsedSpec.Kind, object: _VarArgs.Argument, locale: Locale) -> String? {
         guard let (doubleValue, integerValue) = operandNumber(from: object, specKind: specKind) else {
             return nil
         }

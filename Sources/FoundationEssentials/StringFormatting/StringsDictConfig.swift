@@ -13,7 +13,7 @@
 package struct StringsDictConfig {
     package struct InnerFormatInfo {
         let innerFormat: String?
-        let innerKind: ParsedFormatSpec.Kind?
+        let innerKind: StringFormatting.ParsedSpec.Kind?
     }
 
     private enum Storage {
@@ -87,7 +87,7 @@ package struct StringsDictConfig {
     }
 }
 
-extension ParsedFormatSpec {
+extension StringFormatting.ParsedSpec {
     #if FOUNDATION_FRAMEWORK || hasFeature(Embedded)
     func innerFormatInfo(in format: StringContents, from config: StringsDictConfig?) throws(CocoaError) -> StringsDictConfig.InnerFormatInfo? {
         try innerFormatInfo_localized(in: format, from: config)
