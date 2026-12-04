@@ -26,6 +26,7 @@ target_sources(FoundationEssentials PRIVATE
     Calendar_FixedMonth.swift
     Calendar_Gregorian.swift
     Calendar_Hebrew.swift
+    Calendar_HinduPlace.swift
     Calendar_Protocol.swift
     Calendar_Recurrence.swift
     Date+FormatStyle.swift
