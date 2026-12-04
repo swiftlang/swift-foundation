@@ -16,7 +16,9 @@ import FoundationEssentials
 
 #if ICU
 internal import _FoundationICU
+#endif
 
+#if ICU
 // MARK: Date Extensions
 
 @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
@@ -83,6 +85,8 @@ extension Date {
     }
 }
 
+#endif // ICU
+
 // MARK: DateFieldCollection
 
 @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
@@ -102,83 +106,6 @@ extension Date.FormatStyle {
         var second: Symbol.SymbolType.SecondOption?
         var secondFraction: Symbol.SymbolType.SecondFractionOption?
         var timeZoneSymbol: Symbol.SymbolType.TimeZoneSymbolOption?
-
-        // Swap regular hour for conversational-style hour option if needed
-        func preferredHour(withLocale locale: Locale?) -> Symbol.SymbolType.HourOption? {
-            guard let hour, let locale else {
-                return nil
-            }
-
-            var showingDayPeriod: Bool
-            switch locale.hourCycle {
-            case .zeroToEleven:
-                showingDayPeriod = true
-            case .oneToTwelve:
-                showingDayPeriod = true
-            case .zeroToTwentyThree:
-                showingDayPeriod = false
-            case .oneToTwentyFour:
-                showingDayPeriod = false
-            }
-
-            // default options (template "J" or "j") may display the hour as
-            // 12-hour and 24-hour depending on regional preferences, while
-            // conversational options (template "C") always shows 12-hour.
-            // Only proceed to override J/j with C if displaying 12-hour.
-            guard showingDayPeriod else {
-                return hour
-            }
-
-            var preferredHour: Symbol.SymbolType.HourOption?
-
-            if locale.language.languageCode == .chinese && locale.region == .taiwan {
-                switch hour {
-                case .defaultDigitsWithAbbreviatedAMPM:
-                    preferredHour = .conversationalDefaultDigitsWithAbbreviatedAMPM
-                case .twoDigitsWithAbbreviatedAMPM:
-                    preferredHour = .conversationalTwoDigitsWithAbbreviatedAMPM
-                case .defaultDigitsWithWideAMPM:
-                    preferredHour = .conversationalDefaultDigitsWithWideAMPM
-                case .twoDigitsWithWideAMPM:
-                    preferredHour = .conversationalTwoDigitsWithWideAMPM
-                case .defaultDigitsWithNarrowAMPM:
-                    preferredHour = .conversationalDefaultDigitsWithNarrowAMPM
-                case .twoDigitsWithNarrowAMPM:
-                    preferredHour = .conversationalTwoDigitsWithNarrowAMPM
-                case .defaultDigitsNoAMPM, .twoDigitsNoAMPM, .conversationalDefaultDigitsWithAbbreviatedAMPM, .conversationalTwoDigitsWithAbbreviatedAMPM, .conversationalDefaultDigitsWithWideAMPM, .conversationalTwoDigitsWithWideAMPM, .conversationalDefaultDigitsWithNarrowAMPM, .conversationalTwoDigitsWithNarrowAMPM:
-                    preferredHour = hour
-                }
-            } else {
-                preferredHour = hour
-            }
-
-            return preferredHour
-        }
-
-        func formatterTemplate(overridingDayPeriodWithLocale locale: Locale?) -> String {
-            var ret = ""
-            ret.append(era?.rawValue ?? "")
-            ret.append(year?.rawValue ?? "")
-            ret.append(quarter?.rawValue ?? "")
-            ret.append(month?.rawValue ?? "")
-            ret.append(week?.rawValue ?? "")
-            ret.append(day?.rawValue ?? "")
-            ret.append(dayOfYear?.rawValue ?? "")
-            ret.append(weekday?.rawValue ?? "")
-            ret.append(dayPeriod?.rawValue ?? "")
-            let preferredHour = preferredHour(withLocale: locale)
-            ret.append(preferredHour?.rawValue ?? "")
-            ret.append(minute?.rawValue ?? "")
-            ret.append(second?.rawValue ?? "")
-            ret.append(secondFraction?.rawValue ?? "")
-            ret.append(timeZoneSymbol?.rawValue ?? "")
-            return ret
-        }
-
-        // Only contains fields greater or equal than `day`, excluding time parts.
-        var dateFields: Self {
-            DateFieldCollection(era: era, year: year, quarter: quarter, month: month, week: week, day: day, dayOfYear: dayOfYear, weekday: weekday, dayPeriod: dayPeriod)
-        }
 
         mutating func add(_ rhs: Self) {
             era = rhs.era ?? era
@@ -475,42 +402,6 @@ extension Date {
         /// The capitalization formatting context used when formatting date and time values.
         public var capitalizationContext: FormatStyleCapitalizationContext
 
-        /// A type-erased attributed variant of this style.
-        ///
-        /// Use a ``Date/FormatStyle`` instance to customize the lexical
-        /// representation of a date as a string. Use the format style's
-        /// `attributed` property to customize the visual representation of the
-        /// date as a string. Attributed strings can represent the subcomponent
-        /// characters, words, and phrases of a string with a custom combination
-        /// of font size, weight, and color.
-        ///
-        /// For example, the function below uses a date format style to create a
-        /// custom lexical representation of a date, then retrieves an attributed
-        /// string representation of the same date and applies a visual emphasis
-        /// to the year component of the date.
-        ///
-        /// ```swift
-        /// private func makeAttributedString() -> AttributedString {
-        ///     let date = Date()
-        ///     let formatStyle = Date.FormatStyle(date: .abbreviated, time: .standard)
-        ///     var attributedString = formatStyle.attributed.format(date)
-        ///     for run in attributedString.runs {
-        ///         if let dateFieldAttribute = run.attributes.foundation.dateField,
-        ///            dateFieldAttribute == .year {
-        ///             attributedString[run.range].inlinePresentationIntent = [.emphasized, .stronglyEmphasized]
-        ///         }
-        ///     }
-        ///     return attributedString
-        /// }
-        /// ```
-        @available(macOS, deprecated: 15, introduced: 12, message: "Use attributedStyle instead")
-        @available(iOS, deprecated: 18, introduced: 15, message: "Use attributedStyle instead")
-        @available(tvOS, deprecated: 18, introduced: 15, message: "Use attributedStyle instead")
-        @available(watchOS, deprecated: 11, introduced: 8, message: "Use attributedStyle instead")
-        public var attributed: AttributedStyle {
-            .init(style: .formatStyle(self))
-        }
-
         var parseLenient: Bool = true
 
         /// Creates a new `FormatStyle` with the given configurations.
@@ -547,7 +438,51 @@ extension Date {
             self.capitalizationContext = capitalizationContext
         }
     }
+}
 
+#if ICU
+
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Date.FormatStyle {
+    /// A type-erased attributed variant of this style.
+    ///
+    /// Use a ``Date/FormatStyle`` instance to customize the lexical
+    /// representation of a date as a string. Use the format style's
+    /// `attributed` property to customize the visual representation of the
+    /// date as a string. Attributed strings can represent the subcomponent
+    /// characters, words, and phrases of a string with a custom combination
+    /// of font size, weight, and color.
+    ///
+    /// For example, the function below uses a date format style to create a
+    /// custom lexical representation of a date, then retrieves an attributed
+    /// string representation of the same date and applies a visual emphasis
+    /// to the year component of the date.
+    ///
+    /// ```swift
+    /// private func makeAttributedString() -> AttributedString {
+    ///     let date = Date()
+    ///     let formatStyle = Date.FormatStyle(date: .abbreviated, time: .standard)
+    ///     var attributedString = formatStyle.attributed.format(date)
+    ///     for run in attributedString.runs {
+    ///         if let dateFieldAttribute = run.attributes.foundation.dateField,
+    ///            dateFieldAttribute == .year {
+    ///             attributedString[run.range].inlinePresentationIntent = [.emphasized, .stronglyEmphasized]
+    ///         }
+    ///     }
+    ///     return attributedString
+    /// }
+    /// ```
+    @available(macOS, deprecated: 15, introduced: 12, message: "Use attributedStyle instead")
+    @available(iOS, deprecated: 18, introduced: 15, message: "Use attributedStyle instead")
+    @available(tvOS, deprecated: 18, introduced: 15, message: "Use attributedStyle instead")
+    @available(watchOS, deprecated: 11, introduced: 8, message: "Use attributedStyle instead")
+    public var attributed: Date.AttributedStyle {
+        .init(style: .formatStyle(self))
+    }
+}
+
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Date {
     // MARK: Type-Erased AttributedStyle
 
     /// A structure that creates a locale-appropriate attributed string representation of a date instance.
@@ -578,7 +513,7 @@ extension Date {
         /// - Returns: An attributed string representation of the date.
         public func format(_ value: Date) -> AttributedString {
             if foundation_date_format_feature_enabled() {
-                let info: ICUDateFormatter.DateFormatInfo
+                let info: DateFormatInfo
                 switch innerStyle {
                 case .formatStyle(let formatStyle):
                     info = .init(formatStyle)
@@ -1078,6 +1013,8 @@ extension Date.FormatStyle : ParseStrategy {
     }
 }
 
+#endif // ICU
+
 // MARK: Hashable Conformance
 
 @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
@@ -1180,6 +1117,8 @@ extension Date.FormatStyle {
         let rawValue : UInt
     }
 }
+
+#if ICU
 
 @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
 extension Date.FormatStyle: ParseableFormatStyle {
@@ -1291,7 +1230,7 @@ extension Date.FormatStyle : DiscreteFormatStyle {
     func bound(for input: Date, isLower: Bool) -> (bound: Date, includedInRangeOfInput: Bool)? {
         var calendar = calendar
         calendar.timeZone = timeZone
-        return calendar.bound(for: input, isLower: isLower, updateSchedule: ICUDateFormatter.DateFormatInfo.cachedUpdateSchedule(for: self))
+        return calendar.bound(for: input, isLower: isLower, updateSchedule: DateFormatInfo.cachedUpdateSchedule(for: self))
     }
 
     public func input(before input: Date) -> Date? {
@@ -1338,7 +1277,7 @@ extension Calendar {
         return direction == .backward ? date - inaccuracy : date + inaccuracy
     }
 
-    func bound(for input: Date, isLower: Bool, updateSchedule: ICUDateFormatter.DateFormatInfo.UpdateSchedule) -> (bound: Date, includedInRangeOfInput: Bool)? {
+    func bound(for input: Date, isLower: Bool, updateSchedule: DateFormatInfo.UpdateSchedule) -> (bound: Date, includedInRangeOfInput: Bool)? {
         let zeroDate = self.date(from: .init()) ?? Date(timeIntervalSince1970: 0)
 
         let towardZero = isLower ? input > zeroDate : input < zeroDate
