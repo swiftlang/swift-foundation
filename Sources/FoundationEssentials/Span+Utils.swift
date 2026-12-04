@@ -24,7 +24,7 @@ extension Span where Element: ~Copyable {
         return nil
     }
 
-    func lastIndex(where predicate: (borrowing Element) throws -> Bool) rethrows -> Int? {
+    package func lastIndex(where predicate: (borrowing Element) throws -> Bool) rethrows -> Int? {
         guard !isEmpty else {
             return nil
         }
@@ -51,7 +51,7 @@ extension Span where Element: Copyable {
     }
 
     @inline(__always)
-    var last: Element? {
+    package var last: Element? {
         guard count > 0 else {
             return nil
         }
@@ -76,7 +76,7 @@ extension Span where Element: Equatable & ~Copyable {
         return nil
     }
 
-    func lastIndex(of element: borrowing Element) -> Int? {
+    package func lastIndex(of element: borrowing Element) -> Int? {
         lastIndex { $0 == element }
     }
     

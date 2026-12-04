@@ -909,6 +909,32 @@ private struct URLTests {
             #expect(url.fileSystemPath().last == "/")
         }
     }
+
+    /// A file system representation with a drive letter is an absolute path, as it is for the file path initializers.
+    @Test func windowsDriveLetterFileSystemRepresentation() throws {
+        for path in [#"C:\Users\x"#, "C:/Users/x"] {
+            let url = path.withCString {
+                URL(fileURLWithFileSystemRepresentation: $0, isDirectory: false, relativeTo: nil)
+            }
+            #expect(url.absoluteString == "file:///C:/Users/x", "for \(path)")
+            #expect(url.baseURL == nil, "for \(path)")
+            #expect(url.fileSystemPath() == "C:/Users/x", "for \(path)")
+        }
+
+        let root = #"C:\"#.withCString {
+            URL(fileURLWithFileSystemRepresentation: $0, isDirectory: true, relativeTo: nil)
+        }
+        #expect(root.absoluteString == "file:///C:/")
+        #expect(root.fileSystemPath() == "C:/")
+
+        // A path with no drive letter stays relative to its base
+        let base = URL(filePath: #"D:\base\"#, directoryHint: .isDirectory)
+        let relative = #"sub\file.txt"#.withCString {
+            URL(fileURLWithFileSystemRepresentation: $0, isDirectory: false, relativeTo: base)
+        }
+        #expect(relative.relativeString == "sub/file.txt")
+        #expect(relative.fileSystemPath() == "D:/base/sub/file.txt")
+    }
     #endif
 
     @Test func percentEncodedBackslashInFileURLPath() throws {
