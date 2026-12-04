@@ -184,8 +184,8 @@ private struct FixedMonthCalendarTests {
             for month in 1...12 {
                 let first = try #require(calendar.date(from: DateComponents(year: year, month: month, day: 1, hour: 0)))
                 let milliseconds = first.timeIntervalSince1970 * 1000
-                #expect(_CalendarAstronomy.SimpleMoon.angleFromSun(atMilliseconds: milliseconds) >= 0, "\(year)-\(month)")
-                #expect(_CalendarAstronomy.SimpleMoon.angleFromSun(atMilliseconds: milliseconds - 86_400_000) < 0, "\(year)-\(month)")
+                #expect(_CalendarAstronomy.SimpleMoon.angleFromSun(atMillisecondsSince1970: milliseconds) >= 0, "\(year)-\(month)")
+                #expect(_CalendarAstronomy.SimpleMoon.angleFromSun(atMillisecondsSince1970: milliseconds - 86_400_000) < 0, "\(year)-\(month)")
                 let components = calendar.dateComponents([.year, .month, .day], from: first - 43200)
                 #expect(components.year == (month == 1 ? year - 1 : year) && components.month == (month == 1 ? 12 : month - 1), "\(year)-\(month)")
                 #expect(components.day == 29 || components.day == 30, "\(year)-\(month)")

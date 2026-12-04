@@ -931,7 +931,7 @@ extension _CalendarFixedMonth {
             case .islamic:
                 // The mean month gives the month that holds the day or the month before it.
                 let days = rataDie - epochRataDie
-                var monthIndex = Int((Double(days) / _CalendarAstronomy.SimpleMoon.meanMonth).rounded(.down))
+                var monthIndex = Int((Double(days) / _CalendarAstronomy.SimpleMoon.meanDaysBetweenNewMoons).rounded(.down))
                 while Self.islamicMonthStart(monthIndex + 1) <= days { monthIndex += 1 }
                 let year = _CalendarUtility.floorDiv(monthIndex, 12) + 1
                 return (year, monthIndex - 12 * (year - 1) + 1, days - Self.islamicMonthStart(monthIndex) + 1, days - Self.islamicMonthStart(12 * (year - 1)) + 1)
@@ -1057,8 +1057,8 @@ extension _CalendarFixedMonth {
         static func islamicMonthStartFromMoon(_ monthIndex: Int) -> Int {
             let hijraMilliseconds = -42_521_587_200_000.0
             let dayMilliseconds = 86_400_000.0
-            var time = hijraMilliseconds + (Double(monthIndex) * _CalendarAstronomy.SimpleMoon.meanMonth).rounded(.down) * dayMilliseconds
-            repeat { time -= dayMilliseconds } while _CalendarAstronomy.SimpleMoon.angleFromSun(atMilliseconds: time) >= 0
+            var time = hijraMilliseconds + (Double(monthIndex) * _CalendarAstronomy.SimpleMoon.meanDaysBetweenNewMoons).rounded(.down) * dayMilliseconds
+            repeat { time -= dayMilliseconds } while _CalendarAstronomy.SimpleMoon.angleFromSun(atMillisecondsSince1970: time) >= 0
             return Int(((time - hijraMilliseconds) / dayMilliseconds).rounded(.down)) + 1
         }
 

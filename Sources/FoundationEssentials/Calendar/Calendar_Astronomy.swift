@@ -301,17 +301,18 @@ internal enum _CalendarAstronomy {
 // MARK: - A simple model of the moon
 
 extension _CalendarAstronomy {
-    /// A simple model of the sun and the moon, from the formulas of Duffett-Smith, "Practical Astronomy with your Calculator". For 1899 to 2100 it adds a table of corrections to the position of the sun.
-    /// `.islamic` takes its month starts from it.
+    /// A simple model of the sun and the moon, from the formulas of Duffett-Smith, "Practical Astronomy with your Calculator".
+    /// For 1899 to 2100 a table corrects the position of the sun by up to 0.07 degrees. Other years have no corrections.
+    /// `.islamic` computes its months with this model: a month starts on the first day whose 00:00 UTC comes after a new moon.
     enum SimpleMoon {
         /// How far the moon is ahead of the sun along their path in the sky, in degrees from -180 to 180. The time is in milliseconds since 1970. It is 0 at the new moon and positive after it.
-        static func angleFromSun(atMilliseconds time: Double) -> Double {
+        static func angleFromSun(atMillisecondsSince1970 time: Double) -> Double {
             let day = (time - julianEpochMilliseconds) / 86_400_000.0 - epochJulianDay
 
-            // The sun: its mean anomaly, then its longitude from Kepler's equation.
+            // The sun: where it would be if it moved at an even speed (its mean anomaly), then its true place on its elliptic orbit, from Kepler's equation.
             let epochAngle = norm2Pi(Double.pi * 2.0 / tropicalYear * day)
             let meanAnomalySun = norm2Pi(epochAngle + sunLongitudeAtEpoch - sunLongitudeOfPerigee)
-            let sunLongitude = correctedSunLongitude(norm2Pi(trueAnomaly(meanAnomalySun, eccentricity: sunEccentricity) + sunLongitudeOfPerigee), atMilliseconds: time)
+            let sunLongitude = correctedSunLongitude(norm2Pi(trueAnomaly(meanAnomalySun, eccentricity: sunEccentricity) + sunLongitudeOfPerigee), atMillisecondsSince1970: time)
 
             // The moon: its mean longitude and anomaly, with the corrections for evection, the annual equation, the equation of the center and the variation.
             let meanLongitude = norm2Pi(moonDegreesPerDay * Double.pi / 180 * day + moonLongitudeAtEpoch)
@@ -336,8 +337,8 @@ extension _CalendarAstronomy {
             return age > 180 ? age - 360 : age
         }
 
-        /// The mean time from one new moon to the next in this model, in days.
-        static let meanMonth = 360 / (moonDegreesPerDay - 360 / tropicalYear)
+        /// The mean number of days from one new moon to the next in this model.
+        static let meanDaysBetweenNewMoons = 360 / (moonDegreesPerDay - 360 / tropicalYear)
 
         private static let julianEpochMilliseconds = -210_866_760_000_000.0
         private static let epochJulianDay = 2_447_891.5
@@ -367,7 +368,7 @@ extension _CalendarAstronomy {
         }
 
         // Apple's correction of the computed sun longitude. Between two winter solstices, it changes in straight lines between the values at the solstice, the equinoxes and the summer solstice.
-        private static func correctedSunLongitude(_ longitude: Double, atMilliseconds time: Double) -> Double {
+        private static func correctedSunLongitude(_ longitude: Double, atMillisecondsSince1970 time: Double) -> Double {
             let first = 10_000.0 * Double(winterSolstice(0))
             let last = 10_000.0 * Double(winterSolstice(winterSolsticeOffsets.count - 1))
             guard time >= first && time < last else { return longitude }
