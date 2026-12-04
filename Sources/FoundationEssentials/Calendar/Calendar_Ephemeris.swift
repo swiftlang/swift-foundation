@@ -448,6 +448,79 @@ internal enum _CalendarEphemeris {
         return sidereal
     }
 
+    // MARK: The Surya Siddhanta sun
+
+    // The traditional mean motion model of the Surya Siddhanta, after Reingold and Dershowitz, Calendrical Calculations, chapters 9 and 10: the mean position from the traditional periods, plus an epicycle correction with the 24 entry sine table of radius 3438. Moments are Rata Die days.
+    private static let suryaSiderealYear = 365.0 + 279457.0 / 1080000.0
+    private static let suryaAnomalisticYear = 1577917828000.0 / (4320000000.0 - 387.0)
+    private static let suryaCreation = -1132959.0 - 1955880000.0 * suryaSiderealYear
+
+    private static func suryaModulo(_ value: Double, _ divisor: Double) -> Double {
+        (value.truncatingRemainder(dividingBy: divisor) + divisor).truncatingRemainder(dividingBy: divisor)
+    }
+
+    // An entry of the sine table: 3438 times the sine of a multiple of 3.75 degrees, rounded as in the Surya Siddhanta, divided by 3438.
+    private static func suryaSineTable(_ entry: Int) -> Double {
+        let exact = 3438.0 * sin(Double(entry) * 3.75 * Double.pi / 180.0)
+        let error = 0.215 * Double(signOf: exact, magnitudeOf: 1.0) * Double(signOf: abs(exact) - 1716.0, magnitudeOf: 1.0)
+        return (exact + error).rounded() / 3438.0
+    }
+
+    private static func suryaSine(_ degrees: Double) -> Double {
+        let entry = degrees / 3.75
+        let fraction = suryaModulo(entry, 1.0)
+        return fraction * suryaSineTable(Int(entry.rounded(.up))) + (1.0 - fraction) * suryaSineTable(Int(entry.rounded(.down)))
+    }
+
+    private static func suryaArcsine(_ amplitude: Double) -> Double {
+        if amplitude < 0.0 { return -suryaArcsine(-amplitude) }
+        var position = 0
+        while position < 1000 && amplitude > suryaSineTable(position) { position += 1 }
+        let below = suryaSineTable(position - 1)
+        let step = suryaSineTable(position) - below
+        if step == 0.0 { return 0.0 }
+        return 3.75 * (Double(position - 1) + (amplitude - below) / step)
+    }
+
+    private static func suryaMeanPosition(_ moment: Double, period: Double) -> Double {
+        360.0 * suryaModulo((moment - suryaCreation) / period, 1.0)
+    }
+
+    // The sidereal longitude of the sun in the Surya Siddhanta, in degrees from 0 up to 360, at a Julian day in Universal Time.
+    static func suryaSiderealSolarLongitude(julianDay: Double) -> Double {
+        let moment = julianDay - 1721424.5
+        let meanLongitude = suryaMeanPosition(moment, period: suryaSiderealYear)
+        let offset = suryaSine(suryaMeanPosition(moment, period: suryaAnomalisticYear))
+        let contraction = abs(offset) * (1.0 / 42.0) * (14.0 / 360.0)
+        let equation = suryaArcsine(offset * (14.0 / 360.0 - contraction))
+        return suryaModulo(meanLongitude - equation, 360.0)
+    }
+
+    // MARK: Sankranti
+
+    // The moment when the sun's sidereal longitude reaches a multiple of 30 degrees, found by bisection to 1 millisecond within 20 days of a guess (50 days before it when the sun is already past the target). The Surya Siddhanta sun or the modern sun.
+    static func sankranti(near guess: Double, longitude target: Double, surya: Bool) -> Double {
+        func difference(_ julianDay: Double) -> Double {
+            var difference = (surya ? suryaSiderealSolarLongitude(julianDay: julianDay) : siderealSolarLongitude(julianDay: julianDay)) - target
+            if difference > 180.0 { difference -= 360.0 }
+            if difference < -180.0 { difference += 360.0 }
+            return difference
+        }
+        var low = guess - 20.0
+        var high = guess + 20.0
+        if difference(low) >= 0 { low -= 30.0 }
+        for _ in 0..<50 {
+            let middle = (low + high) / 2.0
+            if difference(middle) >= 0 {
+                high = middle
+            } else {
+                low = middle
+            }
+            if high - low < 1.0e-3 / 86400.0 { break }
+        }
+        return (low + high) / 2.0
+    }
+
     // MARK: Sunrise and sunset
 
     // The altitude of the sun's upper limb at sunrise and sunset in degrees: Sinclair's refraction at the horizon for 1013.25 hPa and 0 °C, and a semidiameter of 16 arcminutes.
