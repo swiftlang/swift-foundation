@@ -29,8 +29,6 @@ I compared both overloads with the standard library on every 1- and 2-byte input
 
 The `0xA9` case comes from the CoreFoundation UTF-8 decoder, which lets this byte through for compatibility with existing apps (`CFBuiltinConverters.c`). It isn't valid UTF-8.
 
-GitHub code search finds `String(utf8String:` in about 770 Swift files that don't also call `NSString(utf8String:)`, so a warning would reach real code.
-
 ## Proposed solution
 
 Mark the pointer and `[CChar]` overloads deprecated in every language mode, as Foundation does for other deprecations. The pointer overload gets a rename fix-it:
@@ -43,7 +41,7 @@ let name = String(utf8String: pointer)
 let name = String(validatingCString: pointer)
 ```
 
-The `[CChar]` overload gets a message instead of a fix-it, because the replacement needs the array cut at the first null. The message matches the one the standard library uses for its own deprecated `String(validatingCString: [CChar])`:
+The `[CChar]` overload gets a message instead of a fix-it, because the replacement needs the array cut at the first null. The message follows the one the standard library uses for its own deprecated `String(validatingCString: [CChar])`:
 
 ```swift
 // Before
@@ -68,22 +66,16 @@ extension String {
     ///
     /// Unlike `String(validating:as:)`, this initializer accepts an `0xA9` byte that isn't part of a valid UTF-8 sequence and replaces it with U+FFFD.
     @_alwaysEmitIntoClient
-    @available(*, deprecated, message: "Use String(validating: array, as: UTF8.self) instead, after truncating the null termination.")
+    @available(*, deprecated, message: "Use String(validating: bytes, as: UTF8.self) instead, after truncating the null termination.")
     public init?(utf8String bytes: [CChar])
 }
 ```
 
 The behavior of both initializers doesn't change. `NSString(utf8String:)` isn't part of this proposal.
 
-### Foundation on Apple platforms
-
-Until the same change is made in Foundation.framework, the warning appears only on non-Apple platforms, so a package built for Linux and macOS sees it only on Linux.
-
-Foundation.framework has the same two initializers, and the same change can be made there: @jmschonfeld offered to look into it once swift-corelibs-foundation deprecates them. There, both overloads accept the `0xA9` byte, so the documentation note would go on both. `String(validating:as:)` needs macOS 15, iOS 18, tvOS 18, watchOS 11 and visionOS 2. For older targets, `bytes.withUnsafeBufferPointer { String(validatingCString: $0.baseAddress!) }` works after checking that the array has a null.
-
 ## Source compatibility
 
-Existing code gets a deprecation warning and keeps building. Code built with warnings as errors stops building until it moves to the new initializers.
+Existing code gets a deprecation warning and keeps building. Code built with warnings as errors stops building until it moves to the new initializers. GitHub code search finds `String(utf8String:` in about 770 Swift files that don't also call `NSString(utf8String:)`, so the warning would reach real code.
 
 Code that moves to the standard library initializers sees two differences:
 
@@ -93,10 +85,6 @@ Code that moves to the standard library initializers sees two differences:
 ## Implications on adoption
 
 The replacements are in the standard library, so code can move to them with no Foundation dependency and no new deployment target on Linux, Windows, Android and Wasm.
-
-## Future directions
-
-`NSString(utf8String:)` stays as it is. It could be looked at separately, since `NSString` code doesn't always have a `String` to move to.
 
 ## Alternatives considered
 
@@ -110,7 +98,7 @@ SE-0405 deprecated `String(validatingUTF8:)` only in Swift 6 language mode. Foun
 
 ### Keep the `0xA9` exception in the replacement
 
-The exception exists for compatibility with old apps, and the byte isn't valid UTF-8. The standard library initializers don't have it, and adding it would make them differ from their documentation. The documentation of the deprecated initializers mentions it instead.
+The exception is legacy behavior kept for old apps, and the byte isn't valid UTF-8. Code moves to the standard library initializers by choice, so there is no need to carry this behavior into them. The documentation of the deprecated initializers mentions it instead.
 
 ## Acknowledgments
 
