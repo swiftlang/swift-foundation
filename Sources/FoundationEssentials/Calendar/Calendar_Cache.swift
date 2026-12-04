@@ -38,8 +38,14 @@ internal import _ForSwiftFoundation
 internal func foundation_swift_calendar_feature_enabled() -> Bool {
     _foundation_swift_calendar_feature_enabled()
 }
+
+internal func foundation_swift_hindu_calendars_feature_enabled() -> Bool {
+    // TODO: Return the runtime feature flag value, _foundation_swift_hindu_calendars_feature_enabled(), once Apple adds the underscored binding.
+    return false
+}
 #else
 internal func foundation_swift_calendar_feature_enabled() -> Bool { return true }
+internal func foundation_swift_hindu_calendars_feature_enabled() -> Bool { return true }
 #endif
 
 func _calendarClass(identifier: Calendar.Identifier) -> _CalendarProtocol.Type? {
@@ -69,6 +75,8 @@ func _calendarClass(identifier: Calendar.Identifier) -> _CalendarProtocol.Type? 
 #endif
         case .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic:
             return _CalendarFixedMonth.self
+        case .tamil, .bangla, .odia, .malayalam:
+            return foundation_swift_hindu_calendars_feature_enabled() ? _CalendarFixedMonth.self : _calendarICUClass()
         default:
             return _calendarICUClass()
         }

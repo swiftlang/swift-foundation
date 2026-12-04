@@ -12,16 +12,17 @@
 
 #if !hasFeature(Embedded)
 
-// One class for Coptic, the two Ethiopic calendars, Persian, Indian and three Islamic calendars. `Arithmetic` holds the arithmetic of each. `Docs/Fixed_Month_Calendars.md` explains the rules.
+// One class for Coptic, the two Ethiopic calendars, Persian, Indian, the four Islamic calendars and the four Hindu solar calendars. `Arithmetic` holds the arithmetic of each. `Docs/Fixed_Month_Calendars.md` explains the rules.
 internal final class _CalendarFixedMonth: _CalendarProtocol, Sendable {
 
     init(identifier: Calendar.Identifier, timeZone: TimeZone?, locale: Locale?, firstWeekday: Int?, minimumDaysInFirstWeek: Int?, gregorianStartDate: Date?) {
-        guard let rules = Arithmetic(identifier: identifier) else {
+        let resolvedTimeZone: TimeZone = timeZone ?? .default
+        guard let rules = Arithmetic(identifier: identifier, timeZone: resolvedTimeZone, locale: locale) else {
             preconditionFailure("_CalendarFixedMonth does not handle this identifier")
         }
         self.rules = rules
         self.identifier = identifier
-        self.timeZone = timeZone ?? .default
+        self.timeZone = resolvedTimeZone
         self.locale = locale
         _firstWeekday = _CalendarUtility.storedFirstWeekday(firstWeekday)
         _minimumDaysInFirstWeek = minimumDaysInFirstWeek.map(_CalendarUtility.clampedMinimumDaysInFirstWeek)
@@ -352,7 +353,7 @@ internal final class _CalendarFixedMonth: _CalendarProtocol, Sendable {
             return DateInterval(start: firstEraStart, end: secondEraStart)
         case .ethiopicAmeteAlem:
             return DateInterval(start: _CalendarUtility.localMidnight(rataDie: rules.startOfYear(1), in: timeZone), duration: duration)
-        case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic:
+        case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic, .hinduSolar:
             guard extendedYear >= 1 else { return nil }
             return DateInterval(start: _CalendarUtility.localMidnight(rataDie: rules.startOfYear(1), in: timeZone), duration: duration)
         }
@@ -635,7 +636,7 @@ internal final class _CalendarFixedMonth: _CalendarProtocol, Sendable {
 extension _CalendarFixedMonth {
     /// The arithmetic of one calendar. Every function works on the extended year, which counts years across all eras.
     /// A rata die is the number of days since 0001-01-01, where that day is day 1.
-    enum Arithmetic: Sendable {
+    enum Arithmetic: Sendable, Equatable {
         case coptic
         case ethiopicAmeteMihret
         case ethiopicAmeteAlem
@@ -645,8 +646,10 @@ extension _CalendarFixedMonth {
         case islamicTabular
         case islamicUmmAlQura
         case islamic
+        // The Hindu solar calendars take their months from the sun, so they depend on the observer's location.
+        case hinduSolar(HinduSolar.Kind, _CalendarLocation)
 
-        init?(identifier: Calendar.Identifier) {
+        init?(identifier: Calendar.Identifier, timeZone: TimeZone, locale: Locale?) {
             switch identifier {
             case .coptic: self = .coptic
             case .ethiopicAmeteMihret: self = .ethiopicAmeteMihret
@@ -657,6 +660,10 @@ extension _CalendarFixedMonth {
             case .islamicTabular: self = .islamicTabular
             case .islamicUmmAlQura: self = .islamicUmmAlQura
             case .islamic: self = .islamic
+            case .tamil: self = .hinduSolar(.tamil, HinduSolar.location(timeZone: timeZone, locale: locale))
+            case .bangla: self = .hinduSolar(.bangla, HinduSolar.location(timeZone: timeZone, locale: locale))
+            case .odia: self = .hinduSolar(.odia, HinduSolar.location(timeZone: timeZone, locale: locale))
+            case .malayalam: self = .hinduSolar(.malayalam, HinduSolar.location(timeZone: timeZone, locale: locale))
             default: return nil
             }
         }
@@ -664,7 +671,7 @@ extension _CalendarFixedMonth {
         var monthsInYear: Int {
             switch self {
             case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem: return 13
-            case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return 12
+            case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic, .hinduSolar: return 12
             }
         }
 
@@ -673,20 +680,20 @@ extension _CalendarFixedMonth {
         var eraRange: Range<Int> {
             switch self {
             case .coptic, .ethiopicAmeteMihret: return 0..<2
-            case .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return 0..<1
+            case .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic, .hinduSolar: return 0..<1
             }
         }
 
         var yearRange: Range<Int> {
             switch self {
             case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return 1..<_CalendarFixedMonth.extendedYearLimit + 1
-            case .persian, .indian: return -_CalendarFixedMonth.extendedYearLimit..<_CalendarFixedMonth.extendedYearLimit + 1
+            case .persian, .indian, .hinduSolar: return -_CalendarFixedMonth.extendedYearLimit..<_CalendarFixedMonth.extendedYearLimit + 1
             }
         }
 
         var firstYearForWeekOfYear: Int {
             switch self {
-            case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem, .persian, .indian: return -_CalendarFixedMonth.extendedYearLimit
+            case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem, .persian, .indian, .hinduSolar: return -_CalendarFixedMonth.extendedYearLimit
             case .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return 1
             }
         }
@@ -694,7 +701,7 @@ extension _CalendarFixedMonth {
         // `.islamic` has a few years of 353 days. It keeps 354...355, the values that these calendars always reported.
         var yearLengths: ClosedRange<Int> {
             switch self {
-            case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem, .persian, .indian: return 365...366
+            case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem, .persian, .indian, .hinduSolar: return 365...366
             case .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return 354...355
             }
         }
@@ -702,7 +709,7 @@ extension _CalendarFixedMonth {
         var minimumDayRange: Range<Int> {
             switch self {
             case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem: return 1..<6
-            case .persian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return 1..<30
+            case .persian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic, .hinduSolar: return 1..<30
             case .indian: return 1..<31
             }
         }
@@ -712,6 +719,7 @@ extension _CalendarFixedMonth {
             switch self {
             case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem: return 1..<31
             case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return 1..<32
+            case .hinduSolar: return 1..<33
             }
         }
 
@@ -719,7 +727,7 @@ extension _CalendarFixedMonth {
             switch self {
             case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem: return -1..<2
             case .persian: return 1..<6
-            case .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return -1..<6
+            case .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic, .hinduSolar: return -1..<6
             }
         }
 
@@ -727,7 +735,7 @@ extension _CalendarFixedMonth {
             switch self {
             case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem: return -1..<6
             case .persian: return 1..<6
-            case .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return -1..<6
+            case .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic, .hinduSolar: return -1..<6
             }
         }
 
@@ -745,7 +753,7 @@ extension _CalendarFixedMonth {
                 return extendedYear > 0 ? (1, extendedYear) : (0, 1 - extendedYear)
             case .ethiopicAmeteMihret:
                 return extendedYear > 0 ? (1, extendedYear) : (0, extendedYear + ameteAlemOffset)
-            case .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic:
+            case .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic, .hinduSolar:
                 return (0, extendedYear)
             }
         }
@@ -766,7 +774,7 @@ extension _CalendarFixedMonth {
                 if (era ?? 1) == 1 { return year }
                 let (result, overflow) = year.subtractingReportingOverflow(ameteAlemOffset)
                 return overflow ? nil : result
-            case .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic:
+            case .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic, .hinduSolar:
                 return year
             }
         }
@@ -793,7 +801,7 @@ extension _CalendarFixedMonth {
             case .coptic: return 103_240
             case .ethiopicAmeteMihret: return 2_431
             case .ethiopicAmeteAlem: return -2_006_444
-            case .persian, .indian: return 0
+            case .persian, .indian, .hinduSolar: return 0
             case .islamicCivil, .islamicUmmAlQura, .islamic: return 227_015
             case .islamicTabular: return 227_014
             }
@@ -831,6 +839,8 @@ extension _CalendarFixedMonth {
             case .indian:
                 let gregorianYear = year + 78
                 return _CalendarAstronomy.gregorianRataDie(gregorianYear, 3, _CalendarGregorian.isLeapYear(gregorianYear) ? 21 : 22)
+            case .hinduSolar(let kind, let location):
+                return HinduSolar.monthStart(month: 1, year: year, kind, at: location)
             }
         }
 
@@ -858,6 +868,9 @@ extension _CalendarFixedMonth {
             case .islamic:
                 let monthIndex = 12 * (year - 1) + month - 1
                 return Self.islamicMonthStart(monthIndex + 1) - Self.islamicMonthStart(monthIndex)
+            case .hinduSolar(let kind, let location):
+                let next = month == 12 ? HinduSolar.monthStart(month: 1, year: year + 1, kind, at: location) : HinduSolar.monthStart(month: month + 1, year: year, kind, at: location)
+                return next - HinduSolar.monthStart(month: month, year: year, kind, at: location)
             }
         }
 
@@ -880,6 +893,8 @@ extension _CalendarFixedMonth {
                 return Self.tableDaysBeforeMonth(month, entry)
             case .islamic:
                 return Self.islamicMonthStart(12 * (year - 1) + month - 1) - Self.islamicMonthStart(12 * (year - 1))
+            case .hinduSolar(let kind, let location):
+                return HinduSolar.monthStart(month: month, year: year, kind, at: location) - startOfYear(year)
             }
         }
 
@@ -894,7 +909,7 @@ extension _CalendarFixedMonth {
             case .coptic: return era == 1 ? 1 : nil
             case .ethiopicAmeteMihret: return era == 1 ? 1 : 1 - ameteAlemOffset
             case .ethiopicAmeteAlem: return 1
-            case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return extendedYear >= 1 ? 1 : nil
+            case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic, .hinduSolar: return extendedYear >= 1 ? 1 : nil
             }
         }
 
@@ -947,6 +962,9 @@ extension _CalendarFixedMonth {
                 }
                 let monthIndex = min(2 * dayIndex / 59, 11)
                 return (year, monthIndex + 1, dayIndex - daysBeforeMonth(year: year, month: monthIndex + 1) + 1, dayIndex + 1)
+            case .hinduSolar(let kind, let location):
+                let fields = HinduSolar.fields(ofDay: rataDie, kind, at: location)
+                return (fields.year, fields.month, fields.day, rataDie - startOfYear(fields.year) + 1)
             }
         }
 
@@ -1079,6 +1097,224 @@ extension _CalendarFixedMonth {
 
         private static func tableDaysBeforeMonth(_ month: Int, _ entry: UInt16) -> Int {
             29 * (month - 1) + (entry & UInt16((1 << (month - 1)) - 1)).nonzeroBitCount
+        }
+    }
+}
+
+
+extension _CalendarFixedMonth {
+    // The rules of the Hindu solar calendars (Tamil, Bangla, Odia, Malayalam): which civil day starts a month, and the year, month and day of a civil day.
+    // A month is the time the sun spends in one sidereal sign. It starts on the civil day whose critical time comes after the sankranti, the moment when the sun enters the sign.
+    // Days are Julian days at 0h UT that stand for local civil dates, so a Rata Die day D is the Julian day D + 1721424.5.
+    enum HinduSolar {
+        enum Kind: Sendable, Hashable {
+            case tamil, bangla, odia, malayalam
+        }
+
+        private struct DayKey: Hashable, Sendable {
+            var kind: Kind
+            var location: _CalendarLocation
+            var day: Int
+        }
+
+        private struct MonthKey: Hashable, Sendable {
+            var kind: Kind
+            var location: _CalendarLocation
+            var year: Int
+            var month: Int
+        }
+
+        // A sankranti is found again for the same sign in the same sidereal year.
+        private struct SankrantiKey: Hashable, Sendable {
+            var kind: Kind
+            var location: _CalendarLocation
+            var sign: Int
+            var cycle: Int
+        }
+
+        private struct YearStartKey: Hashable, Sendable {
+            var kind: Kind
+            var location: _CalendarLocation
+            var gregorianYear: Int
+        }
+
+        private static let dayFields = CalendarValueCache<DayKey, Fields>(limit: 16)
+        private static let monthStarts = CalendarValueCache<MonthKey, Int>(limit: 64)
+        private static let sankrantiStarts = CalendarValueCache<SankrantiKey, SankrantiStart>(limit: 64)
+        private static let yearStarts = CalendarValueCache<YearStartKey, Double>(limit: 32)
+
+        struct Fields: Sendable {
+            var year: Int
+            var month: Int
+            var day: Int
+        }
+
+        private struct SankrantiStart: Sendable {
+            var sankranti: Double
+            var start: Double
+        }
+
+        // The traditional meridian of the Hindu calendars, with the offset of India. It is the location when the time zone and the locale give none.
+        static let ujjain = _CalendarLocation(latitude: 23.15, longitude: 75.7667, standardOffset: 5.5)
+
+        static func location(timeZone: TimeZone, locale: Locale?) -> _CalendarLocation {
+            _CalendarLocation(timeZone: timeZone, locale: locale, at: Date(), fallback: ujjain)
+        }
+
+        // A Julian day at 0h UT stands for a local civil date. Rata die day 1 is 0001-01-01.
+        private static func julianDay(_ rataDie: Int) -> Double { Double(rataDie) + 1721424.5 }
+        private static func rataDie(_ julianDay: Double) -> Int { Int(julianDay - 1721424.5) }
+
+        static func fields(ofDay rataDie: Int, _ kind: Kind, at location: _CalendarLocation) -> (year: Int, month: Int, day: Int) {
+            let fields = dayFields.value(for: DayKey(kind: kind, location: location, day: rataDie)) {
+                let fields = fields(ofDay: julianDay(rataDie), kind, at: location)
+                return Fields(year: fields.year, month: fields.month, day: fields.day)
+            }
+            return (fields.year, fields.month, fields.day)
+        }
+
+        static func monthStart(month: Int, year: Int, _ kind: Kind, at location: _CalendarLocation) -> Int {
+            monthStarts.value(for: MonthKey(kind: kind, location: location, year: year, month: month)) {
+                rataDie(monthStart(month: month, year: year, kind, at: location) as Double)
+            }
+        }
+
+        // The sankranti near a guess and the day it starts, cached by the sidereal year of the guess.
+        private static func sankrantiStart(sign: Int, near guess: Double, _ kind: Kind, at location: _CalendarLocation) -> SankrantiStart {
+            let cycle = Int((guess / 365.25636).rounded(.down))
+            return sankrantiStarts.value(for: SankrantiKey(kind: kind, location: location, sign: sign, cycle: cycle)) {
+                let sankranti = _CalendarEphemeris.sankranti(near: guess, longitude: Double(sign - 1) * 30.0, surya: usesSuryaSun(kind))
+                return SankrantiStart(sankranti: sankranti, start: startDay(ofSankranti: sankranti, sign: sign, kind, at: location))
+            }
+        }
+
+        // The sign that starts the year (1 is Mesha), the Gregorian year minus the regional year on or after the year start and before it, and the sun that the calendar uses.
+        static func yearStartSign(_ kind: Kind) -> Int {
+            switch kind {
+            case .tamil, .bangla: return 1
+            case .odia: return 6
+            case .malayalam: return 5
+            }
+        }
+
+        static func yearOffsets(_ kind: Kind) -> (onOrAfterStart: Int, beforeStart: Int) {
+            switch kind {
+            case .tamil: return (78, 79)
+            case .bangla: return (593, 594)
+            case .odia: return (592, 593)
+            case .malayalam: return (824, 825)
+            }
+        }
+
+        static func usesSuryaSun(_ kind: Kind) -> Bool { kind == .bangla }
+
+        static func siderealSun(_ kind: Kind, _ julianDay: Double) -> Double {
+            usesSuryaSun(kind) ? _CalendarEphemeris.suryaSiderealSolarLongitude(julianDay: julianDay) : _CalendarEphemeris.siderealSolarLongitude(julianDay: julianDay)
+        }
+
+        // The sign of a month, where month 1 starts the year.
+        static func sign(ofMonth month: Int, _ kind: Kind) -> Int {
+            (yearStartSign(kind) + month - 2) % 12 + 1
+        }
+
+        static func month(ofSign sign: Int, _ kind: Kind) -> Int {
+            (sign - yearStartSign(kind) + 12) % 12 + 1
+        }
+
+        // The moment of a day that decides whether a sankranti on that day starts the month on that day or on the next one:
+        // Tamil 9.5 minutes before sunset, Malayalam 9.5 minutes before the end of the third fifth of the daytime, Odia 22:12 local time, Bangla 4.593 hours after local midnight (3.83 hours for the sign Simha).
+        static func criticalTime(_ kind: Kind, day: Double, sign: Int, at location: _CalendarLocation) -> Double {
+            let localMidnight = day - location.standardOffset / 24.0
+            switch kind {
+            case .tamil:
+                return _CalendarEphemeris.riseOrSet(after: localMidnight, longitude: location.longitude, latitude: location.latitude, rising: false) - 9.5 / (24.0 * 60.0)
+            case .malayalam:
+                let sunrise = _CalendarEphemeris.riseOrSet(after: localMidnight, longitude: location.longitude, latitude: location.latitude, rising: true)
+                let sunset = _CalendarEphemeris.riseOrSet(after: localMidnight, longitude: location.longitude, latitude: location.latitude, rising: false)
+                return sunrise + 0.6 * (sunset - sunrise) - 9.5 / (24.0 * 60.0)
+            case .odia:
+                return day + (22.2 - location.standardOffset) / 24.0
+            case .bangla:
+                let critical = day + (4.593 - location.standardOffset) / 24.0
+                return sign == 5 ? critical + (3.830 - 4.593) * 60.0 / (24.0 * 60.0) : critical
+            }
+        }
+
+        // The civil day that a sankranti starts. In Bangla a sankranti late in the evening counts for the next day for the signs Kanya, Tula and Dhanu (4, 21 and 11 minutes before midnight).
+        static func startDay(ofSankranti sankranti: Double, sign: Int, _ kind: Kind, at location: _CalendarLocation) -> Double {
+            var dayEdge = 0.0
+            if kind == .bangla {
+                switch sign {
+                case 6: dayEdge = 4.0 / (24.0 * 60.0)
+                case 7: dayEdge = 21.0 / (24.0 * 60.0)
+                case 9: dayEdge = 11.0 / (24.0 * 60.0)
+                default: break
+                }
+            }
+            let day = (sankranti + location.standardOffset / 24.0 + 0.5 + dayEdge).rounded(.down) - 0.5
+            return sankranti <= criticalTime(kind, day: day, sign: sign, at: location) ? day : day + 1
+        }
+
+        // The sign of the month that contains a day, and the first day of that month.
+        static func monthOfDay(_ day: Double, _ kind: Kind, at location: _CalendarLocation) -> (sign: Int, start: Double) {
+            let critical = criticalTime(kind, day: day, sign: 0, at: location)
+            let longitude = siderealSun(kind, critical)
+            var sign = min(max(Int((longitude / 30.0).rounded(.down)) + 1, 1), 12)
+            let target = Double(sign - 1) * 30.0
+            var degreesPast = longitude - target
+            if degreesPast < 0 { degreesPast += 360.0 }
+            var found = sankrantiStart(sign: sign, near: critical - degreesPast, kind, at: location)
+            if day - found.start + 1 <= 0 {
+                sign = sign == 1 ? 12 : sign - 1
+                found = sankrantiStart(sign: sign, near: found.sankranti - 28.0, kind, at: location)
+            }
+            return (sign, found.start)
+        }
+
+        // The regional year of a day: the year starts on the day that the sankranti of its first sign starts.
+        static func year(ofDay day: Double, critical: Double, _ kind: Kind, at location: _CalendarLocation) -> Int {
+            let gregorianYear = _CalendarEphemeris.gregorianYearAndMonth(julianDay: critical).year
+            let firstSign = yearStartSign(kind)
+            var approximateMonth = 3 + firstSign
+            if approximateMonth > 12 { approximateMonth -= 12 }
+            let yearStart = yearStarts.value(for: YearStartKey(kind: kind, location: location, gregorianYear: gregorianYear)) {
+                let guess = Double(_CalendarAstronomy.gregorianRataDie(gregorianYear, approximateMonth, 14)) + 1721424.5
+                let sankranti = _CalendarEphemeris.sankranti(near: guess, longitude: Double(firstSign - 1) * 30.0, surya: usesSuryaSun(kind))
+                return startDay(ofSankranti: sankranti, sign: firstSign, kind, at: location)
+            }
+            let offsets = yearOffsets(kind)
+            return gregorianYear - (day >= yearStart ? offsets.onOrAfterStart : offsets.beforeStart)
+        }
+
+        // The regional year, month (1 starts the year) and day of a civil day.
+        private static func fields(ofDay day: Double, _ kind: Kind, at location: _CalendarLocation) -> (year: Int, month: Int, day: Int) {
+            let month = monthOfDay(day, kind, at: location)
+            let critical = criticalTime(kind, day: day, sign: 0, at: location)
+            return (year(ofDay: day, critical: critical, kind, at: location), Self.month(ofSign: month.sign, kind), Int(day - month.start) + 1)
+        }
+
+        // The first day of a month (1 starts the year) of a regional year. In rare cases the sankranti rule and the rule for a day disagree by one day near a boundary, and the rule for a day decides.
+        private static func monthStart(month: Int, year: Int, _ kind: Kind, at location: _CalendarLocation) -> Double {
+            let sign = sign(ofMonth: month, kind)
+            let firstSign = yearStartSign(kind)
+            var gregorianYear = year + yearOffsets(kind).onOrAfterStart
+            var gregorianMonth = 3 + firstSign
+            if gregorianMonth > 12 {
+                gregorianMonth -= 12
+                gregorianYear += 1
+            }
+            gregorianMonth += month - 1
+            while gregorianMonth > 12 {
+                gregorianMonth -= 12
+                gregorianYear += 1
+            }
+            let guess = Double(_CalendarAstronomy.gregorianRataDie(gregorianYear, gregorianMonth, 14)) + 1721424.5
+            let sankranti = _CalendarEphemeris.sankranti(near: guess, longitude: Double(sign - 1) * 30.0, surya: usesSuryaSun(kind))
+            let start = startDay(ofSankranti: sankranti, sign: sign, kind, at: location)
+            if monthOfDay(start, kind, at: location).sign == sign { return start }
+            if monthOfDay(start + 1, kind, at: location).sign == sign { return start + 1 }
+            if monthOfDay(start - 1, kind, at: location).sign == sign { return start - 1 }
+            return start
         }
     }
 }

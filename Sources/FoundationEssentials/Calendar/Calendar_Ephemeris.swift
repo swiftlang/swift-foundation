@@ -419,25 +419,25 @@ internal enum _CalendarEphemeris {
         let cosineZed = cos(zed), sineZed = sin(zed)
         let cosineProduct = cosineZeta * cosineTheta
         let sineProduct = sineZeta * cosineTheta
-        let (x, y, z) = vector
+        let (vectorX, vectorY, vectorZ) = vector
         if forward {
-            return ((cosineProduct * cosineZed - sineZeta * sineZed) * x + (cosineProduct * sineZed + sineZeta * cosineZed) * y + cosineZeta * sineTheta * z,
-                    -(sineProduct * cosineZed + cosineZeta * sineZed) * x - (sineProduct * sineZed - cosineZeta * cosineZed) * y - sineZeta * sineTheta * z,
-                    -sineTheta * cosineZed * x - sineTheta * sineZed * y + cosineTheta * z)
+            return ((cosineProduct * cosineZed - sineZeta * sineZed) * vectorX + (cosineProduct * sineZed + sineZeta * cosineZed) * vectorY + cosineZeta * sineTheta * vectorZ,
+                    -(sineProduct * cosineZed + cosineZeta * sineZed) * vectorX - (sineProduct * sineZed - cosineZeta * cosineZed) * vectorY - sineZeta * sineTheta * vectorZ,
+                    -sineTheta * cosineZed * vectorX - sineTheta * sineZed * vectorY + cosineTheta * vectorZ)
         }
-        return ((cosineProduct * cosineZed - sineZeta * sineZed) * x - (sineProduct * cosineZed + cosineZeta * sineZed) * y - sineTheta * cosineZed * z,
-                (cosineProduct * sineZed + sineZeta * cosineZed) * x - (sineProduct * sineZed - cosineZeta * cosineZed) * y - sineTheta * sineZed * z,
-                cosineZeta * sineTheta * x - sineZeta * sineTheta * y + cosineTheta * z)
+        return ((cosineProduct * cosineZed - sineZeta * sineZed) * vectorX - (sineProduct * cosineZed + cosineZeta * sineZed) * vectorY - sineTheta * cosineZed * vectorZ,
+                (cosineProduct * sineZed + sineZeta * cosineZed) * vectorX - (sineProduct * sineZed - cosineZeta * cosineZed) * vectorY - sineTheta * sineZed * vectorZ,
+                cosineZeta * sineTheta * vectorX - sineZeta * sineTheta * vectorY + cosineTheta * vectorZ)
     }
 
     // The mean Lahiri ayanamsa in degrees. Nutation is left out, because it cancels in sidereal longitudes.
     static func ayanamsa(julianDay: Double) -> Double {
         let julianDayTT = julianDay + deltaTSeconds(julianDay: julianDay) / 86400.0
         let atJ2000 = precessed((1.0, 0.0, 0.0), julianDay: julianDayTT, forward: true)
-        let (x, y, z) = precessed(atJ2000, julianDay: lahiriEpoch, forward: false)
+        let (vectorX, vectorY, vectorZ) = precessed(atJ2000, julianDay: lahiriEpoch, forward: false)
         let obliquity = meanObliquity(julianDayTT: lahiriEpoch) * radiansPerDegree
-        let eclipticY = cos(obliquity) * y + sin(obliquity) * z
-        let longitude = atan2(eclipticY, x) * degreesPerRadian
+        let eclipticY = cos(obliquity) * vectorY + sin(obliquity) * vectorZ
+        let longitude = atan2(eclipticY, vectorX) * degreesPerRadian
         return degreesInCircle(-longitude + lahiriAtEpoch)
     }
 

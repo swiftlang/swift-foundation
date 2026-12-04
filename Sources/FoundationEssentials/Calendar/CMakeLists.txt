@@ -17,6 +17,7 @@ target_sources(FoundationEssentials PRIVATE
     CalendarConstants.swift
     CalendarEra.swift
     CalendarUtility.swift
+    CalendarValueCache.swift
     Calendar_Astronomy.swift
     Calendar_Autoupdating.swift
     Calendar_Cache.swift
