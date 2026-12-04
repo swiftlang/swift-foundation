@@ -98,8 +98,8 @@ SE-0405 deprecated `String(validatingUTF8:)` only in Swift 6 language mode. Foun
 
 ### Keep the `0xA9` exception in the replacement
 
-The exception is legacy behavior kept for old apps, and the byte isn't valid UTF-8. Code moves to the standard library initializers by choice, so there is no need to carry this behavior into them. The documentation of the deprecated initializers mentions it instead.
+The exception is legacy behavior kept for old apps, and the byte isn't valid UTF-8. It's already in [CF-299](https://github.com/apple-oss-distributions/CF/blob/CF-299/StringEncodings.subproj/CFBuiltinConverters.c#L1032-L1035) from 2003, with a note to put it behind a flag in the next release. Code moves to the standard library initializers by choice, so there is no need to carry this behavior into them. The documentation of the deprecated initializers mentions it instead.
 
 ## Acknowledgments
 
-Thanks to @jmschonfeld for suggesting this direction in swiftlang/swift-foundation#2430 and for answering the pitch questions, to @glessard, who mentioned this deprecation during the SE-0405 pitch, and to @Karl, who noted there how close these names are.
+Thanks to @jmschonfeld for suggesting this direction in swiftlang/swift-foundation#2430 and for answering the pitch questions, to @glessard, who mentioned this deprecation during the SE-0405 pitch, to Karl, who [noted there](https://forums.swift.org/t/66206/53) how close these names are, and to CharlesS, who [found](https://forums.swift.org/t/91298/5) the `0xA9` exception in CF-299.
