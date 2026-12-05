@@ -1240,24 +1240,14 @@ extension _CalendarFixedMonth {
             }
         }
 
-        // The civil day that a sankranti starts. In Bangla a sankranti late in the evening counts for the next day for the signs Kanya, Tula and Dhanu (4, 21 and 11 minutes before midnight).
+        // The civil day that a sankranti starts.
         static func startDay(ofSankranti sankranti: Double, sign: Int, _ kind: Kind, at location: _CalendarLocation) -> Double {
-            var dayEdge = 0.0
-            if kind == .bangla {
-                switch sign {
-                case 6: dayEdge = 4.0 / (24.0 * 60.0)
-                case 7: dayEdge = 21.0 / (24.0 * 60.0)
-                case 9: dayEdge = 11.0 / (24.0 * 60.0)
-                default: break
-                }
-            }
-            let day = (sankranti + location.standardOffset / 24.0 + 0.5 + dayEdge).rounded(.down) - 0.5
+            let day = (sankranti + location.standardOffset / 24.0 + 0.5).rounded(.down) - 0.5
             return sankranti <= criticalTime(kind, day: day, sign: sign, at: location) ? day : day + 1
         }
 
-        // The sign of the month that contains a day, and the first day of that month.
-        static func monthOfDay(_ day: Double, _ kind: Kind, at location: _CalendarLocation) -> (sign: Int, start: Double) {
-            let critical = criticalTime(kind, day: day, sign: 0, at: location)
+        // The sign of the month that contains a day, and the first day of that month, from the critical time of the day.
+        static func monthOfDay(_ day: Double, critical: Double, _ kind: Kind, at location: _CalendarLocation) -> (sign: Int, start: Double) {
             let longitude = siderealSun(kind, critical)
             var sign = min(max(Int((longitude / 30.0).rounded(.down)) + 1, 1), 12)
             let target = Double(sign - 1) * 30.0
@@ -1288,12 +1278,12 @@ extension _CalendarFixedMonth {
 
         // The regional year, month (1 starts the year) and day of a civil day.
         private static func fields(ofDay day: Double, _ kind: Kind, at location: _CalendarLocation) -> (year: Int, month: Int, day: Int) {
-            let month = monthOfDay(day, kind, at: location)
             let critical = criticalTime(kind, day: day, sign: 0, at: location)
+            let month = monthOfDay(day, critical: critical, kind, at: location)
             return (year(ofDay: day, critical: critical, kind, at: location), Self.month(ofSign: month.sign, kind), Int(day - month.start) + 1)
         }
 
-        // The first day of a month (1 starts the year) of a regional year. In rare cases the sankranti rule and the rule for a day disagree by one day near a boundary, and the rule for a day decides.
+        // The first day of a month (1 starts the year) of a regional year.
         private static func monthStart(month: Int, year: Int, _ kind: Kind, at location: _CalendarLocation) -> Double {
             let sign = sign(ofMonth: month, kind)
             let firstSign = yearStartSign(kind)
@@ -1310,11 +1300,7 @@ extension _CalendarFixedMonth {
             }
             let guess = Double(_CalendarAstronomy.gregorianRataDie(gregorianYear, gregorianMonth, 14)) + 1721424.5
             let sankranti = _CalendarEphemeris.sankranti(near: guess, longitude: Double(sign - 1) * 30.0, surya: usesSuryaSun(kind))
-            let start = startDay(ofSankranti: sankranti, sign: sign, kind, at: location)
-            if monthOfDay(start, kind, at: location).sign == sign { return start }
-            if monthOfDay(start + 1, kind, at: location).sign == sign { return start + 1 }
-            if monthOfDay(start - 1, kind, at: location).sign == sign { return start - 1 }
-            return start
+            return startDay(ofSankranti: sankranti, sign: sign, kind, at: location)
         }
     }
 }

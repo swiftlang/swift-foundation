@@ -535,22 +535,29 @@ internal enum _CalendarEphemeris {
         return normalizedDegrees(100.46061837 + 36000.770053608 * centuries + 0.000387933 * centuriesSquared - centuriesSquared * centuries / 38710000.0)
     }
 
-    // Sunrise or sunset on the UT date that starts at a Julian day ending in .5, or 0 when the sun does not rise or set.
-    private static func riseOrSet(midnight: Double, longitude: Double, latitude: Double, rising: Bool) -> Double {
+    // The first estimate of sunrise or sunset on the UT date that starts at a Julian day ending in .5, from the sun at noon, or nil when the sun does not rise or set.
+    private static func riseOrSetEstimate(midnight: Double, longitude: Double, latitude: Double, rising: Bool) -> (fraction: Double, siderealTime: Double, cosineHourAngle: Double)? {
         let latitudeRadians = latitude * radiansPerDegree
         let noon = solarPosition(julianDay: midnight + 0.5)
         let siderealTime = siderealTimeAtMidnight(midnight) + noon.nutationInLongitude * cos(noon.meanObliquity * radiansPerDegree)
         let declinationRadians = noon.declination * radiansPerDegree
         let cosineHourAngle = (sin(horizonAltitude * radiansPerDegree) - sin(latitudeRadians) * sin(declinationRadians)) / (cos(latitudeRadians) * cos(declinationRadians))
-        if cosineHourAngle < -1.0 || cosineHourAngle > 1.0 { return 0.0 }
+        if cosineHourAngle < -1.0 || cosineHourAngle > 1.0 { return nil }
         let hourAngle = acos(cosineHourAngle) * degreesPerRadian
         var transit = (noon.rightAscension - longitude - siderealTime) / 360.0
         transit -= transit.rounded(.down)
         var fraction = rising ? transit - hourAngle / 360.0 : transit + hourAngle / 360.0
         fraction -= fraction.rounded(.down)
+        return (fraction, siderealTime, cosineHourAngle)
+    }
+
+    // Sunrise or sunset on the UT date that starts at a Julian day ending in .5, refined from its first estimate.
+    private static func riseOrSet(midnight: Double, from estimate: (fraction: Double, siderealTime: Double, cosineHourAngle: Double), longitude: Double, latitude: Double, rising: Bool) -> Double {
+        let latitudeRadians = latitude * radiansPerDegree
+        var fraction = estimate.fraction
         for _ in 0..<10 {
             let position = solarPosition(julianDay: midnight + fraction)
-            var localHourAngle = normalizedDegrees(siderealTime + 360.985647 * fraction + longitude - position.rightAscension)
+            var localHourAngle = normalizedDegrees(estimate.siderealTime + 360.985647 * fraction + longitude - position.rightAscension)
             if localHourAngle > 180.0 { localHourAngle -= 360.0 }
             let declination = position.declination * radiansPerDegree
             let altitude = asin(sin(latitudeRadians) * sin(declination) + cos(latitudeRadians) * cos(declination) * cos(localHourAngle * radiansPerDegree)) * degreesPerRadian
@@ -565,11 +572,35 @@ internal enum _CalendarEphemeris {
         return midnight + fraction
     }
 
+    // Sunrise or sunset on the UT date that starts at a Julian day ending in .5, or 0 when the sun does not rise or set.
+    private static func riseOrSet(midnight: Double, longitude: Double, latitude: Double, rising: Bool) -> Double {
+        guard let estimate = riseOrSetEstimate(midnight: midnight, longitude: longitude, latitude: latitude, rising: rising) else { return 0.0 }
+        return riseOrSet(midnight: midnight, from: estimate, longitude: longitude, latitude: latitude, rising: rising)
+    }
+
+    // Whether the event of the UT date that starts at midnight surely comes over 0.1 day before a moment. The estimate may be of the next date, as the event comes at about the same time each day.
+    private static func surelyBefore(_ estimate: (fraction: Double, siderealTime: Double, cosineHourAngle: Double), midnight: Double, julianDay: Double, rising: Bool) -> Bool {
+        var fraction = estimate.fraction
+        if rising && fraction > 0.75 { fraction -= 1.0 }
+        if !rising && fraction < 0.25 { fraction += 1.0 }
+        return midnight + fraction < julianDay - 0.1 && abs(estimate.cosineHourAngle) < 0.9 && abs(estimate.fraction - (rising ? 0.75 : 0.25)) > 0.05
+    }
+
     // The first sunrise or sunset at or after a Julian day in Universal Time (within 9 seconds before it), or 0 when the sun does not rise or set. Longitude is positive to the east.
     static func riseOrSet(after julianDay: Double, longitude: Double, latitude: Double, rising: Bool) -> Double {
         let midnight = (julianDay - 0.5).rounded(.down) + 0.5
-        let sameDay = riseOrSet(midnight: midnight, longitude: longitude, latitude: latitude, rising: rising)
-        if sameDay > 0 && sameDay >= julianDay - 0.0001 { return sameDay }
+        // East of Greenwich a moment late in its UT date usually comes hours after the event of that date. Then the estimate of the next date shows this, and that date is refined at once.
+        let nextEstimate = julianDay - midnight > 0.5 ? riseOrSetEstimate(midnight: midnight + 1.0, longitude: longitude, latitude: latitude, rising: rising) : nil
+        if let nextEstimate, surelyBefore(nextEstimate, midnight: midnight, julianDay: julianDay, rising: rising) {
+            return riseOrSet(midnight: midnight + 1.0, from: nextEstimate, longitude: longitude, latitude: latitude, rising: rising)
+        }
+        if let estimate = riseOrSetEstimate(midnight: midnight, longitude: longitude, latitude: latitude, rising: rising), !surelyBefore(estimate, midnight: midnight, julianDay: julianDay, rising: rising) {
+            let sameDay = riseOrSet(midnight: midnight, from: estimate, longitude: longitude, latitude: latitude, rising: rising)
+            if sameDay > 0 && sameDay >= julianDay - 0.0001 { return sameDay }
+        }
+        if let nextEstimate {
+            return riseOrSet(midnight: midnight + 1.0, from: nextEstimate, longitude: longitude, latitude: latitude, rising: rising)
+        }
         return riseOrSet(midnight: midnight + 1.0, longitude: longitude, latitude: latitude, rising: rising)
     }
 }
