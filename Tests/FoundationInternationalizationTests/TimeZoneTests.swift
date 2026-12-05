@@ -94,6 +94,50 @@ private struct TimeZoneTests {
         #expect(losAngelesName != parisName)
     }
 
+    @Test func localizedName_dateIndependent() {
+        // These names do not depend on the current date: ICU resolves them from the
+        // zone's metazone (a fixed zone-to-metazone mapping) and, when a locale lacks a
+        // name for it, falls back to the localized GMT offset computed from the zone's
+        // fixed standard/DST offsets. Assert a single expected value per (zone, locale,
+        // style) rather than branching on whether the current date is in DST; the DST
+        // branch previously made this test fail every time the seasons changed.
+        func test(_ tzIdentifier: String, _ localeIdentifier: String, _ style: TimeZone.NameStyle, _ expected: String?, sourceLocation: SourceLocation = #_sourceLocation) {
+            let tz = TimeZone(identifier: tzIdentifier)
+            guard let expected else {
+                #expect(tz == nil, sourceLocation: sourceLocation)
+                return
+            }
+
+            let locale = Locale(identifier: localeIdentifier)
+            #expect(tz?.localizedName(for: style, locale: locale) == expected, sourceLocation: sourceLocation)
+        }
+
+        test("America/Los_Angeles", "en_US", .generic, "Pacific Time")
+        test("Europe/Paris",       "en_US", .generic, "Central European Time")
+        test("Antarctica/Vostok",   "en_US", .generic, "Vostok Time")
+        test("Asia/Chongqing",      "en_US", .generic, "China Standard Time")
+        test("America/Sao_Paulo",   "en_US", .generic, "Brasilia Standard Time")
+
+        test("America/Los_Angeles", "zh_TW", .shortStandard, "PST")
+
+        test("Europe/Paris",       "zh_TW", .shortStandard, "GMT+1")
+        test("Europe/Paris",       "zh_TW", .shortDaylightSaving, "GMT+2")
+
+        test("Antarctica/Davis",   "zh_TW", .shortStandard, "GMT+7")
+        test("Asia/Chongqing",      "zh_TW", .shortStandard, "GMT+8")
+        test("America/Sao_Paulo",   "zh_TW", .shortStandard, "GMT-3")
+
+        // abbreviation
+        test("GMT",     "en_US", .standard, "Greenwich Mean Time")
+        test("GMT+8",   "en_US", .standard, "GMT+08:00")
+        test("PST",     "en_US", .standard, "Pacific Standard Time")
+
+        // invalid names
+        test("XYZ", "en_US", .standard, nil)
+        test("BOGUS/BOGUS", "en_US", .standard, nil)
+
+    }
+
     @Test func timeZoneName_103097012() throws {
 
         func _verify(_ tz: TimeZone?, _ expectedOffset: Int?, _ createdId: String?, sourceLocation: SourceLocation = #_sourceLocation) throws {
