@@ -1,10 +1,10 @@
 # How the fixed month calendars work
 
-A guide to the arithmetic of the calendars that have fixed months.
+A guide to the calendars that have fixed months.
 
 ## What "fixed month" means
 
-Each of these calendars has a fixed number of months in every year. Each month has a known length, and at most one month changes length in a leap year. A date comes from a formula. Umm al-Qura also uses a table of months. There is no astronomy, except for `.islamic`, which takes its months from the moon (see "The Islamic calendars").
+Each of these calendars has a fixed number of months in every year and never adds a leap month. The month lengths come from a formula, a table, or the sun and the moon. In Coptic, Ethiopic, Persian, Indian, civil and tabular, each month has a known length, and at most one month changes length in a leap year. Umm al-Qura also uses a table of months. `.islamic` takes its months from the moon (see "The Islamic calendars"), and the four Hindu solar calendars take them from the sun (see "The Hindu solar calendars").
 
 This is the opposite of the Chinese calendar. Read `Chinese_Calendar_Math.md` and `Chinese_Family_Calendars.md` for that group.
 
@@ -39,8 +39,21 @@ Umm al-Qura is the calendar of Saudi Arabia. For the years 1300 to 1600 AH, we l
 
 `.islamic` takes its months from the moon. A month starts on the first day whose 00:00 UTC comes after the new moon. The new moon comes from a simple model of the sun and the moon, after Duffett-Smith, "Practical Astronomy with your Calculator". For 1899 to 2100, a table of small corrections to the sun makes it more exact. A month has 29 or 30 days, and year 1 starts on Gregorian 18 July 622. The date comes from the local day, so every hour of a local day has the same date.
 
+## The Hindu solar calendars
+
+Tamil, Bangla, Odia and Malayalam are solar calendars. A month starts when the sun enters a sign of the sidereal zodiac. This moment is the sankranti. A month has 29 to 32 days, and a year has 365 or 366 days.
+
+Each calendar has its own rule for the day on which a month starts. A sankranti early enough in the day starts the month on that day, and a later one starts it on the next day. Tamil uses sunset, Malayalam the afternoon, Odia a time late in the evening, and Bangla a time early in the morning.
+
+* **Tamil:** the year starts in mid April, when the sun enters Mesha. The years count in the Saka era.
+* **Bangla:** the year starts in mid April, when the sun enters Mesha. The years count in the Bangabda era. Bangla follows the traditional astronomy of the Surya Siddhanta.
+* **Odia:** the year starts in mid September, when the sun enters Kanya. The years count in the Amli era.
+* **Malayalam:** the year starts in mid August, when the sun enters Simha. The years count in the Kollam era.
+
+The month starts depend on the place, because sunrise, sunset and the local time change with it.
+
 ## Eras and quarters
 
-* **Era and year:** each era and year names one extended year. Persian, Indian, Amete Alem and the Islamic calendars have one era. Their years can go below 1 without a change of era, except for Amete Alem.
+* **Era and year:** each era and year names one extended year. Persian, Indian, Amete Alem, the Islamic and the Hindu solar calendars have one era. Their years can go below 1 without a change of era, except for Amete Alem.
 * **Quarters:** the fourth quarter takes the thirteenth month of the Coptic and Ethiopic calendars.
-* **Era start:** era 1 of Coptic and Amete Mihret, and the one era of Amete Alem, Persian, Indian and the Islamic calendars, start on day 1 of year 1. Era 0 of Coptic and Amete Mihret ends where era 1 starts. For Persian, Indian and the Islamic calendars, the years before year 1 belong to no era interval.
+* **Era start:** era 1 of Coptic and Amete Mihret, and the one era of Amete Alem, Persian, Indian, the Islamic and the Hindu solar calendars, start on day 1 of year 1. Era 0 of Coptic and Amete Mihret ends where era 1 starts. For Persian, Indian, the Islamic and the Hindu solar calendars, the years before year 1 belong to no era interval.

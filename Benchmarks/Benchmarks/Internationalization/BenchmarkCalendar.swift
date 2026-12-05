@@ -837,6 +837,71 @@ func calendarBenchmarks() {
         }
     }
 
+    // MARK: - Hindu solar calendars
+
+    // Tamil uses sunset and the modern sun, and Bangla a clock time and the Surya Siddhanta sun, so the two stand for all four. The dates depend on the place, so the calendars use Asia/Kolkata.
+    let tamilCal = {
+        var calendar = Calendar(identifier: .tamil)
+        calendar.timeZone = TimeZone(identifier: "Asia/Kolkata")!
+        return calendar
+    }()
+    let banglaCal = {
+        var calendar = Calendar(identifier: .bangla)
+        calendar.timeZone = TimeZone(identifier: "Asia/Kolkata")!
+        return calendar
+    }()
+    let hinduNewYearComponents = DateComponents(month: 1, day: 1)
+
+    Benchmark("TamilCalendar-nextThousandNewYears") { benchmark in
+        var count = 1000
+        tamilCal.enumerateDates(startingAfter: arithmeticStart, matching: hinduNewYearComponents, matchingPolicy: .nextTime) { result, exactMatch, stop in
+            count -= 1
+            if count == 0 {
+                stop = true
+            }
+        }
+    }
+
+    Benchmark("TamilCalendar-dateComponents-yearMonthDay", configuration: .init(scalingFactor: .mega)) { benchmark in
+        for date in arithmeticTestDates {
+            let components = tamilCal.dateComponents([.year, .month, .day], from: date)
+            blackHole(components)
+        }
+    }
+
+    Benchmark("TamilCalendar-roundTripDateComponents", configuration: .init(scalingFactor: .mega)) { benchmark in
+        for date in arithmeticTestDates {
+            let components = tamilCal.dateComponents([.era, .year, .month, .day], from: date)
+            let roundTrip = tamilCal.date(from: components)
+            blackHole(roundTrip)
+        }
+    }
+
+    Benchmark("BanglaCalendar-nextThousandNewYears") { benchmark in
+        var count = 1000
+        banglaCal.enumerateDates(startingAfter: arithmeticStart, matching: hinduNewYearComponents, matchingPolicy: .nextTime) { result, exactMatch, stop in
+            count -= 1
+            if count == 0 {
+                stop = true
+            }
+        }
+    }
+
+    Benchmark("BanglaCalendar-dateComponents-yearMonthDay", configuration: .init(scalingFactor: .mega)) { benchmark in
+        for date in arithmeticTestDates {
+            let components = banglaCal.dateComponents([.year, .month, .day], from: date)
+            blackHole(components)
+        }
+    }
+
+    Benchmark("BanglaCalendar-roundTripDateComponents", configuration: .init(scalingFactor: .mega)) { benchmark in
+        for date in arithmeticTestDates {
+            let components = banglaCal.dateComponents([.era, .year, .month, .day], from: date)
+            let roundTrip = banglaCal.date(from: components)
+            blackHole(roundTrip)
+        }
+    }
+
     // MARK: - Gregorian-family calendars (Buddhist, Japanese, ROC)
 
     // These three share one era-table engine over `_CalendarGregorian`, so they are benchmarked against the same dates to make the relabeling cost comparable.

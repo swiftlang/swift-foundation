@@ -22,7 +22,7 @@ import Testing
 @Suite("Fixed Month Calendar")
 private struct FixedMonthCalendarTests {
 
-    private static let identifiers: [Calendar.Identifier] = [.coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic]
+    private static let identifiers: [Calendar.Identifier] = [.coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic, .tamil, .bangla, .odia, .malayalam]
 
     private static func calendar(_ identifier: Calendar.Identifier, timeZone: TimeZone = .gmt, firstWeekday: Int = 1, minimumDays: Int = 1) -> _CalendarFixedMonth {
         _CalendarFixedMonth(identifier: identifier, timeZone: timeZone, locale: nil, firstWeekday: firstWeekday, minimumDaysInFirstWeek: minimumDays, gregorianStartDate: nil)
@@ -209,6 +209,221 @@ private struct FixedMonthCalendarTests {
         #expect(wrong.isEmpty, "first wrong months: \(wrong.prefix(3))")
     }
 
+    // MARK: Hindu solar calendars
+
+    // Each month starts on the expected day, the days before and after it have the expected fields, and `date(from:)` gives the start of its first day.
+    @Test func hinduSolarMonthStarts() throws {
+        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
+        for (identifier, year, start, lengthBefore, lengths) in hinduSolarYears {
+            let calendar = Self.calendar(identifier, timeZone: timeZone)
+            var rataDie = _CalendarAstronomy.gregorianRataDie(start.0, start.1, start.2)
+            var before = [0, year - 1, 12, lengthBefore]
+            for (index, length) in lengths.enumerated() {
+                let month = index + 1
+                let label = "\(identifier) \(year)-\(month)"
+                #expect(Self.fields(calendar, Self.date(rataDie: rataDie)) == [0, year, month, 1], "\(label)")
+                #expect(Self.fields(calendar, Self.date(rataDie: rataDie + 1)) == [0, year, month, 2], "\(label)")
+                #expect(Self.fields(calendar, Self.date(rataDie: rataDie - 1)) == before, "\(label)")
+                #expect(calendar.date(from: DateComponents(year: year, month: month, day: 1)) == Self.date(rataDie: rataDie, hour: 0) - 19_800, "\(label)")
+                before = [0, year, month, length]
+                rataDie += length
+            }
+            #expect(Self.fields(calendar, Self.date(rataDie: rataDie)) == [0, year + 1, 1, 1], "\(identifier) \(year + 1)-1")
+        }
+    }
+
+    // `range(of: .day, in: .month)` gives the month lengths of 29 to 32 days.
+    @Test func hinduSolarMonthLengths() throws {
+        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
+        for (identifier, year, start, _, lengths) in hinduSolarYears {
+            let calendar = Self.calendar(identifier, timeZone: timeZone)
+            var rataDie = _CalendarAstronomy.gregorianRataDie(start.0, start.1, start.2)
+            for (index, length) in lengths.enumerated() {
+                #expect(calendar.range(of: .day, in: .month, for: Self.date(rataDie: rataDie + 14)) == 1..<length + 1, "\(identifier) \(year)-\(index + 1)")
+                rataDie += length
+            }
+        }
+    }
+
+    // The year changes on the expected day every 25 years from 1900 to 2100, and `date(from:)` gives the start of the first day of the year.
+    @Test func hinduSolarYearChanges() throws {
+        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
+        for (identifier, starts) in hinduSolarYearStarts {
+            let calendar = Self.calendar(identifier, timeZone: timeZone)
+            for (year, start, lastDayBefore) in starts {
+                let rataDie = _CalendarAstronomy.gregorianRataDie(start.0, start.1, start.2)
+                #expect(Self.fields(calendar, Self.date(rataDie: rataDie)) == [0, year, 1, 1], "\(identifier) \(year)")
+                #expect(Self.fields(calendar, Self.date(rataDie: rataDie - 1)) == [0, year - 1, 12, lastDayBefore], "\(identifier) \(year)")
+                #expect(calendar.date(from: DateComponents(year: year, month: 1, day: 1)) == Self.date(rataDie: rataDie, hour: 0) - 19_800, "\(identifier) \(year)")
+            }
+        }
+    }
+
+    // Month starts where the sankranti comes close to the moment of the day that decides whether the month starts on that day or on the next one.
+    @Test func hinduSolarMonthStartsNearTheCriticalTime() throws {
+        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
+        for (identifier, year, month, start, lastDayBefore) in hinduSolarCloseMonthStarts {
+            let calendar = Self.calendar(identifier, timeZone: timeZone)
+            let rataDie = _CalendarAstronomy.gregorianRataDie(start.0, start.1, start.2)
+            let label = "\(identifier) \(year)-\(month)"
+            #expect(Self.fields(calendar, Self.date(rataDie: rataDie)) == [0, year, month, 1], "\(label)")
+            #expect(Self.fields(calendar, Self.date(rataDie: rataDie - 1)) == (month == 1 ? [0, year - 1, 12, lastDayBefore] : [0, year, month - 1, lastDayBefore]), "\(label)")
+            #expect(calendar.date(from: DateComponents(year: year, month: month, day: 1)) == Self.date(rataDie: rataDie, hour: 0) - 19_800, "\(label)")
+        }
+    }
+
+    // `date(from:)` accepts a day or a month outside its range and counts on from the start of the month or the year.
+    @Test func hinduSolarDateFromComponentsIsLenient() throws {
+        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
+        let cases: [(identifier: Calendar.Identifier, year: Int, month: Int, day: Int, expected: (Int, Int, Int))] = [
+            (.tamil, 1947, 5, 32, (2025, 9, 17)),
+            (.tamil, 1947, 9, 30, (2026, 1, 14)),
+            (.tamil, 1947, 9, 33, (2026, 1, 17)),
+            (.tamil, 1947, 13, 1, (2026, 4, 14)),
+            (.tamil, 1947, 0, 1, (2025, 3, 15)),
+            (.tamil, 1947, 1, 0, (2025, 4, 13)),
+            (.tamil, 1947, 1, -1, (2025, 4, 12)),
+            (.tamil, 1947, 12, 61, (2026, 5, 14)),
+            (.bangla, 1432, 3, 33, (2025, 7, 18)),
+            (.bangla, 1432, 12, 31, (2026, 4, 15)),
+            (.odia, 1433, 12, 32, (2026, 9, 17)),
+            (.malayalam, 1201, 11, 33, (2026, 7, 17)),
+            (.malayalam, 1201, 4, 30, (2025, 12, 16)),
+        ]
+        for (identifier, year, month, day, expected) in cases {
+            let calendar = Self.calendar(identifier, timeZone: timeZone)
+            #expect(calendar.date(from: DateComponents(year: year, month: month, day: day)) == Self.date(expected, hour: 0) - 19_800, "\(identifier) \(year)-\(month)-\(day)")
+        }
+    }
+
+    // The interval, range and ordinality of each month and of the year.
+    @Test func hinduSolarIntervalsAndOrdinality() throws {
+        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
+        for (identifier, year, start, _, lengths) in hinduSolarYears {
+            let calendar = Self.calendar(identifier, timeZone: timeZone)
+            let yearStart = _CalendarAstronomy.gregorianRataDie(start.0, start.1, start.2)
+            let yearLength = lengths.reduce(0, +)
+            let dayInYear = Self.date(rataDie: yearStart + 100)
+            #expect(calendar.dateInterval(of: .year, for: dayInYear) == DateInterval(start: Self.date(rataDie: yearStart, hour: 0) - 19_800, duration: Double(yearLength) * 86400), "\(identifier) \(year)")
+            #expect(calendar.range(of: .day, in: .year, for: dayInYear) == 1..<yearLength + 1, "\(identifier) \(year)")
+            #expect(calendar.range(of: .month, in: .year, for: dayInYear) == 1..<13, "\(identifier) \(year)")
+            var rataDie = yearStart
+            for (index, length) in lengths.enumerated() {
+                let label = "\(identifier) \(year)-\(index + 1)"
+                let lastDay = Self.date(rataDie: rataDie + length - 1)
+                #expect(calendar.dateInterval(of: .month, for: lastDay) == DateInterval(start: Self.date(rataDie: rataDie, hour: 0) - 19_800, duration: Double(length) * 86400), "\(label)")
+                #expect(calendar.ordinality(of: .day, in: .year, for: lastDay) == rataDie + length - yearStart, "\(label)")
+                #expect(calendar.ordinality(of: .day, in: .month, for: lastDay) == length, "\(label)")
+                #expect(calendar.ordinality(of: .month, in: .year, for: lastDay) == index + 1, "\(label)")
+                rataDie += length
+            }
+        }
+    }
+
+    // A month has 29 to 32 days and a year has 365 or 366 days.
+    @Test func hinduSolarRangeLimits() {
+        for identifier in [Calendar.Identifier.tamil, .bangla, .odia, .malayalam] {
+            let calendar = Self.calendar(identifier)
+            #expect(calendar.minimumRange(of: .day) == 1..<30, "\(identifier)")
+            #expect(calendar.maximumRange(of: .day) == 1..<33, "\(identifier)")
+            #expect(calendar.minimumRange(of: .dayOfYear) == 1..<366, "\(identifier)")
+            #expect(calendar.maximumRange(of: .dayOfYear) == 1..<367, "\(identifier)")
+            #expect(calendar.minimumRange(of: .month) == 1..<13, "\(identifier)")
+            #expect(calendar.maximumRange(of: .month) == 1..<13, "\(identifier)")
+        }
+    }
+
+    // From noon on 2025-04-20, the searches find the next and the previous day 29 and first day of a year.
+    @Test func hinduSolarSearches() throws {
+        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
+        let cases: [(identifier: Calendar.Identifier, nextDay29: (Int, Int, Int), previousDay29: (Int, Int, Int), nextYearStart: (Int, Int, Int), previousYearStart: (Int, Int, Int))] = [
+            (.tamil, (2025, 5, 12), (2025, 4, 12), (2026, 4, 14), (2025, 4, 14)),
+            (.bangla, (2025, 5, 13), (2025, 4, 12), (2026, 4, 15), (2025, 4, 15)),
+            (.odia, (2025, 5, 12), (2025, 4, 11), (2025, 9, 17), (2024, 9, 16)),
+            (.malayalam, (2025, 5, 12), (2025, 4, 12), (2025, 8, 17), (2024, 8, 17)),
+        ]
+        let noon = Self.date((2025, 4, 20), hour: 6) + 1800
+        for (identifier, nextDay29, previousDay29, nextYearStart, previousYearStart) in cases {
+            let calendar = Calendar(inner: Self.calendar(identifier, timeZone: timeZone))
+            #expect(calendar.nextDate(after: noon, matching: DateComponents(day: 29), matchingPolicy: .strict) == Self.date(nextDay29, hour: 0) - 19_800, "\(identifier)")
+            #expect(calendar.nextDate(after: noon, matching: DateComponents(day: 29), matchingPolicy: .strict, direction: .backward) == Self.date(previousDay29, hour: 0) - 19_800, "\(identifier)")
+            #expect(calendar.nextDate(after: noon, matching: DateComponents(month: 1, day: 1), matchingPolicy: .strict) == Self.date(nextYearStart, hour: 0) - 19_800, "\(identifier)")
+            #expect(calendar.nextDate(after: noon, matching: DateComponents(month: 1, day: 1), matchingPolicy: .strict, direction: .backward) == Self.date(previousYearStart, hour: 0) - 19_800, "\(identifier)")
+        }
+    }
+
+    // Enumerating the first days of the months gives the 12 month starts of a year.
+    @Test func hinduSolarEnumerateMonthStarts() throws {
+        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
+        for (identifier, year, start, _, lengths) in hinduSolarYears {
+            let calendar = Calendar(inner: Self.calendar(identifier, timeZone: timeZone))
+            var rataDie = _CalendarAstronomy.gregorianRataDie(start.0, start.1, start.2)
+            var expected: [Date] = []
+            for length in lengths {
+                expected.append(Self.date(rataDie: rataDie, hour: 0) - 19_800)
+                rataDie += length
+            }
+            var results: [Date] = []
+            calendar.enumerateDates(startingAfter: expected[0] - 1, matching: DateComponents(day: 1), matchingPolicy: .strict) { date, _, stop in
+                if let date { results.append(date) }
+                if results.count == 12 { stop = true }
+            }
+            #expect(results == expected, "\(identifier) \(year)")
+        }
+    }
+
+    // Adding a month or a year to day 32 gives the last day of a shorter month. Adding a day goes to the next month, and wrapping the day stays in the month.
+    @Test func hinduSolarAddingToDay32() throws {
+        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
+        let cases: [(identifier: Calendar.Identifier, year: Int, month: Int, dayAfterAMonth: Int, dayAfterAYear: Int)] = [
+            (.tamil, 1947, 4, 31, 31),
+            (.bangla, 1432, 3, 31, 32),
+            (.odia, 1433, 10, 31, 32),
+            (.malayalam, 1201, 11, 31, 31),
+        ]
+        for (identifier, year, month, dayAfterAMonth, dayAfterAYear) in cases {
+            let calendar = Self.calendar(identifier, timeZone: timeZone)
+            let day32 = try #require(calendar.date(from: DateComponents(year: year, month: month, day: 32, hour: 12)))
+            #expect(Self.fields(calendar, day32) == [0, year, month, 32], "\(identifier)")
+            #expect(Self.fields(calendar, calendar.date(byAdding: DateComponents(month: 1), to: day32, wrappingComponents: false)) == [0, year, month + 1, dayAfterAMonth], "\(identifier)")
+            #expect(Self.fields(calendar, calendar.date(byAdding: DateComponents(month: -1), to: day32, wrappingComponents: false)) == [0, year, month - 1, 31], "\(identifier)")
+            #expect(Self.fields(calendar, calendar.date(byAdding: DateComponents(year: 1), to: day32, wrappingComponents: false)) == [0, year + 1, month, dayAfterAYear], "\(identifier)")
+            #expect(Self.fields(calendar, calendar.date(byAdding: DateComponents(day: 1), to: day32, wrappingComponents: false)) == [0, year, month + 1, 1], "\(identifier)")
+            #expect(Self.fields(calendar, calendar.date(byAdding: DateComponents(day: 1), to: day32, wrappingComponents: true)) == [0, year, month, 1], "\(identifier)")
+        }
+    }
+
+    // The caches keep locations apart. On these days Ujjain and Kolkata give different fields and month starts, also when the requests alternate and run on several threads at once.
+    @Test func hinduSolarCachesKeepLocationsApart() async {
+        typealias Solar = _CalendarFixedMonth.HinduSolar
+        let kolkata = _CalendarLocation(latitude: 22.53, longitude: 88.37, standardOffset: 5.5)
+        let checks: [(kind: Solar.Kind, day: (Int, Int, Int), atUjjain: (Int, Int, Int), atKolkata: (Int, Int, Int))] = [
+            (.tamil, (2021, 3, 14), (1942, 12, 1), (1942, 11, 30)),
+            (.malayalam, (2023, 8, 17), (1199, 1, 1), (1198, 12, 32)),
+        ]
+        @Sendable func wrongResults() -> [String] {
+            var wrong: [String] = []
+            for _ in 0..<4 {
+                for check in checks {
+                    let rataDie = _CalendarAstronomy.gregorianRataDie(check.day.0, check.day.1, check.day.2)
+                    for (place, location, expected) in [("Ujjain", Solar.ujjain, check.atUjjain), ("Kolkata", kolkata, check.atKolkata)] {
+                        let fields = Solar.fields(ofDay: rataDie, check.kind, at: location)
+                        if fields != expected { wrong.append("\(check.kind) \(place) fields \(fields)") }
+                        let start = Solar.monthStart(month: expected.1, year: expected.0, check.kind, at: location)
+                        if start != rataDie - expected.2 + 1 { wrong.append("\(check.kind) \(place) month start \(start)") }
+                    }
+                }
+            }
+            return wrong
+        }
+        #expect(wrongResults().isEmpty)
+        let fromThreads = await withTaskGroup(of: [String].self) { group in
+            for _ in 0..<8 { group.addTask { wrongResults() } }
+            return await group.reduce(into: []) { $0 += $1 }
+        }
+        #expect(fromThreads.isEmpty, "first wrong results: \(fromThreads.prefix(3))")
+    }
+
     // MARK: Building a date
 
     @Test(arguments: lenientCases)
@@ -268,7 +483,7 @@ private struct FixedMonthCalendarTests {
 
 #if !FOUNDATION_FRAMEWORK
     // In the package build, Calendar(identifier:) uses this class for these identifiers. In the framework build the calendar feature flag decides.
-    @Test(arguments: [Calendar.Identifier.coptic, .ethiopicAmeteMihret, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic])
+    @Test(arguments: [Calendar.Identifier.coptic, .ethiopicAmeteMihret, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic, .tamil, .bangla, .odia, .malayalam])
     func identifierUsesTheClass(_ identifier: Calendar.Identifier) throws {
         let type = try #require(_calendarClass(identifier: identifier))
         #expect(ObjectIdentifier(type) == ObjectIdentifier(_CalendarFixedMonth.self))
@@ -725,12 +940,18 @@ private struct FixedMonthCalendarTests {
 
     // MARK: Round trips
 
+    // The days of the round trips: 12 years, and 2 years for the Hindu solar calendars, which compute each day from the sun.
+    private static func roundTripDays(_ identifier: Calendar.Identifier) -> ClosedRange<Int> {
+        let lastYear = [Calendar.Identifier.tamil, .bangla, .odia, .malayalam].contains(identifier) ? 2021 : 2031
+        return _CalendarAstronomy.gregorianRataDie(2020, 1, 1)...(_CalendarAstronomy.gregorianRataDie(lastYear, 12, 31))
+    }
+
     // Every day in a span of years: the fields of the day name the day again.
     @Test(arguments: identifiers)
     func fieldsRoundTrip(_ identifier: Calendar.Identifier) {
             let calendar = Self.calendar(identifier)
             var failures: [Int] = []
-            for rataDie in _CalendarAstronomy.gregorianRataDie(2020, 1, 1)...(_CalendarAstronomy.gregorianRataDie(2031, 12, 31)) {
+            for rataDie in Self.roundTripDays(identifier) {
                 let date = Self.date(rataDie: rataDie)
                 let components = calendar.dateComponents([.era, .year, .month, .day, .hour], from: date)
                 if calendar.date(from: components) != date { failures.append(rataDie) }
@@ -743,7 +964,7 @@ private struct FixedMonthCalendarTests {
     func weekFieldsRoundTrip(_ identifier: Calendar.Identifier, _ week: (firstWeekday: Int, minimumDays: Int)) {
                 let calendar = Self.calendar(identifier, firstWeekday: week.firstWeekday, minimumDays: week.minimumDays)
                 var failures: [Int] = []
-                for rataDie in _CalendarAstronomy.gregorianRataDie(2020, 1, 1)...(_CalendarAstronomy.gregorianRataDie(2031, 12, 31)) {
+                for rataDie in Self.roundTripDays(identifier) {
                     let date = Self.date(rataDie: rataDie)
                     let components = calendar.dateComponents([.era, .yearForWeekOfYear, .weekOfYear, .weekday, .hour], from: date)
                     if calendar.date(from: components) != date { failures.append(rataDie) }
@@ -1423,4 +1644,34 @@ private let ancientCases: [AncientCase] = [
         AncientCase(.indian, rataDie: -1800000, expected: (0, -5006, 7, 15)),
         AncientCase(.indian, rataDie: -200000, expected: (0, -625, 3, 12)),
         AncientCase(.indian, rataDie: 100000, expected: (0, 196, 7, 24)),
+]
+
+// One year at Ujjain, the location for UTC+05:30 without a locale: the year, its first day in the Gregorian calendar, the length of the month before it, and the 12 month lengths.
+private let hinduSolarYears: [(identifier: Calendar.Identifier, year: Int, start: (Int, Int, Int), lengthBefore: Int, lengths: [Int])] = [
+        (.tamil, 1947, (2025, 4, 14), 30, [31, 31, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30]),
+        (.bangla, 1432, (2025, 4, 15), 31, [31, 31, 32, 31, 31, 31, 30, 29, 29, 30, 30, 30]),
+        (.odia, 1433, (2025, 9, 17), 31, [30, 30, 30, 29, 30, 30, 30, 31, 31, 32, 31, 31]),
+        (.malayalam, 1201, (2025, 8, 17), 31, [31, 31, 30, 29, 30, 29, 30, 30, 31, 31, 32, 31]),
+]
+
+// The first day of the year at Ujjain every 25 years: the year, its first day in the Gregorian calendar, and the last day of the year before.
+private let hinduSolarYearStarts: [(identifier: Calendar.Identifier, starts: [(year: Int, start: (Int, Int, Int), lastDayBefore: Int)])] = [
+        (.tamil, [(1822, (1900, 4, 13), 31), (1847, (1925, 4, 13), 30), (1872, (1950, 4, 14), 31), (1897, (1975, 4, 14), 30), (1922, (2000, 4, 13), 30), (1947, (2025, 4, 14), 30), (1972, (2050, 4, 14), 30), (1997, (2075, 4, 15), 31), (2022, (2100, 4, 15), 30)]),
+        (.bangla, [(1307, (1900, 4, 13), 30), (1332, (1925, 4, 14), 30), (1357, (1950, 4, 14), 30), (1382, (1975, 4, 15), 31), (1407, (2000, 4, 14), 30), (1432, (2025, 4, 15), 31), (1457, (2050, 4, 15), 30), (1482, (2075, 4, 16), 31), (1507, (2100, 4, 16), 30)]),
+        (.odia, [(1308, (1900, 9, 16), 31), (1333, (1925, 9, 16), 31), (1358, (1950, 9, 16), 31), (1383, (1975, 9, 17), 31), (1408, (2000, 9, 16), 31), (1433, (2025, 9, 17), 31), (1458, (2050, 9, 17), 31), (1483, (2075, 9, 17), 31), (1508, (2100, 9, 18), 31)]),
+        (.malayalam, [(1076, (1900, 8, 16), 31), (1101, (1925, 8, 16), 31), (1126, (1950, 8, 17), 32), (1151, (1975, 8, 17), 31), (1176, (2000, 8, 17), 32), (1201, (2025, 8, 17), 31), (1226, (2050, 8, 17), 31), (1251, (2075, 8, 18), 32), (1276, (2100, 8, 18), 31)]),
+]
+
+// At Ujjain from 1900 to 2100, the closest sankranti before and after each deciding moment: the year, the month, its first day in the Gregorian calendar, and the last day before it.
+private let hinduSolarCloseMonthStarts: [(identifier: Calendar.Identifier, year: Int, month: Int, start: (Int, Int, Int), lastDayBefore: Int)] = [
+        (.tamil, 2000, 11, (2079, 2, 14), 30),     // 132 s after 9.5 minutes before sunset
+        (.tamil, 1833, 2, (1911, 5, 14), 30),      // 52 s before
+        (.odia, 1315, 4, (1907, 12, 16), 30),      // 19 s after 22:12
+        (.odia, 1489, 3, (2081, 11, 16), 29),      // 18 s before
+        (.malayalam, 1119, 4, (1943, 11, 17), 30), // 20 s after 9.5 minutes before the end of the third fifth of the daytime
+        (.malayalam, 1090, 8, (1915, 3, 14), 29),  // 85 s before
+        (.bangla, 1317, 5, (1910, 8, 18), 32),     // 153 s after 03:50, the time for Simha
+        (.bangla, 1402, 5, (1995, 8, 18), 31),     // 342 s before
+        (.bangla, 1346, 1, (1939, 4, 15), 31),     // 54 s after 04:35
+        (.bangla, 1439, 7, (2032, 10, 18), 30),    // 41 s before
 ]
