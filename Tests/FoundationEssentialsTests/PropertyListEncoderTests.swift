@@ -2145,7 +2145,9 @@ data1 = <7465
         #expect(try PropertyListDecoder().decode([String:String].self, from: acceptable) == ["bar":"foo"])
     }
 
-    @Test(arguments: Array(0x00...0x08) + [0x0B, 0x0C] + Array(0x0E...0x1F) + [0xFFFE, 0xFFFF])
+    private static let invalidXMLCodePoints = Array(0x00...0x08) + [0x0B, 0x0C] + Array(0x0E...0x1F) + [0xFFFE, 0xFFFF]
+
+    @Test(arguments: invalidXMLCodePoints)
     func xmlEncodingRejectsInvalidCharacters(codePoint: Int) throws {
         let scalar = try #require(Unicode.Scalar(codePoint))
         let encoder = PropertyListEncoder()
@@ -2159,6 +2161,16 @@ data1 = <7465
                 return (context.underlyingError as? CocoaError)?.code == .propertyListWriteInvalid
             }
         }
+    }
+
+    @Test(arguments: invalidXMLCodePoints)
+    func binaryEncodingPreservesInvalidXMLCharacters(codePoint: Int) throws {
+        let scalar = try #require(Unicode.Scalar(codePoint))
+        let dict = ["key\(scalar)": "\(scalar)value"]
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        let data = try encoder.encode(dict)
+        #expect(try PropertyListDecoder().decode([String: String].self, from: data) == dict)
     }
 
     @Test(arguments: [0x09, 0x0A, 0x0D, 0x20, 0x7F, 0x85, 0xFDD0, 0xFEFF, 0xFF01, 0xFFFD, 0x1FFFE])
