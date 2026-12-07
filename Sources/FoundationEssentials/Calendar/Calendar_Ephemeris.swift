@@ -450,7 +450,7 @@ internal enum _CalendarEphemeris {
 
     // MARK: The Surya Siddhanta sun
 
-    // The traditional mean motion model of the Surya Siddhanta, after Reingold and Dershowitz, Calendrical Calculations, chapters 9 and 10: the mean position from the traditional periods, plus an epicycle correction with the 24 entry sine table of radius 3438. Moments are Rata Die days.
+    // The mean motion model of the Surya Siddhanta (Reingold and Dershowitz, Calendrical Calculations, chapters 9 and 10): mean positions and an epicycle correction. Moments are Rata Die days.
     private static let suryaSiderealYear = 365.0 + 279457.0 / 1080000.0
     private static let suryaAnomalisticYear = 1577917828000.0 / (4320000000.0 - 387.0)
     private static let suryaCreation = -1132959.0 - 1955880000.0 * suryaSiderealYear
@@ -472,14 +472,9 @@ internal enum _CalendarEphemeris {
         return fraction * suryaSineTable(Int(entry.rounded(.up))) + (1.0 - fraction) * suryaSineTable(Int(entry.rounded(.down)))
     }
 
+    // The arcsine in degrees from the sine table. The amplitudes of the equation of the center stay below 14/360, under the first entry, where the table is a straight line from 0 to 3.75 degrees.
     private static func suryaArcsine(_ amplitude: Double) -> Double {
-        if amplitude < 0.0 { return -suryaArcsine(-amplitude) }
-        var position = 0
-        while position < 1000 && amplitude > suryaSineTable(position) { position += 1 }
-        let below = suryaSineTable(position - 1)
-        let step = suryaSineTable(position) - below
-        if step == 0.0 { return 0.0 }
-        return 3.75 * (Double(position - 1) + (amplitude - below) / step)
+        3.75 * (amplitude / suryaSineTable(1))
     }
 
     private static func suryaMeanPosition(_ moment: Double, period: Double) -> Double {
@@ -498,7 +493,7 @@ internal enum _CalendarEphemeris {
 
     // MARK: Sankranti
 
-    // The moment when the sun's sidereal longitude reaches a multiple of 30 degrees, found by bisection to 1 millisecond within 20 days of a guess (50 days before it when the sun is already past the target). The Surya Siddhanta sun or the modern sun.
+    // The moment when the sidereal longitude of the sun reaches a multiple of 30 degrees, by bisection to 1 ms within 20 days of a guess, or 50 days before it when the sun is past the target.
     static func sankranti(near guess: Double, longitude target: Double, surya: Bool) -> Double {
         func difference(_ julianDay: Double) -> Double {
             var difference = (surya ? suryaSiderealSolarLongitude(julianDay: julianDay) : siderealSolarLongitude(julianDay: julianDay)) - target
@@ -607,7 +602,7 @@ internal enum _CalendarEphemeris {
 
 // MARK: - Location
 
-// The observer's location for calendars that depend on sunrise, sunset or the local day. Latitude and longitude are in degrees, longitude positive to the east. The offset is the standard offset of the time zone from UTC in hours, without daylight saving time.
+// The observer's location for calendars that depend on sunrise, sunset or the local day, in degrees, east positive. The offset is the standard offset of the time zone in hours, without summer time.
 internal struct _CalendarLocation: Hashable, Sendable {
     var latitude: Double
     var longitude: Double
@@ -616,10 +611,10 @@ internal struct _CalendarLocation: Hashable, Sendable {
 
 extension _CalendarLocation {
     // The place for a time zone and a locale:
-    // 1. the point of the time zone, when the table has one;
-    // 2. for a zone without a point (an offset such as GMT+05:30, an alias such as US/Eastern, or a link such as Asia/Kuwait): the first zone of the locale's country with the same standard offset, else the point of the country;
-    // 3. for a zone of another country: the point of its continent, the part of the name before "/";
-    // 4. else the fallback of the calendar.
+    // 1. The point of the time zone, when the table has one.
+    // 2. A zone without a point (an offset such as GMT+05:30, an alias such as US/Eastern, a link such as Asia/Kuwait): the first zone of the locale's country with its offset, else the country's point.
+    // 3. A zone of another country: the point of its continent, the part of the name before "/".
+    // 4. Else the fallback of the calendar.
     init(timeZone: TimeZone, locale: Locale?, at date: Date, fallback: _CalendarLocation) {
         let identifier = timeZone.identifier
         let standardSeconds = timeZone.secondsFromGMT(for: date) - Int(timeZone.daylightSavingTimeOffset(for: date))
@@ -714,8 +709,8 @@ extension _CalendarLocation {
     private static let noPoint = (1 << 14) - 1
 
     // The places of the countries where the Hindu calendars are used, and of their large communities abroad, packed with the low bits first. Other calendars can add their countries.
-    // For each of the 35 countries: the code (10 bits, the last country with code 1023 holds time zone aliases of other countries), latitude and longitude × 10,000 plus 900,000 and 1,800,000 (21 and 22 bits), the number of zones (6 bits).
-    // Then for each zone, in order of population: the hash of its name (24 bits), latitude × 100 plus 5,450 (14 bits, all ones for a zone without a point), longitude × 100 plus 18,000 (16 bits), the standard offset in quarter hours plus 48 (7 bits).
+    // Each of the 35 countries: the code (10 bits, code 1023 holds aliases of other countries), latitude and longitude × 10,000 plus 900,000 and 1,800,000 (21 and 22 bits), the zone count (6 bits).
+    // Then each zone by population: name hash (24 bits), latitude × 100 plus 5,450 (14 bits, all ones without a point), longitude × 100 plus 18,000 (16 bits), offset in quarter hours plus 48 (7 bits).
     // At the end the number of continents (4 bits) and for each one the hash of its name, latitude and longitude as for a zone (24, 14 and 16 bits).
     private static let bits: [UInt64] = [
         0x3031E16145DD2004, 0x1480B7D4F9617B05, 0x3BB9991C48A16574, 0xEA4FB508E847BE23,

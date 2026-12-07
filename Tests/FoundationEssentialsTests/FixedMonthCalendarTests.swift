@@ -296,22 +296,42 @@ private struct FixedMonthCalendarTests {
         }
     }
 
-    // The interval, range and ordinality of each month and of the year.
-    @Test func hinduSolarIntervalsAndOrdinality() throws {
+    // The interval of each month and of the year.
+    @Test func hinduSolarIntervals() throws {
         let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
         for (identifier, year, start, _, lengths) in hinduSolarYears {
             let calendar = Self.calendar(identifier, timeZone: timeZone)
             let yearStart = _CalendarAstronomy.gregorianRataDie(start.0, start.1, start.2)
-            let yearLength = lengths.reduce(0, +)
-            let dayInYear = Self.date(rataDie: yearStart + 100)
-            #expect(calendar.dateInterval(of: .year, for: dayInYear) == DateInterval(start: Self.date(rataDie: yearStart, hour: 0) - 19_800, duration: Double(yearLength) * 86400), "\(identifier) \(year)")
-            #expect(calendar.range(of: .day, in: .year, for: dayInYear) == 1..<yearLength + 1, "\(identifier) \(year)")
+            #expect(calendar.dateInterval(of: .year, for: Self.date(rataDie: yearStart + 100)) == DateInterval(start: Self.date(rataDie: yearStart, hour: 0) - 19_800, duration: Double(lengths.reduce(0, +)) * 86400), "\(identifier) \(year)")
+            var rataDie = yearStart
+            for (index, length) in lengths.enumerated() {
+                #expect(calendar.dateInterval(of: .month, for: Self.date(rataDie: rataDie + length - 1)) == DateInterval(start: Self.date(rataDie: rataDie, hour: 0) - 19_800, duration: Double(length) * 86400), "\(identifier) \(year)-\(index + 1)")
+                rataDie += length
+            }
+        }
+    }
+
+    // The days of a year are the days of its 12 months.
+    @Test func hinduSolarRangesInTheYear() throws {
+        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
+        for (identifier, year, start, _, lengths) in hinduSolarYears {
+            let calendar = Self.calendar(identifier, timeZone: timeZone)
+            let dayInYear = Self.date(rataDie: _CalendarAstronomy.gregorianRataDie(start.0, start.1, start.2) + 100)
+            #expect(calendar.range(of: .day, in: .year, for: dayInYear) == 1..<lengths.reduce(0, +) + 1, "\(identifier) \(year)")
             #expect(calendar.range(of: .month, in: .year, for: dayInYear) == 1..<13, "\(identifier) \(year)")
+        }
+    }
+
+    // The ordinality of the last day of each month in its year and in its month, and of the month in its year.
+    @Test func hinduSolarOrdinality() throws {
+        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
+        for (identifier, year, start, _, lengths) in hinduSolarYears {
+            let calendar = Self.calendar(identifier, timeZone: timeZone)
+            let yearStart = _CalendarAstronomy.gregorianRataDie(start.0, start.1, start.2)
             var rataDie = yearStart
             for (index, length) in lengths.enumerated() {
                 let label = "\(identifier) \(year)-\(index + 1)"
                 let lastDay = Self.date(rataDie: rataDie + length - 1)
-                #expect(calendar.dateInterval(of: .month, for: lastDay) == DateInterval(start: Self.date(rataDie: rataDie, hour: 0) - 19_800, duration: Double(length) * 86400), "\(label)")
                 #expect(calendar.ordinality(of: .day, in: .year, for: lastDay) == rataDie + length - yearStart, "\(label)")
                 #expect(calendar.ordinality(of: .day, in: .month, for: lastDay) == length, "\(label)")
                 #expect(calendar.ordinality(of: .month, in: .year, for: lastDay) == index + 1, "\(label)")

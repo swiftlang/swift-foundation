@@ -12,7 +12,7 @@
 
 #if !hasFeature(Embedded)
 
-// One class for Coptic, the two Ethiopic calendars, Persian, Indian, the four Islamic calendars and the four Hindu solar calendars. `Arithmetic` holds the arithmetic of each. `Docs/Fixed_Month_Calendars.md` explains the rules.
+// One class for Coptic, both Ethiopic, Persian, Indian, the four Islamic and the four Hindu solar calendars. `Arithmetic` holds the rules of each, and `Docs/Fixed_Month_Calendars.md` explains them.
 internal final class _CalendarFixedMonth: _CalendarProtocol, Sendable {
 
     init(identifier: Calendar.Identifier, timeZone: TimeZone?, locale: Locale?, firstWeekday: Int?, minimumDaysInFirstWeek: Int?, gregorianStartDate: Date?) {
@@ -1222,7 +1222,7 @@ extension _CalendarFixedMonth {
         }
 
         // The moment of a day that decides whether a sankranti on that day starts the month on that day or on the next one:
-        // Tamil 9.5 minutes before sunset, Malayalam 9.5 minutes before the end of the third fifth of the daytime, Odia 22:12 local time, Bangla 4.593 hours after local midnight (3.83 hours for the sign Simha).
+        // Tamil 9.5 minutes before sunset, Malayalam 9.5 minutes before the end of the third fifth of daytime, Odia 22:12 local time, Bangla 4.593 hours after local midnight (3.83 for Simha).
         static func criticalTime(_ kind: Kind, day: Double, sign: Int, at location: _CalendarLocation) -> Double {
             let localMidnight = day - location.standardOffset / 24.0
             switch kind {

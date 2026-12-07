@@ -12,7 +12,7 @@
 
 internal import Synchronization
 
-// A small cache of computed calendar values, shared by all threads. A key holds every input that changes its value. The value is computed outside the lock, so other threads do not wait for it. When the cache is full, it empties itself.
+// A small cache of computed calendar values, shared by all threads. A key holds every input of its value. The value is computed outside the lock, and a full cache empties itself.
 internal final class CalendarValueCache<Key: Hashable & Sendable, Value: Sendable>: Sendable {
     private let entries = Mutex<[Key: Value]>([:])
     private let limit: Int
