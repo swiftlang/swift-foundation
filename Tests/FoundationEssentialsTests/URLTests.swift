@@ -4639,6 +4639,28 @@ private struct URLTests {
         #expect(httpURL.standardizedFileURL.absoluteString == httpURL.absoluteString)
         #expect(httpURL.resolvingSymlinksInPath().absoluteString == httpURL.absoluteString)
     }
+
+    @Test func standardizedFileURLDotDotResolutionThroughSymlink() async throws {
+        try await FilePlayground {
+            Directory("a") {
+                SymbolicLink("link", destination: "../b/b-child")
+            }
+            Directory("b") {
+                Directory("b-child") {}
+            }
+        }.test {
+            let base = URL(filePath: $0.currentDirectoryPath, directoryHint: .isDirectory)
+
+            var url = base.appending(path: "a/link/../final", directoryHint: .notDirectory)
+            #expect(url.standardizedFileURL.pathComponents.suffix(2) == ["b", "final"])
+
+            url = base.appending(path: "a/link/does-no-exist/../../final", directoryHint: .notDirectory)
+            #expect(url.standardizedFileURL.pathComponents.suffix(2) == ["b", "final"])
+
+            url = base.appending(path: "a/does-no-exist/../final", directoryHint: .notDirectory)
+            #expect(url.standardizedFileURL.pathComponents.suffix(2) == ["a", "final"])
+        }
+    }
     #endif
 
     @Test(.enabled(if: foundation_swift_url_v2_enabled()))
