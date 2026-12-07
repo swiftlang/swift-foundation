@@ -47,27 +47,20 @@ package struct DataString<Table: LocaleDataTable> : Sendable {
 
     package var isEmpty: Bool { entry & 0xFF == 0 }
 
-    package func append(to bytes: inout [UInt8]) {
-        let count = Int(entry & 0xFF)
-        if count <= 3 {
-            for i in 0 ..< count {
-                bytes.append(UInt8(truncatingIfNeeded: entry >> (8 * (i + 1))))
-            }
-        } else {
-            withUTF8 { utf8 in
-                bytes.append(addingCapacity: count) { output in
-                    for i in utf8.indices {
-                        output.append(utf8[i])
-                    }
-                }
+    /// The number of bytes in the string's UTF-8.
+    package var utf8Count: Int { Int(entry & 0xFF) }
+
+    /// Appends the string's UTF-8 to `output`, which needs `utf8Count` bytes of free capacity.
+    package func append(to output: inout OutputRawSpan) {
+        withUTF8 { utf8 in
+            for i in utf8.indices {
+                output.append(utf8[i])
             }
         }
     }
 
     package var string: String {
-        var bytes: [UInt8] = []
-        append(to: &bytes)
-        return String(decoding: bytes, as: UTF8.self)
+        String(utf8Capacity: utf8Count) { append(to: &$0) }
     }
 
     func withUTF8<R>(_ body: (Span<UInt8>) -> R) -> R {
@@ -92,6 +85,18 @@ package struct DataString<Table: LocaleDataTable> : Sendable {
                 i &+= 1
             }
             return utf8.count == other.count ? 0 : (utf8.count < other.count ? -1 : 1)
+        }
+    }
+}
+
+extension String {
+    /// Creates a string from the UTF-8 that `body` writes, which is at most `capacity` bytes.
+    init(utf8Capacity capacity: Int, _ body: (inout OutputRawSpan) -> Void) {
+        self.init(unsafeUninitializedCapacity: capacity) { buffer in
+            let bytes = UnsafeMutableRawBufferPointer(buffer)
+            var output = OutputRawSpan(buffer: bytes, initializedCount: 0)
+            body(&output)
+            return output.finalize(for: bytes)
         }
     }
 }
