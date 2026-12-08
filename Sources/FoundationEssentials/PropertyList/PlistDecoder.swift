@@ -10,7 +10,13 @@
 //
 //===----------------------------------------------------------------------===//
 
-/// The error for data that cannot be read as the text of a property list.
+//===----------------------------------------------------------------------===//
+// Property List Format Detection
+//===----------------------------------------------------------------------===//
+
+// This part of the file is outside of the `Embedded` guard below, so that code that reads property lists without `PropertyListDecoder` can find the format and the text encoding of the data. Embedded Swift has no XML property list reader, so it never reports XML.
+
+/// The error for data that cannot be read as the text of a property list. `PropertyListDecoder` reports it as a `DecodingError`, which Embedded Swift does not have.
 struct PropertyListFormatError: Error {
     let message: String
 }

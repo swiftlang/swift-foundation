@@ -44,22 +44,26 @@ enum PropertyListValueError: Error {
 extension InfoDictionary {
     /// Parse `data` as a binary or XML property list whose top-level value is a dictionary. Only the values at `keyPaths` are read, and the dictionaries and arrays above them. See `PropertyListKeyPathFilter` for what a key path can contain.
     static func parsePropertyListDictionary(_ data: Data, keyPaths: Set<InfoPlistKeyPath>) throws -> [String : any Sendable] {
-        try parseDictionary(data, filter: PropertyListKeyPathFilter(keyPaths: keyPaths))
+        try parseDictionary(data) { PropertyListKeyPathFilter(keyPaths: keyPaths) }
     }
     
     /// Parse all of `data` as a binary or XML property list whose top-level value is a dictionary.
     static func parsePropertyListDictionary(_ data: Data) throws -> [String : any Sendable] {
-        try parseDictionary(data, filter: NullFilter())
+        try parseDictionary(data) { NullFilter() }
     }
     
     /// The keys of the top-level dictionary of a binary or XML property list. The values are not read, except for ones that are not dictionaries or arrays.
     static func topLevelKeysOfPropertyList(_ data: Data) throws -> Set<String> {
-        Set(try parseDictionary(data, filter: PropertyListKeyPathFilter.topLevelKeysOnly).keys)
+        Set(try parseDictionary(data) { PropertyListKeyPathFilter.topLevelKeysOnly }.keys)
     }
     
-    private static func parseDictionary<Filter: ParseEventFilter & ~Copyable>(_ data: Data, filter: consuming Filter) throws -> [String : any Sendable] {
+    /// `makeFilter` makes the filter in the branch that uses it, because a filter cannot be captured and then consumed.
+    private static func parseDictionary<Filter: ParseEventFilter & ~Copyable>(_ data: Data, makeFilter: () -> Filter) throws -> [String : any Sendable] {
         // A binary property list has a header and trailer that identify it. Anything else is tried as XML.
-        try parsePropertyList(data, makeBinarySink: { BPlistDictionarySink() }, makeXMLSink: { XMLPlistDictionarySink() }, filter: filter)
+        if let result = try parseBinaryPropertyList(data, makeSink: { BPlistDictionarySink() }, makeFilter: makeFilter) {
+            return result
+        }
+        return try parseXMLPropertyList(data, makeSink: { XMLPlistDictionarySink() }, makeFilter: makeFilter)
     }
 }
 
@@ -289,7 +293,7 @@ struct XMLPlistDictionarySink: ParseEventSink, ~Copyable {
 
 /// Parse `data` as an XML property list that is a dictionary whose values are all strings, which is the shape of a `.strings` file. Any other value, at any depth, is an error.
 func parseXMLPropertyListStringTable(_ data: Data) throws -> [String : String] {
-    try parseXMLPropertyList(data, makeSink: { XMLPlistStringTableSink() }, filter: NullFilter())
+    try parseXMLPropertyList(data, makeSink: { XMLPlistStringTableSink() }, makeFilter: { NullFilter() })
 }
 
 /// Parse event sink that builds a `[String : String]` from an XML property list, and fails on anything that is not a dictionary of strings.

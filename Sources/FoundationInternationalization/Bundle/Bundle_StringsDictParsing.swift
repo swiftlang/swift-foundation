@@ -39,9 +39,9 @@ extension StringsDict {
     init(binaryTableAt objectIndex: ValidatedBPlistObjectIndex, metadata: BPlistMetadata, in data: Data, keys: Set<String>?) throws {
         let contents: StringsDictContents
         if let keys {
-            contents = try parseBinaryPropertyList(data, metadata: metadata, objectIndex: objectIndex, makeSink: { BPlistStringsDictSink() }, filter: PropertyListKeyPathFilter(exactTopLevelKeys: keys))
+            contents = try parseBinaryPropertyList(data, metadata: metadata, objectIndex: objectIndex, makeSink: { BPlistStringsDictSink() }) { PropertyListKeyPathFilter(exactTopLevelKeys: keys) }
         } else {
-            contents = try parseBinaryPropertyList(data, metadata: metadata, objectIndex: objectIndex, makeSink: { BPlistStringsDictSink() }, filter: NullFilter())
+            contents = try parseBinaryPropertyList(data, metadata: metadata, objectIndex: objectIndex, makeSink: { BPlistStringsDictSink() }) { NullFilter() }
         }
         try self.init(contents: contents)
     }
@@ -67,15 +67,15 @@ extension StringsDict {
         try PropertyListFormatDetection.detectFormat(for: data, binaryPlist: {
             // A binary property list has no text encoding, so the parser reads the original bytes.
             if let keys {
-                return try parseBinary(data, filter: PropertyListKeyPathFilter(exactTopLevelKeys: keys))
+                return try parseBinary(data) { PropertyListKeyPathFilter(exactTopLevelKeys: keys) }
             } else {
-                return try parseBinary(data, filter: NullFilter())
+                return try parseBinary(data) { NullFilter() }
             }
         }, xml: { bytes in
             if let keys {
-                return try parseXML(bytes, filter: PropertyListKeyPathFilter(exactTopLevelKeys: keys))
+                return try parseXML(bytes) { PropertyListKeyPathFilter(exactTopLevelKeys: keys) }
             } else {
-                return try parseXML(bytes, filter: NullFilter())
+                return try parseXML(bytes) { NullFilter() }
             }
         }, openstep: { utf16View in
             // The old-style text format has no parser that works on events, so this reads the whole file and keeps the keys that were asked for.
@@ -95,13 +95,17 @@ extension StringsDict {
         })
     }
 
-    private static func parseBinary<Filter: ParseEventFilter & ~Copyable>(_ data: Data, filter: consuming Filter) throws -> StringsDictContents {
-        // The format detection has already ruled out that the bytes are not a binary property list. The header and trailer can still be invalid, and then this throws.
-        try parseBinaryPropertyList(data, makeSink: { BPlistStringsDictSink() }, filter: filter)
+    /// `makeFilter` makes the filter in the branch that uses it, because a filter cannot be captured and then consumed.
+    private static func parseBinary<Filter: ParseEventFilter & ~Copyable>(_ data: Data, makeFilter: () -> Filter) throws -> StringsDictContents {
+        // `nil` means that the bytes are not a binary property list, which the format detection has already ruled out. The header and trailer can still be invalid.
+        guard let contents = try parseBinaryPropertyList(data, makeSink: { BPlistStringsDictSink() }, makeFilter: makeFilter) else {
+            throw CocoaError(.propertyListReadCorrupt)
+        }
+        return contents
     }
 
-    private static func parseXML<Filter: ParseEventFilter & ~Copyable>(_ bytes: RawSpan, filter: consuming Filter) throws -> StringsDictContents {
-        try parseXMLPropertyList(bytes, makeSink: { XMLPlistStringsDictSink() }, filter: filter)
+    private static func parseXML<Filter: ParseEventFilter & ~Copyable>(_ bytes: RawSpan, makeFilter: () -> Filter) throws -> StringsDictContents {
+        try parseXMLPropertyList(bytes, makeSink: { XMLPlistStringsDictSink() }, makeFilter: makeFilter)
     }
 }
 
@@ -133,24 +137,12 @@ struct StringsDictContents {
     /// - Parameter keepFirst: Which value a key keeps if the dictionary has it more than once: the first one, or the last one.
     init(keys: borrowing Span<String>, values: borrowing Span<StringsDictValue>, keepFirst: Bool) {
         let count = values.count
-        // Count the strings first, so that each dictionary gets exactly the space it needs. A table that is mostly rules would waste memory, and rehash while it grows, if one dictionary was sized for every entry and the other for none.
-        var stringCount = 0
-        for index in 0 ..< count {
-            if case .string = values[index] {
-                stringCount += 1
-            }
-        }
-        if stringCount > 0 {
-            strings.reserveCapacity(stringCount)
-        }
-        if count - stringCount > 0 {
-            others.reserveCapacity(count - stringCount)
-        }
+        strings.reserveCapacity(count)
         for index in 0 ..< count {
             if case .string(let string) = values[index] {
-                strings[keys[index]] = string
+                strings.updateValue(string, forKey: keys[index])
             } else {
-                others[keys[index]] = values[index]
+                others.updateValue(values[index], forKey: keys[index])
             }
         }
 

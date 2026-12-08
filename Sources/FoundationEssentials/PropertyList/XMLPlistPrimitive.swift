@@ -41,19 +41,19 @@ internal struct XMLPropertyList: ~Escapable, ~Copyable, ~Sendable {
 
 /// Parse `bytes`, which are the UTF-8 bytes of an XML property list, into the output of a sink. The property list and the source that walks it depend on `bytes`, so they are made and used here.
 ///
-/// `makeSink` makes the sink here because it cannot be captured and then consumed.
-package func parseXMLPropertyList<Sink: ParseEventSink & ~Copyable, Filter: ParseEventFilter & ~Copyable>(_ bytes: RawSpan, makeSink: () -> Sink, filter: consuming Filter) throws -> Sink.Output where Sink.Vocabulary == XMLPlistVocabulary {
+/// `makeSink` and `makeFilter` make their values here because neither can be captured and then consumed.
+package func parseXMLPropertyList<Sink: ParseEventSink & ~Copyable, Filter: ParseEventFilter & ~Copyable>(_ bytes: RawSpan, makeSink: () -> Sink, makeFilter: () -> Filter) throws -> Sink.Output where Sink.Vocabulary == XMLPlistVocabulary {
     let list = try XMLPropertyList(bytes)
     let top = list.topLevelPrimitive
     let source = XMLPlistPrimitiveSource<Filter>(top: top)
-    return try IterativeParsingDriver(sink: makeSink()).run(source: source, filter: filter)
+    return try IterativeParsingDriver(sink: makeSink()).run(source: source, filter: makeFilter())
 }
 
 /// Parse `data` as an XML property list into the output of a sink.
 ///
-/// `makeSink` makes the sink here because it cannot be captured and then consumed.
-package func parseXMLPropertyList<Sink: ParseEventSink & ~Copyable, Filter: ParseEventFilter & ~Copyable>(_ data: Data, makeSink: () -> Sink, filter: consuming Filter) throws -> Sink.Output where Sink.Vocabulary == XMLPlistVocabulary {
-    try parseXMLPropertyList(data.bytes, makeSink: makeSink, filter: filter)
+/// `makeSink` and `makeFilter` make their values here because neither can be captured and then consumed.
+package func parseXMLPropertyList<Sink: ParseEventSink & ~Copyable, Filter: ParseEventFilter & ~Copyable>(_ data: Data, makeSink: () -> Sink, makeFilter: () -> Filter) throws -> Sink.Output where Sink.Vocabulary == XMLPlistVocabulary {
+    try parseXMLPropertyList(data.bytes, makeSink: makeSink, makeFilter: makeFilter)
 }
 
 // MARK: - XMLPlistPrimitive

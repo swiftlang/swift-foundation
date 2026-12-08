@@ -717,13 +717,12 @@ struct LocTableStringsTableData: ~Copyable {
             }
         }
         
-        // LocProvenance is metadata that sits next to the languages at the top level of the loctable. It is not a language, so do not read it as one.
-        if language == "LocProvenance" {
-            return nil
-        }
-
         // Read the table of this language straight from its object in the file, and nothing else in the loctable. Only the requested keys are read, and the others are skipped without being parsed.
         do {
+            if language == "LocProvenance" {
+                // Do not read the LocProvenance key as a language
+                return LocTableStrings(table: StringsDict(), language: "")
+            }
             guard let metadata = bplistMetadata, let tableIndex = topLevelIndex(for: language) else {
                 throw StringsDictError.invalidValue("missing language \(language)")
             }
