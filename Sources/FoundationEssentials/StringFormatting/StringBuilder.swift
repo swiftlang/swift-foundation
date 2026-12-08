@@ -441,37 +441,45 @@ struct NSStringBuilder: ~Copyable, StringBuilder {
     // Assumes that contents are ASCII bytes
     mutating func _replace(_ contents: Span<UInt8>, with replacement: Span<UInt8>, source: StringBuilderSource) {
         guard let replacementUTF8 = try? UTF8Span(validating: replacement) else { return }
+        // Widen first so that the search and the replacement use the encoding of the result
+        if !replacementUTF8.isKnownASCII {
+            self.makeUnicode()
+        }
+
         var replacementRange: Range<Int>?
         if unicode {
-            let searchData = Data(capacity: contents.count * 2) {
-                for i in contents.indices {
-                    $0.append(UInt16(contents[i]), as: UInt16.self)
+            replacementRange = withTemporaryAllocation(byteCount: contents.count * 2, alignment: MemoryLayout<UInt16>.alignment) { buffer in
+                for byte in contents {
+                    buffer.append(UInt16(byte), as: UInt16.self)
                 }
+
+                return self.content.span.firstRange(of: Span<UInt8>(viewing: buffer.bytes))
             }
-            replacementRange = contents.firstRange(of: searchData.span)
         } else {
-            replacementRange = contents.firstRange(of: contents)
+            replacementRange = self.content.span.firstRange(of: contents)
         }
 
         if let replacementRange {
-            let replacementData = switch (!unicode, replacementUTF8.isKnownASCII) {
-            case (true, false):
-                self.makeUnicode()
-                fallthrough
-            case (false, false), (true, true):
-                Data(copying: replacementUTF8.span.bytes)
-
-            case (false, true):
-                Data(capacity: replacementUTF8.span.count) {
-                    for i in replacementUTF8.span.indices {
-                        $0.append(UInt16(replacementUTF8.span[i]), as: UInt16.self)
-                    }
+            func performReplacement(with bytes: RawSpan) {
+                content.reserveCapacity(content.count + bytes.byteCount - replacementRange.count)
+                content.edit { outputSpan in
+                    outputSpan._replaceSubrange(replacementRange, copying: bytes)
                 }
             }
-            let replacementBytes = replacementData.bytes
-            content.reserveCapacity(content.count + replacementBytes.byteCount - replacementRange.count)
-            content.edit { outputSpan in
-                outputSpan._replaceSubrange(replacementRange, copying: replacementBytes)
+
+            if unicode {
+                withTemporaryAllocation(byteCount: replacement.count * 2, alignment: MemoryLayout<UInt16>.alignment) { buffer in
+                    var scalarIterator = replacementUTF8.makeUnicodeScalarIterator()
+                    while let next = scalarIterator.next() {
+                        for codeUnit in next.utf16 {
+                            buffer.append(codeUnit, as: UInt16.self)
+                        }
+                    }
+
+                    performReplacement(with: buffer.bytes)
+                }
+            } else {
+                performReplacement(with: contents.bytes)
             }
         }
     }
