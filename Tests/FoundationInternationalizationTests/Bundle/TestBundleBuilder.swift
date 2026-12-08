@@ -105,7 +105,7 @@ struct BundleBuilder {
 
 #if FOUNDATION_FRAMEWORK
     func test(unique: Bool = false, options: CFBundleCreateOptions = [], folderName: String? = nil, _ tester: (Bundle) throws -> Void) throws {
-        let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let temp = FileManager.default.bundleTestTemporaryDirectory.appendingPathComponent(UUID().uuidString)
 
         let destination: URL
         if let folderName {
@@ -137,7 +137,7 @@ struct BundleBuilder {
 #endif // FOUNDATION_FRAMEWORK
 #if !FOUNDATION_FRAMEWORK
     func test(unique: Bool = false, folderName: String? = nil, _ tester: (Bundle) throws -> Void) throws {
-        let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let temp = FileManager.default.bundleTestTemporaryDirectory.appendingPathComponent(UUID().uuidString)
 
         let destination: URL
         if let folderName {
@@ -159,7 +159,7 @@ struct BundleBuilder {
 #endif // !FOUNDATION_FRAMEWORK
 
     func testPath(_ tester: (String) throws -> Void) throws {
-        let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let temp = FileManager.default.bundleTestTemporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
         defer {
             try? FileManager.default.removeItem(at: temp)
@@ -184,7 +184,7 @@ struct BundleBuilder {
 
     /// Builds the bundle at `<temporary directory>/<folderName>` and passes its URL, without creating a `Bundle`. The directory that holds the bundle is empty otherwise, so the test can build more bundles or files next to the bundle, or before the bundle first reads its directories. The temporary directory is removed afterwards.
     func testURL(folderName: String, _ tester: (URL) throws -> Void) throws {
-        let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let temp = FileManager.default.bundleTestTemporaryDirectory.appendingPathComponent(UUID().uuidString)
         let destination = temp.appendingPathComponent(folderName, isDirectory: true)
         try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
         defer {
@@ -197,7 +197,7 @@ struct BundleBuilder {
     
 #if FOUNDATION_FRAMEWORK
     func testUniqueCF(filteredKeyPaths: [String] = [], options: CFBundleCreateOptions = [], _ tester: (CFBundle) throws -> Void) throws {
-        let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let temp = FileManager.default.bundleTestTemporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
         defer {
             try? FileManager.default.removeItem(at: temp)
@@ -827,3 +827,14 @@ private struct BundleBuilderTests {
     }
 }
 #endif // FOUNDATION_FRAMEWORK
+
+extension FileManager {
+    /// The temporary directory, in the form that `Bundle(path:)` reports paths. On Windows, `Bundle(path:)` resolves the path, which replaces a drive made with `subst` by its target. The build bots use such a drive for the temporary directory.
+    fileprivate var bundleTestTemporaryDirectory: URL {
+#if os(Windows)
+        temporaryDirectory.resolvingSymlinksInPath()
+#else
+        temporaryDirectory
+#endif
+    }
+}
