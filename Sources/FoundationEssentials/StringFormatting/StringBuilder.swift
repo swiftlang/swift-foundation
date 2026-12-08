@@ -479,7 +479,7 @@ struct NSStringBuilder: ~Copyable, StringBuilder {
                     performReplacement(with: buffer.bytes)
                 }
             } else {
-                performReplacement(with: contents.bytes)
+                performReplacement(with: replacement.bytes)
             }
         }
     }
