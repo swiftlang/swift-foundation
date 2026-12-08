@@ -283,36 +283,6 @@ private struct FileManagerTests {
         }
     }
 
-    @Test func isSameFile() async throws {
-        let data = randomData()
-        try await FilePlayground {
-            File("Foo", contents: data)
-            File("Copy", contents: data)
-            Directory("dir") {
-                "Child"
-            }
-            SymbolicLink("LinkToFoo", destination: "Foo")
-            SymbolicLink("LinkToDir", destination: "dir")
-        }.test {
-            #if !os(Android) // Hard links are not normally allowed on Android.
-            try $0.linkItem(atPath: "Foo", toPath: "HardLink")
-            #expect($0._isSameFile(atPath: "Foo", andPath: "HardLink"), "Hard links are the same file")
-            #endif
-
-            #expect($0._isSameFile(atPath: "Foo", andPath: "Foo"))
-            #expect($0._isSameFile(atPath: "Foo", andPath: "./Foo"), "Spelling does not matter")
-            #expect($0._isSameFile(atPath: "Foo", andPath: "LinkToFoo"), "Symbolic links are followed")
-            #expect($0._isSameFile(atPath: "dir", andPath: "LinkToDir"), "Symbolic links to directories are followed")
-            #expect($0._isSameFile(atPath: "dir", andPath: "dir/../dir"))
-
-            #expect(!$0._isSameFile(atPath: "Foo", andPath: "Copy"), "A copy has equal contents but is another file")
-            #expect(!$0._isSameFile(atPath: "dir", andPath: "dir/Child"))
-            #expect(!$0._isSameFile(atPath: "Foo", andPath: "Missing"))
-            #expect(!$0._isSameFile(atPath: "Missing", andPath: "Foo"))
-            #expect(!$0._isSameFile(atPath: "Missing", andPath: "Missing"), "A file that does not exist is not the same as anything")
-        }
-    }
-
     /// Regression test: contentsEqual must compare only the bytes actually read,
     /// not the entire buffer. Files not aligned to the 8KB buffer would fail.
     @Test func contentsEqualPartialBufferRead() async throws {

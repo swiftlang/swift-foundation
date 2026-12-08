@@ -16,13 +16,12 @@
 
 import WinSDK
 
-// Package access, because Bundle in FoundationInternationalization enumerates directories with it
-package struct _Win32DirectoryContentsSequence: Sequence {
-    package final class Iterator: IteratorProtocol {
-        package struct Element {
-            package var fileName: String
-            package var fileNameWithPrefix: String
-            package var dwFileAttributes: DWORD
+struct _Win32DirectoryContentsSequence: Sequence {
+    final class Iterator: IteratorProtocol {
+        struct Element {
+            var fileName: String
+            var fileNameWithPrefix: String
+            var dwFileAttributes: DWORD
         }
 
         private var hFind: HANDLE?
@@ -76,7 +75,7 @@ package struct _Win32DirectoryContentsSequence: Sequence {
             _ = FindClose(hFind)
         }
 
-        package func next() -> Element? {
+        func next() -> Element? {
             guard let hFind else { return nil }
             guard bValid else { return nil }
             repeat {
@@ -102,13 +101,13 @@ package struct _Win32DirectoryContentsSequence: Sequence {
     let appendSlashForDirectory: Bool
     let prefix: [String]
 
-    package init(path: String, appendSlashForDirectory: Bool, prefix: [String] = []) {
+    init(path: String, appendSlashForDirectory: Bool, prefix: [String] = []) {
         self.path = path
         self.appendSlashForDirectory = appendSlashForDirectory
         self.prefix = prefix
     }
 
-    package func makeIterator() -> Iterator {
+    func makeIterator() -> Iterator {
         Iterator(path: path, appendSlashForDirectory: appendSlashForDirectory, prefix: prefix)
     }
 }

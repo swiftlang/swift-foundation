@@ -16,7 +16,7 @@
 /// A filter that restricts the events emitted by a `ParseEventSource`.
 /// This filter design mimicks the filtering capability provided by CFPropertyList, where key paths are combined into requested keys or indexes at each collection depth level.
 /// The `IterativeParsingDriver` will hand a `FilterView` for the appropriate depth level to the source whenever it is decoding a container's contents. The source is obligated to refer to the `FilterView` to discover what events it is allowed to emit from its source data.
-package protocol ParseEventFilter: ~Copyable {
+protocol ParseEventFilter: ~Copyable {
     associatedtype View: FilterView & ~Copyable & ~Escapable
 
     /// The root filter level (typically 0), or `nil` when nothing is filtered at any depth.
@@ -34,14 +34,14 @@ package protocol ParseEventFilter: ~Copyable {
 
 extension ParseEventFilter where Self: ~Copyable {
     @inline(__always)
-    package borrowing func recordMatch(into count: inout Int) {
+    borrowing func recordMatch(into count: inout Int) {
         count &+= 1
     }
 }
 
 // MARK: - FilterKeyEncoding
 
-package enum FilterKeyEncoding {
+enum FilterKeyEncoding {
     // Currently limited to just the encodings that we care about during our deserialization implementations.
     case ascii
     case utf8
@@ -51,7 +51,7 @@ package enum FilterKeyEncoding {
 // MARK: - FilterState
 
 /// What the source should do next in the container currently at the top.
-package enum FilterState {
+enum FilterState {
     /// Every key/index at this level matches. Process the next child in source order.
     case matchesAll
     /// Every accepted key/index has been emitted for this container. Advance to the end of the collection, if necessary.
@@ -63,7 +63,7 @@ package enum FilterState {
 // MARK: - FilterView protocol
 
 /// `ParseEventSource` types interact with this filter to identify the next value that should be processed.
-package protocol FilterView: ~Copyable, ~Escapable {
+protocol FilterView: ~Copyable, ~Escapable {
     /// Read the source loop's dispatch discriminator. Sources switch on this before doing anything else.
     var state: FilterState { get }
 
@@ -79,26 +79,25 @@ package protocol FilterView: ~Copyable, ~Escapable {
 // MARK: - NullFilter
 
 // A non-filtering filter.
-package struct NullFilterView: FilterView, ~Copyable, ~Escapable {
-    @inline(__always) package var state: FilterState { .matchesAll }
-    @inline(__always) package borrowing func matchesKey(_ bytes: borrowing Span<UInt8>, encoding: FilterKeyEncoding) -> Bool { true }
-    @inline(__always) package borrowing func nextArrayIndex() -> Int? { nil }
+struct NullFilterView: FilterView, ~Copyable, ~Escapable {
+    @inline(__always) var state: FilterState { .matchesAll }
+    @inline(__always) borrowing func matchesKey(_ bytes: borrowing Span<UInt8>, encoding: FilterKeyEncoding) -> Bool { true }
+    @inline(__always) borrowing func nextArrayIndex() -> Int? { nil }
 }
 
-package struct NullFilter: ParseEventFilter, ~Copyable {
-    package init() {}
-    package typealias View = NullFilterView
-    @inline(__always) package var rootLevel: Int? { nil }
-    @inline(__always) package borrowing func nextLevel(after parentLevel: Int?) -> Int? { nil }
+struct NullFilter: ParseEventFilter, ~Copyable {
+    typealias View = NullFilterView
+    @inline(__always) var rootLevel: Int? { nil }
+    @inline(__always) borrowing func nextLevel(after parentLevel: Int?) -> Int? { nil }
 
     @inline(__always)
-    package borrowing func withFilterView<R: ~Copyable, E>(atLevel level: Int?, matchedCount: Int, isKeyed: Bool, _ body: (borrowing NullFilterView) throws(E) -> R) throws(E) -> R {
+    borrowing func withFilterView<R: ~Copyable, E>(atLevel level: Int?, matchedCount: Int, isKeyed: Bool, _ body: (borrowing NullFilterView) throws(E) -> R) throws(E) -> R {
         let view = NullFilterView()
         return try body(view)
     }
 
     @inline(__always)
-    package borrowing func recordMatch(into count: inout Int) {
+    borrowing func recordMatch(into count: inout Int) {
         // no-op
     }
 }

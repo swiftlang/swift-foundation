@@ -407,7 +407,7 @@ extension UnsafeBufferPointer {
 }
 
 extension UTF8Span {
-    package func fileSystemRepresentation(into span: inout OutputSpan<UInt8>, nullTerminated: Bool) throws {
+    internal func fileSystemRepresentation(into span: inout OutputSpan<UInt8>, nullTerminated: Bool) throws {
         try _decomposed(.hfsPlus, into: &span, nullTerminated: nullTerminated)
     }
     

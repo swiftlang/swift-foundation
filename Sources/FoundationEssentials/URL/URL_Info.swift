@@ -275,32 +275,6 @@ extension _URLInfo {
             return (filePathInfo(string: "./", flags: flags), base)
         }
 
-#if os(Windows)
-        // Like the Windows file path parser: "\" is a separator, and an absolute path like "C:/" is standardized to "/C:/". Leave room for that "/" and for a trailing "/".
-        let urlString = withUnsafeTemporaryAllocation(of: UInt8.self, capacity: length + 2) { buffer in
-            fileSystemRepresentation.withMemoryRebound(to: UInt8.self, capacity: length) {
-                (buffer.baseAddress! + 1).initialize(from: $0, count: length)
-            }
-            for i in 1...length where buffer[i] == ._backslash {
-                buffer[i] = ._slash
-            }
-            var start = 1
-            if length >= 3 && buffer[1].isAlpha && (buffer[2] == ._colon || buffer[2] == ._pipe) && buffer[3] == ._slash {
-                buffer[0] = ._slash
-                buffer[2] = ._colon
-                start = 0
-            }
-            let pathBuffer = UnsafeMutableBufferPointer(rebasing: buffer[start...])
-            let finalLength = URL.finalPathLength(
-                updating: pathBuffer,
-                currentLength: length + 1 - start,
-                flags: &flags,
-                isDirectory: isDirectory
-            )
-            let path = pathBuffer.span.extracting(first: finalLength)
-            return URL.parseFinalFileSystemRepresentation(path: path, flags: &flags, compatibility: .swiftURL)
-        }
-#else
         let urlString = withUnsafeTemporaryAllocation(of: UInt8.self, capacity: length + 1) { buffer in
             fileSystemRepresentation.withMemoryRebound(to: UInt8.self, capacity: length) {
                 buffer.baseAddress!.initialize(from: $0, count: length)
@@ -314,7 +288,6 @@ extension _URLInfo {
             let path = buffer.span.extracting(first: finalLength)
             return URL.parseFinalFileSystemRepresentation(path: path, flags: &flags, compatibility: .swiftURL)
         }
-#endif
 
         let base = resolveBaseURL(base, updating: &flags)
         return (filePathInfo(string: urlString, flags: flags), base)

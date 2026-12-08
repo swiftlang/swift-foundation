@@ -208,7 +208,7 @@ var package = Package(
                 .target(name: "FoundationEssentials"),
                 .target(name: "_FoundationCShims"),
                 .target(name: "_FoundationInternationalizationData"),
-                .product(name: "_FoundationICU", package: "swift-foundation-icu", condition: .when(traits: ["ICU"])),
+                .product(name: "_FoundationICU", package: "swift-foundation-icu", condition: .when(traits: ["ICU"]))
             ],
             exclude: [
                 "String/CMakeLists.txt",
@@ -218,7 +218,6 @@ var package = Package(
                 "StringFormatting/CMakeLists.txt",
                 "Locale/CMakeLists.txt",
                 "Calendar/CMakeLists.txt",
-                "Bundle/CMakeLists.txt",
                 "CMakeLists.txt",
                 "Predicate/CMakeLists.txt",
             ],

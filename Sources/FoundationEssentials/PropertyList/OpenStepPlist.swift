@@ -11,7 +11,7 @@
 //===----------------------------------------------------------------------===//
 
 /// A value of an old-style property list. It has only the kinds of value that the format has, so that code that reads the format does not need `Any`.
-package enum OpenStepPlistValue {
+internal enum OpenStepPlistValue {
     case string(String)
     case data(Data)
     case array([OpenStepPlistValue])
@@ -54,7 +54,7 @@ private struct _ParseInfo {
     }
 }
 
-package func __ParseOldStylePropertyList(utf16: String.UTF16View) throws -> OpenStepPlistValue {
+internal func __ParseOldStylePropertyList(utf16: String.UTF16View) throws -> OpenStepPlistValue {
     let length = utf16.count
     guard length > 0 else {
         throw OpenStepPlistError("Conversion of string failed. The string is empty.")

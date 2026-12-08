@@ -44,7 +44,7 @@ enum JSONVocabulary: ParseEventVocabulary {
 
 // MARK: - XML plist
 
-package enum XMLPlistScalar: ~Copyable, ~Escapable {
+enum XMLPlistScalar: ~Copyable, ~Escapable {
     case bool(Bool)
     /// `hasEscapes == false` means source bytes are already usable UTF-8 (scanner's `.simpleString`).
     case string(bytes: Span<UInt8>, hasEscapes: Bool, source: Span<UInt8>)
@@ -60,10 +60,10 @@ package enum XMLPlistScalar: ~Copyable, ~Escapable {
     case uid(bytes: Span<UInt8>, source: Span<UInt8>)
 }
 
-package struct XMLPlistKeyView: ~Copyable, ~Escapable {
-    package let bytes: Span<UInt8>
-    package let hasEscapes: Bool
-    package let source: Span<UInt8>
+struct XMLPlistKeyView: ~Copyable, ~Escapable {
+    let bytes: Span<UInt8>
+    let hasEscapes: Bool
+    let source: Span<UInt8>
 
     @_lifetime(copy bytes, copy source)
     init(bytes: Span<UInt8>, hasEscapes: Bool, source: Span<UInt8>) {
@@ -74,9 +74,9 @@ package struct XMLPlistKeyView: ~Copyable, ~Escapable {
 }
 
 /// Event alphabet shared by XML plist sources and sinks.
-package enum XMLPlistVocabulary: ParseEventVocabulary {
-    package typealias Scalar = XMLPlistScalar
-    package typealias KeyView = XMLPlistKeyView
+enum XMLPlistVocabulary: ParseEventVocabulary {
+    typealias Scalar = XMLPlistScalar
+    typealias KeyView = XMLPlistKeyView
 }
 
 // MARK: - Deriving positions from a scalar's `source`
@@ -106,7 +106,7 @@ extension Span<UInt8> {
 
 // MARK: - Binary plist
 
-package enum BPlistScalar: ~Copyable, ~Escapable {
+enum BPlistScalar: ~Copyable, ~Escapable {
     case bool(Bool)
     case int(Int64)
     case uint(UInt64)
@@ -142,7 +142,7 @@ package enum BPlistScalar: ~Copyable, ~Escapable {
     }
 }
 
-package enum BPlistKeyView: ~Copyable, ~Escapable {
+enum BPlistKeyView: ~Copyable, ~Escapable {
     // The object index travels with the key so a sink can dedup repeated keys the way it dedups values; a dict that reuses a key refers to one object, and materializing it per occurrence is the dominant cost on key-heavy plists.
     case asciiString(Span<UInt8>, objectIndex: Int)
     case utf16String(Span<UInt8>, objectIndex: Int)
@@ -156,14 +156,14 @@ package enum BPlistKeyView: ~Copyable, ~Escapable {
 }
 
 /// Which unkeyed container a bplist frame represents. Arrays (0xA_) and sets (0xC_) share the same on-disk ref-list shape and the same walk, so the source carries this to tell a sink which to materialize at finalize.
-package enum BPlistUnkeyedContainerKind {
+enum BPlistUnkeyedContainerKind {
     case array
     case set
 }
 
 /// Event alphabet shared by bplist sources and sinks.
-package enum BPlistVocabulary: ParseEventVocabulary {
-    package typealias Scalar = BPlistScalar
-    package typealias KeyView = BPlistKeyView
-    package typealias UnkeyedContainerKind = BPlistUnkeyedContainerKind
+enum BPlistVocabulary: ParseEventVocabulary {
+    typealias Scalar = BPlistScalar
+    typealias KeyView = BPlistKeyView
+    typealias UnkeyedContainerKind = BPlistUnkeyedContainerKind
 }

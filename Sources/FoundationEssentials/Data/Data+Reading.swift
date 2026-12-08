@@ -586,7 +586,7 @@ extension Data {
     }
     
     // Allows for disabling of progress reporting
-    package init(contentsOf path: borrowing some FileSystemRepresentable & ~Copyable, options: ReadingOptions = [], reportProgress: Bool = true) throws {
+    internal init(contentsOf path: borrowing some FileSystemRepresentable & ~Copyable, options: ReadingOptions = [], reportProgress: Bool = true) throws {
         self = try readDataFromFile(path: path, reportProgress: reportProgress, maxLength: nil, options: options)
     }
 }

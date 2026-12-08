@@ -39,23 +39,6 @@ internal struct XMLPropertyList: ~Escapable, ~Copyable, ~Sendable {
     }
 }
 
-/// Parse `bytes`, which are the UTF-8 bytes of an XML property list, into the output of a sink. The property list and the source that walks it depend on `bytes`, so they are made and used here.
-///
-/// `makeSink` and `makeFilter` make their values here because neither can be captured and then consumed.
-package func parseXMLPropertyList<Sink: ParseEventSink & ~Copyable, Filter: ParseEventFilter & ~Copyable>(_ bytes: RawSpan, makeSink: () -> Sink, makeFilter: () -> Filter) throws -> Sink.Output where Sink.Vocabulary == XMLPlistVocabulary {
-    let list = try XMLPropertyList(bytes)
-    let top = list.topLevelPrimitive
-    let source = XMLPlistPrimitiveSource<Filter>(top: top)
-    return try IterativeParsingDriver(sink: makeSink()).run(source: source, filter: makeFilter())
-}
-
-/// Parse `data` as an XML property list into the output of a sink.
-///
-/// `makeSink` and `makeFilter` make their values here because neither can be captured and then consumed.
-package func parseXMLPropertyList<Sink: ParseEventSink & ~Copyable, Filter: ParseEventFilter & ~Copyable>(_ data: Data, makeSink: () -> Sink, makeFilter: () -> Filter) throws -> Sink.Output where Sink.Vocabulary == XMLPlistVocabulary {
-    try parseXMLPropertyList(data.bytes, makeSink: makeSink, makeFilter: makeFilter)
-}
-
 // MARK: - XMLPlistPrimitive
 
 /// Unified type marker for `XMLPlistPrimitive`. Merges scanner-internal string variants into a single `.string` case.
@@ -1187,7 +1170,7 @@ struct XMLPlistSpanReader: ~Escapable, ~Sendable {
 }
 
 /// Decode an XML `<integer>` payload.
-package func decodeXMLInteger<T: FixedWidthInteger>(from span: borrowing Span<UInt8>, source: borrowing Span<UInt8>) throws -> T {
+internal func decodeXMLInteger<T: FixedWidthInteger>(from span: borrowing Span<UInt8>, source: borrowing Span<UInt8>) throws -> T {
     let bytesCopy = copy span
     let sourceCopy = copy source
     var reader = XMLPlistSpanReader(bytesCopy, source: sourceCopy)
@@ -1203,31 +1186,31 @@ package func decodeXMLInteger<T: FixedWidthInteger>(from span: borrowing Span<UI
 }
 
 /// Decode an XML `<real>` payload.
-package func decodeXMLReal<T: BinaryFloatingPoint>(from span: borrowing Span<UInt8>, source: borrowing Span<UInt8>) throws -> T {
+internal func decodeXMLReal<T: BinaryFloatingPoint>(from span: borrowing Span<UInt8>, source: borrowing Span<UInt8>) throws -> T {
     var reader = XMLPlistSpanReader(copy span, source: copy source)
     return try reader.parseReal()
 }
 
 /// Decode an XML `<date>` payload.
-package func decodeXMLDate(from span: borrowing Span<UInt8>, source: borrowing Span<UInt8>) throws -> Date {
+internal func decodeXMLDate(from span: borrowing Span<UInt8>, source: borrowing Span<UInt8>) throws -> Date {
     var reader = XMLPlistSpanReader(copy span, source: copy source)
     return try reader.parseDate()
 }
 
 /// Decode an XML `<data>` (base64) payload directly into `out`, which must have room for at least `xmlDataDecodedMaxCount(from:)` bytes of headroom.
-package func decodeXMLData(from span: borrowing Span<UInt8>, into out: inout OutputRawSpan, source: borrowing Span<UInt8>) throws {
+internal func decodeXMLData(from span: borrowing Span<UInt8>, into out: inout OutputRawSpan, source: borrowing Span<UInt8>) throws {
     let reader = XMLPlistSpanReader(copy span, source: copy source)
     try reader.decodeBase64(into: &out)
 }
 
 /// Upper bound on decoded output bytes for `decodeXMLData`. Includes 2 bytes of slack for trailing-group bookkeeping.
 @inline(__always)
-package func xmlDataDecodedMaxCount(from span: borrowing Span<UInt8>) -> Int {
+internal func xmlDataDecodedMaxCount(from span: borrowing Span<UInt8>) -> Int {
     return ((span.count &+ 3) / 4) &* 3 &+ 2
 }
 
 /// Decode an XML `<string>` / `<key>` payload as a `Swift.String`, resolving entity refs and CDATA.
-package func _decodeXMLString(from span: borrowing Span<UInt8>, isSimple: Bool, source: borrowing Span<UInt8>) throws -> String {
+internal func _decodeXMLString(from span: borrowing Span<UInt8>, isSimple: Bool, source: borrowing Span<UInt8>) throws -> String {
     let bytes = copy span
     if isSimple {
         do {

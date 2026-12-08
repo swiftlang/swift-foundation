@@ -18,16 +18,16 @@
 ///     scope.withReconstituted(in: span) { primitive in
 ///         // ... read fields off `primitive` ...
 ///     }
-@frozen package struct BPlistPrimitiveScope: Copyable, Sendable {
-    package let metadata: BPlistMetadata
-    package let objectIndex: ValidatedBPlistObjectIndex
+struct BPlistPrimitiveScope: Copyable, Sendable {
+    let metadata: BPlistMetadata
+    let objectIndex: ValidatedBPlistObjectIndex
 
     init(_ primitive: borrowing BPlistPrimitive) {
         self.metadata = primitive.metadata
         self.objectIndex = primitive.objectIndex
     }
 
-    package init(metadata: BPlistMetadata, objectIndex: ValidatedBPlistObjectIndex) {
+    init(metadata: BPlistMetadata, objectIndex: ValidatedBPlistObjectIndex) {
         self.metadata = metadata
         self.objectIndex = objectIndex
     }
@@ -39,7 +39,7 @@
 }
 
 extension BPlistPrimitiveScope {
-    package borrowing func withReconstituted<R: ~Copyable, E: Error>(
+    borrowing func withReconstituted<R: ~Copyable, E: Error>(
         in bplistData: borrowing RawSpan,
         _ body: (borrowing BPlistPrimitive) throws(E) -> R
     ) throws(E) -> R {

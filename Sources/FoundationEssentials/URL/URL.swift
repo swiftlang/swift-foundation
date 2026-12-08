@@ -1082,7 +1082,7 @@ public struct URL: Equatable, Sendable, Hashable {
         return _url.password(percentEncoded: percentEncoded)
     }
 
-    package func absolutePath(percentEncoded: Bool = true) -> String {
+    internal func absolutePath(percentEncoded: Bool = true) -> String {
         return _url.absolutePath(percentEncoded: percentEncoded)
     }
 
@@ -1588,20 +1588,19 @@ extension URL {
     }
 #endif // FOUNDATION_FRAMEWORK
 
-    // Package access, because Bundle in FoundationInternationalization needs file system paths of URLs
-    package enum PathStyle: Sendable {
+    internal enum PathStyle: Sendable {
         case posix
         case windows
     }
 
-    package func fileSystemPath(style: URL.PathStyle = URL.defaultPathStyle) -> String {
+    internal func fileSystemPath(style: URL.PathStyle = URL.defaultPathStyle) -> String {
         _url.fileSystemPath(style: style)
     }
 
     #if os(Windows)
-    package static let defaultPathStyle = PathStyle.windows
+    internal static let defaultPathStyle = PathStyle.windows
     #else
-    package static let defaultPathStyle = PathStyle.posix
+    internal static let defaultPathStyle = PathStyle.posix
     #endif
 
     /// Checks if a file path is absolute and standardizes the inputted file path on Windows

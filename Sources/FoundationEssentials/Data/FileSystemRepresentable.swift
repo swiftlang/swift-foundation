@@ -11,7 +11,7 @@
 //===----------------------------------------------------------------------===//
 
 /// Adopted by types which can provide a file system representation, for use in reading paths on disk.
-package protocol FileSystemRepresentable: ~Copyable {
+internal protocol FileSystemRepresentable: ~Copyable {
     func withFileSystemRepresentation<R>(_ block: (UnsafePointer<CChar>?) throws -> R) rethrows -> R
     var isEmpty: Bool { get }
     var path: String { get }
@@ -21,23 +21,23 @@ package protocol FileSystemRepresentable: ~Copyable {
 }
 
 extension URL: FileSystemRepresentable {
-    package func withFileSystemRepresentation<R>(_ block: (UnsafePointer<CChar>?) throws -> R) rethrows -> R {
+    func withFileSystemRepresentation<R>(_ block: (UnsafePointer<CChar>?) throws -> R) rethrows -> R {
         try self.withUnsafeFileSystemRepresentation(block)
     }
     
-    package var isEmpty: Bool {
+    var isEmpty: Bool {
         // URLs can't really be empty; even a URL(fileURLWithPath: "") has a path of "./".
         // Avoid converting the URL to a string here just to return false.
         false
     }
     
-    package var urlForError: URL? { self }
+    var urlForError: URL? { self }
 }
 
 extension String: FileSystemRepresentable {
-    package var path: String { self }
+    var path: String { self }
     
-    package var urlForError: URL? {
+    var urlForError: URL? {
         // use path
         nil
     }
