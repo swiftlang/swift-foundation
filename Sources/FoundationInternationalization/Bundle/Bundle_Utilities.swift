@@ -216,9 +216,15 @@ func directoryContents<T: ~Copyable>(at filePath: Span<UInt8>, additionalStatOnU
             return result
         }
         
+#if os(FreeBSD) || os(OpenBSD)
+        if dent.pointee.d_fileno == 0 {
+            continue
+        }
+#else
         if dent.pointee.d_ino == 0 {
             continue
         }
+#endif
         
         // Use name
         let continueIterating = try withDirentName(dent) { fileName in

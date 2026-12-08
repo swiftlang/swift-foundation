@@ -30,6 +30,10 @@ static inline char** _platform_shims__environ(void) {
 }
 #endif
 
+#if defined(__FreeBSD__)
+#include <sys/sysctl.h>
+#endif
+
 #if __has_include(<mach/vm_page_size.h>)
 #include <mach/vm_page_size.h>
 static inline vm_size_t _platform_shims_vm_size(void) {
