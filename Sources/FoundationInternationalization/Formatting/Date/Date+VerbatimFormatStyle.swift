@@ -14,8 +14,6 @@
 import FoundationEssentials
 #endif
 
-#if ICU
-
 // MARK: VerbatimFormatStyle Definition
 
 #if FOUNDATION_FRAMEWORK
@@ -26,8 +24,7 @@ internal import _ForSwiftFoundation
 internal func foundation_date_format_feature_enabled() -> Bool {
     #if FOUNDATION_FRAMEWORK
     return _foundation_date_format_feature_enabled()
-    #elseif FOUNDATION_DATE_FORMAT_SWIFT
-    return true
+    
     #else
     return false
     #endif
@@ -51,24 +48,17 @@ extension Date {
             self.timeZone = timeZone
         }
 
-        /// Returns a type erased attributed variant of this style.
-        @available(macOS, deprecated: 15, introduced: 12, message: "Use attributedStyle instead")
-        @available(iOS, deprecated: 18, introduced: 15, message: "Use attributedStyle instead")
-        @available(tvOS, deprecated: 18, introduced: 15, message: "Use attributedStyle instead")
-        @available(watchOS, deprecated: 11, introduced: 8, message: "Use attributedStyle instead")
-        public var attributed: AttributedStyle {
-            .init(style: .verbatimFormatStyle(self))
-        }
-
         public func format(_ value: Date) -> String {
-            if foundation_date_format_feature_enabled() {
-                return DatePatternFormatter.cachedFormatter(for: .init(self)).format(value) ?? value.description
-            }
-            guard let fm = ICUDateFormatter.cachedFormatter(for: self), let result = fm.format(value) else {
-                return value.description
-            }
+#if ICU
+            if !foundation_date_format_feature_enabled() {
+                guard let fm = ICUDateFormatter.cachedFormatter(for: self), let result = fm.format(value) else {
+                    return value.description
+                }
 
-            return result
+                return result
+            }
+#endif
+            return DatePatternFormatter.cachedFormatter(for: .init(self)).format(value) ?? value.description
         }
 
         public func locale(_ locale: Locale) -> Date.VerbatimFormatStyle {
@@ -123,13 +113,6 @@ extension FormatStyle where Self == Date.VerbatimFormatStyle {
 
 // MARK: ParseableFormatStyle Conformance
 
-@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
-extension Date.VerbatimFormatStyle: ParseableFormatStyle {
-    public var parseStrategy: Date.ParseStrategy {
-            .init(format: formatPattern, locale: locale, timeZone: timeZone, calendar: calendar, isLenient: false, twoDigitStartDate: Date(timeIntervalSince1970: 0))
-    }
-}
-
 // MARK: Typed Attributed Style
 
 @available(macOS 15, iOS 18, tvOS 18, watchOS 11, *)
@@ -159,15 +142,16 @@ extension Date.VerbatimFormatStyle {
         }
 
         public func format(_ value: Date) -> AttributedString {
-            if foundation_date_format_feature_enabled() {
-                return DatePatternFormatter.cachedFormatter(for: .init(base)).attributedFormat(value) ?? AttributedString(value.description)
-            }
+#if ICU
+            if !foundation_date_format_feature_enabled() {
+                guard let fm = ICUDateFormatter.cachedFormatter(for: base), let (str, attributes) = fm.attributedFormat(value) else {
+                    return AttributedString(value.description)
+                }
 
-            guard let fm = ICUDateFormatter.cachedFormatter(for: base), let (str, attributes) = fm.attributedFormat(value) else {
-                return AttributedString(value.description)
+                return str._attributedStringFromPositions(attributes)
             }
-
-            return str._attributedStringFromPositions(attributes)
+#endif
+            return DatePatternFormatter.cachedFormatter(for: .init(base)).attributedFormat(value) ?? AttributedString(value.description)
         }
 
         public func locale(_ locale: Locale) -> Self {
@@ -182,6 +166,27 @@ extension Date.VerbatimFormatStyle {
     /// This style attributes the formatted date with the `AttributeScopes.FoundationAttributes.DateFormatFieldAttribute`.
     public var attributedStyle: Attributed {
         .init(style: self)
+    }
+}
+
+#if ICU
+
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Date.VerbatimFormatStyle {
+    /// Returns a type erased attributed variant of this style.
+    @available(macOS, deprecated: 15, introduced: 12, message: "Use attributedStyle instead")
+    @available(iOS, deprecated: 18, introduced: 15, message: "Use attributedStyle instead")
+    @available(tvOS, deprecated: 18, introduced: 15, message: "Use attributedStyle instead")
+    @available(watchOS, deprecated: 11, introduced: 8, message: "Use attributedStyle instead")
+    public var attributed: Date.AttributedStyle {
+        .init(style: .verbatimFormatStyle(self))
+    }
+}
+
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension Date.VerbatimFormatStyle: ParseableFormatStyle {
+    public var parseStrategy: Date.ParseStrategy {
+            .init(format: formatPattern, locale: locale, timeZone: timeZone, calendar: calendar, isLenient: false, twoDigitStartDate: Date(timeIntervalSince1970: 0))
     }
 }
 
@@ -232,7 +237,7 @@ extension Date.VerbatimFormatStyle : DiscreteFormatStyle {
     func bound(for input: Date, isLower: Bool) -> (bound: Date, includedInRangeOfInput: Bool)? {
         var calendar = calendar
         calendar.timeZone = timeZone
-        return calendar.bound(for: input, isLower: isLower, updateSchedule: ICUDateFormatter.DateFormatInfo.cachedUpdateSchedule(for: self))
+        return calendar.bound(for: input, isLower: isLower, updateSchedule: DateFormatInfo.cachedUpdateSchedule(for: self))
     }
 }
 

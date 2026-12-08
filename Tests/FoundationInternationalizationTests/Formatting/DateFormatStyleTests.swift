@@ -191,7 +191,7 @@ private struct DateFormatStyleTests {
 
     @Test func eraYearParsePatternOnlyWidensAffectedYearFields() {
         func parsePattern(_ pattern: String, calendarIdentifier: Calendar.Identifier = .japanese) -> String {
-            ICUDateFormatter.DateFormatInfo.parsePattern(for: pattern, calendarIdentifier: calendarIdentifier)
+            DateFormatInfo.parsePattern(for: pattern, calendarIdentifier: calendarIdentifier)
         }
 
         #expect(parsePattern("y年M月d日") == "y年M月d日")

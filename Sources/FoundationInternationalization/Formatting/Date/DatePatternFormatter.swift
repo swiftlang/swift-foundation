@@ -10,8 +10,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-#if ICU
-
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #endif
@@ -42,7 +40,7 @@ final class DatePatternFormatter : Sendable {
     /// The whole output for a calendar the data has no names for, such as `japanese_CALENDAR_IS_UNSUPPORTED`.
     let unsupportedCalendar: String?
 
-    init(_ info: ICUDateFormatter.DateFormatInfo) {
+    init(_ info: DateFormatInfo) {
         // FIXME: Support the other calendars before the Swift path becomes the default.
         // ISO 8601 uses the Gregorian names.
         let isSupported = info.calendarIdentifier == .gregorian || info.calendarIdentifier == .iso8601
@@ -112,10 +110,10 @@ final class DatePatternFormatter : Sendable {
     }
 
     // TODO: Look into restructuring the code so it doesn't need this cache.
-    private static let cache = Mutex<[ICUDateFormatter.DateFormatInfo: DatePatternFormatter]>([:])
+    private static let cache = Mutex<[DateFormatInfo: DatePatternFormatter]>([:])
 
     /// A formatter for `info`, reused across calls.
-    static func cachedFormatter(for info: ICUDateFormatter.DateFormatInfo) -> DatePatternFormatter {
+    static func cachedFormatter(for info: DateFormatInfo) -> DatePatternFormatter {
         if let existing = cache.withLock({ $0[info] }) {
             return existing
         }
@@ -848,4 +846,3 @@ extension AttributeScopes.FoundationAttributes.DateFieldAttribute.Field {
     }
 }
 
-#endif // ICU

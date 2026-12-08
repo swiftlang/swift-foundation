@@ -16,6 +16,7 @@ import FoundationEssentials
 
 #if ICU
 internal import _FoundationICU
+#endif
 
 /// The capitalization formatting context used when formatting dates and times.
 @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
@@ -33,21 +34,6 @@ public struct FormatStyleCapitalizationContext : Hashable, Sendable {
 
     private init(_ option: Option) {
         self.option = option
-    }
-
-    var icuContext: UDisplayContext {
-        switch self.option {
-        case .unknown:
-            return .unknown
-        case .standalone:
-            return .standalone
-        case .listItem:
-            return .listItem
-        case .beginningOfSentence:
-            return .beginningOfSentence
-        case .middleOfSentence:
-            return .middleOfSentence
-        }
     }
 
 #if FOUNDATION_FRAMEWORK
@@ -87,6 +73,26 @@ public struct FormatStyleCapitalizationContext : Hashable, Sendable {
 
     public static var middleOfSentence : FormatStyleCapitalizationContext {
         .init(.middleOfSentence)
+    }
+}
+
+#if ICU
+
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension FormatStyleCapitalizationContext {
+    var icuContext: UDisplayContext {
+        switch self.option {
+        case .unknown:
+            return .unknown
+        case .standalone:
+            return .standalone
+        case .listItem:
+            return .listItem
+        case .beginningOfSentence:
+            return .beginningOfSentence
+        case .middleOfSentence:
+            return .middleOfSentence
+        }
     }
 }
 
