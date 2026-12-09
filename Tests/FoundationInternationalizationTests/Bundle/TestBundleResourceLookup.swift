@@ -148,166 +148,190 @@ private struct BundleResourceLookupTests {
     }
 
     /// A nil name and an empty name, given with a type, both ask for the first resource of that type.
-    @Test(arguments: [nil, ""] as [String?])
-    func emptyNameWithTypeIsTheSameAsNilName(name: String?) throws {
-        try urlFormsBundle.test { bundle in
-            let allText = Set(try #require(bundle.urls(forResourcesWithExtension: "txt", subdirectory: nil)).map(\.absoluteString))
-            #expect(!allText.isEmpty)
+    @Test
+    func emptyNameWithTypeIsTheSameAsNilName() throws {
+        for name in [nil, ""] as [String?] {
+            try urlFormsBundle.test { bundle in
+                guard let allTextURLs = bundle.urls(forResourcesWithExtension: "txt", subdirectory: nil) else { Issue.record("name: \(name ?? "nil")"); return }
+                let allText = Set(allTextURLs.map(\.absoluteString))
+                #expect(!allText.isEmpty, "name: \(name ?? "nil")")
 
-            let url = try #require(bundle.url(forResource: name, withExtension: "txt"))
-            #expect(allText.contains(url.absoluteString))
-            #expect(bundle.url(forResource: name, withExtension: "txt", subdirectory: nil) != nil)
-            #expect(bundle.url(forResource: name, withExtension: "txt", subdirectory: nil, localization: nil) != nil)
-            #expect(Bundle.url(forResource: name, withExtension: "txt", subdirectory: nil, in: bundle.bundleURL) != nil)
+                guard let url = bundle.url(forResource: name, withExtension: "txt") else { Issue.record("name: \(name ?? "nil")"); return }
+                #expect(allText.contains(url.absoluteString), "name: \(name ?? "nil")")
+                #expect(bundle.url(forResource: name, withExtension: "txt", subdirectory: nil) != nil, "name: \(name ?? "nil")")
+                #expect(bundle.url(forResource: name, withExtension: "txt", subdirectory: nil, localization: nil) != nil, "name: \(name ?? "nil")")
+                #expect(Bundle.url(forResource: name, withExtension: "txt", subdirectory: nil, in: bundle.bundleURL) != nil, "name: \(name ?? "nil")")
 
-            // A type nothing has finds nothing.
-            #expect(bundle.url(forResource: name, withExtension: "nosuchtype") == nil)
-            #expect(Bundle.url(forResource: name, withExtension: "nosuchtype", subdirectory: nil, in: bundle.bundleURL) == nil)
+                // A type nothing has finds nothing.
+                #expect(bundle.url(forResource: name, withExtension: "nosuchtype") == nil, "name: \(name ?? "nil")")
+                #expect(Bundle.url(forResource: name, withExtension: "nosuchtype", subdirectory: nil, in: bundle.bundleURL) == nil, "name: \(name ?? "nil")")
+            }
         }
     }
 
     /// With no name and a type that starts with a dot, the lookup gives the first resource of that type.
-    @Test(arguments: BundleTestLayout.supported)
-    func nilNameWithDottedType(layout: BundleTestLayout) throws {
-        try layout.bundle {
-            PlainTextFile("Test.plist")
-        }.test(folderName: layout.bundleName) { bundle in
-            // In a flat bundle the Info.plist is also a resource.
-            let url = try #require(bundle.url(forResource: nil, withExtension: ".plist"))
-            #expect(url.pathExtension == "plist")
+    @Test
+    func nilNameWithDottedType() throws {
+        for layout in BundleTestLayout.supported {
+            try layout.bundle {
+                PlainTextFile("Test.plist")
+            }.test(folderName: layout.bundleName) { bundle in
+                // In a flat bundle the Info.plist is also a resource.
+                guard let url = bundle.url(forResource: nil, withExtension: ".plist") else { Issue.record("\(layout)"); return }
+                #expect(url.pathExtension == "plist", "\(layout)")
+            }
         }
     }
 
     /// With no name and no type, or with empty ones, the lookup of one resource finds nothing, even if the bundle has resources.
-    @Test(arguments: BundleTestLayout.supported)
-    func nilAndEmptyArguments(layout: BundleTestLayout) throws {
-        try layout.bundle {
-            PlainTextFile("Test.plist")
-            PlainTextFile("Test.txt")
-        }.test(folderName: layout.bundleName) { bundle in
-            for name in [nil, ""] as [String?] {
-                for type in [nil, ""] as [String?] {
-                    let what = "name: \(name ?? "nil"), type: \(type ?? "nil")"
-                    #expect(bundle.url(forResource: name, withExtension: type) == nil, "\(what)")
-                    #expect(bundle.url(forResource: name, withExtension: type, subdirectory: nil) == nil, "\(what)")
-                    #expect(bundle.url(forResource: name, withExtension: type, subdirectory: "") == nil, "\(what)")
-                    #expect(bundle.url(forResource: name, withExtension: type, subdirectory: nil, localization: nil) == nil, "\(what)")
-                    #expect(bundle.url(forResource: name, withExtension: type, subdirectory: nil, localization: "en") == nil, "\(what)")
-                    #expect(Bundle.url(forResource: name, withExtension: type, subdirectory: nil, in: bundle.bundleURL) == nil, "\(what)")
+    @Test
+    func nilAndEmptyArguments() throws {
+        for layout in BundleTestLayout.supported {
+            try layout.bundle {
+                PlainTextFile("Test.plist")
+                PlainTextFile("Test.txt")
+            }.test(folderName: layout.bundleName) { bundle in
+                for name in [nil, ""] as [String?] {
+                    for type in [nil, ""] as [String?] {
+                        let what = "name: \(name ?? "nil"), type: \(type ?? "nil")"
+                        #expect(bundle.url(forResource: name, withExtension: type) == nil, "\(what) \(layout)")
+                        #expect(bundle.url(forResource: name, withExtension: type, subdirectory: nil) == nil, "\(what) \(layout)")
+                        #expect(bundle.url(forResource: name, withExtension: type, subdirectory: "") == nil, "\(what) \(layout)")
+                        #expect(bundle.url(forResource: name, withExtension: type, subdirectory: nil, localization: nil) == nil, "\(what) \(layout)")
+                        #expect(bundle.url(forResource: name, withExtension: type, subdirectory: nil, localization: "en") == nil, "\(what) \(layout)")
+                        #expect(Bundle.url(forResource: name, withExtension: type, subdirectory: nil, in: bundle.bundleURL) == nil, "\(what) \(layout)")
+                    }
                 }
             }
         }
     }
 
-    @Test(arguments: BundleTestLayout.supported)
-    func directoryResource(layout: BundleTestLayout) throws {
-        try layout.bundle {
-            LProj("en") {
-                PlainTextFile("a.txt")
+    @Test
+    func directoryResource() throws {
+        for layout in BundleTestLayout.supported {
+            try layout.bundle {
+                LProj("en") {
+                    PlainTextFile("a.txt")
+                }
+            }.test(folderName: layout.bundleName) { bundle in
+                guard let url = bundle.url(forResource: "en.lproj", withExtension: nil) else { Issue.record("\(layout)"); return }
+                #expect(url.hasDirectoryPath, "\(layout)")
+                #expect(url.lastPathComponent == "en.lproj", "\(layout)")
             }
-        }.test(folderName: layout.bundleName) { bundle in
-            let url = try #require(bundle.url(forResource: "en.lproj", withExtension: nil))
-            #expect(url.hasDirectoryPath)
-            #expect(url.lastPathComponent == "en.lproj")
         }
     }
 
     /// A name that is a directory, with or without a trailing slash, is not a resource of a type.
-    @Test(arguments: BundleTestLayout.supported)
-    func resourceIsDirectory(layout: BundleTestLayout) throws {
-        try layout.bundle(playgroundResources).test(folderName: layout.bundleName) { bundle in
-            #expect(bundle.url(forResource: "textFiles/", withExtension: "txt") == nil)
-            #expect(bundle.url(forResource: "textFiles", withExtension: "txt") == nil)
+    @Test
+    func resourceIsDirectory() throws {
+        for layout in BundleTestLayout.supported {
+            try layout.bundle(playgroundResources).test(folderName: layout.bundleName) { bundle in
+                #expect(bundle.url(forResource: "textFiles/", withExtension: "txt") == nil, "\(layout)")
+                #expect(bundle.url(forResource: "textFiles", withExtension: "txt") == nil, "\(layout)")
+            }
         }
     }
 
     // MARK: Subdirectories and localizations
 
     /// Files are searched at the top level before they are searched in a localization, and a subdirectory limits the search to that directory.
-    @Test(arguments: BundleTestLayout.supported)
-    func orderOfFilesInManyDirectories(layout: BundleTestLayout) throws {
-        try layout.bundle(playgroundResources).test(folderName: layout.bundleName) { bundle in
-            // The top level takes precedence over English.lproj.
-            let topLevel = try #require(bundle.url(forResource: "s", withExtension: "txt"))
-            #expect(!topLevel.fileSystemPath().contains("English.lproj"))
+    @Test
+    func orderOfFilesInManyDirectories() throws {
+        for layout in BundleTestLayout.supported {
+            try layout.bundle(playgroundResources).test(folderName: layout.bundleName) { bundle in
+                // The top level takes precedence over English.lproj.
+                guard let topLevel = bundle.url(forResource: "s", withExtension: "txt") else { Issue.record("\(layout)"); return }
+                #expect(!topLevel.fileSystemPath().contains("English.lproj"), "\(layout)")
 
-            // This only exists in textFiles/Spanish.lproj, and a localization in a subdirectory is not searched.
-            #expect(bundle.url(forResource: "s", withExtension: "txt", subdirectory: "textFiles") == nil)
+                // This only exists in textFiles/Spanish.lproj, and a localization in a subdirectory is not searched.
+                #expect(bundle.url(forResource: "s", withExtension: "txt", subdirectory: "textFiles") == nil, "\(layout)")
 
-            let english = try #require(bundle.url(forResource: "s", withExtension: "txt", subdirectory: "English.lproj"))
-            #expect(english.fileSystemPath().contains("English.lproj"))
+                guard let english = bundle.url(forResource: "s", withExtension: "txt", subdirectory: "English.lproj") else { Issue.record("\(layout)"); return }
+                #expect(english.fileSystemPath().contains("English.lproj"), "\(layout)")
+            }
         }
     }
 
-    @Test(arguments: BundleTestLayout.supported)
-    func specifySubdirectoryAndLocalization(layout: BundleTestLayout) throws {
-        try layout.bundle {
-            LProj("English") {
-                PlainTextFile("foo1_outside.txt")
-                ResourceSubdirectory("subdir")
-                PlainTextFile("subdir/foo1.txt")
-                PlainTextFile("subdir/foo2.txt")
-                PlainTextFile("subdir/foo3.txt")
-            }
-            LProj("Spanish") {
-                PlainTextFile("foo1_outside.txt")
-                ResourceSubdirectory("subdir")
-                PlainTextFile("subdir/foo1.txt")
-                PlainTextFile("subdir/foo2.txt")
-                PlainTextFile("subdir/foo3.txt")
-            }
-        }.test(folderName: layout.bundleName) { bundle in
-            let spanish = try #require(bundle.url(forResource: "foo1", withExtension: "txt", subdirectory: "subdir", localization: "Spanish"))
-            #expect(spanish.fileSystemPath().hasSuffix("Spanish.lproj/subdir/foo1.txt"))
+    @Test
+    func specifySubdirectoryAndLocalization() throws {
+        for layout in BundleTestLayout.supported {
+            try layout.bundle {
+                LProj("English") {
+                    PlainTextFile("foo1_outside.txt")
+                    ResourceSubdirectory("subdir")
+                    PlainTextFile("subdir/foo1.txt")
+                    PlainTextFile("subdir/foo2.txt")
+                    PlainTextFile("subdir/foo3.txt")
+                }
+                LProj("Spanish") {
+                    PlainTextFile("foo1_outside.txt")
+                    ResourceSubdirectory("subdir")
+                    PlainTextFile("subdir/foo1.txt")
+                    PlainTextFile("subdir/foo2.txt")
+                    PlainTextFile("subdir/foo3.txt")
+                }
+            }.test(folderName: layout.bundleName) { bundle in
+                guard let spanish = bundle.url(forResource: "foo1", withExtension: "txt", subdirectory: "subdir", localization: "Spanish") else { Issue.record("\(layout)"); return }
+                #expect(spanish.fileSystemPath().hasSuffix("Spanish.lproj/subdir/foo1.txt"), "\(layout)")
 
-            let english = try #require(bundle.url(forResource: "foo1", withExtension: "txt", subdirectory: "subdir", localization: "English"))
-            #expect(english.fileSystemPath().hasSuffix("English.lproj/subdir/foo1.txt"))
+                guard let english = bundle.url(forResource: "foo1", withExtension: "txt", subdirectory: "subdir", localization: "English") else { Issue.record("\(layout)"); return }
+                #expect(english.fileSystemPath().hasSuffix("English.lproj/subdir/foo1.txt"), "\(layout)")
+            }
         }
     }
 
     /// A name can have directories in front of the file name, and they continue from the subdirectory.
-    @Test(arguments: BundleTestLayout.supported)
-    func nameWithDirectoryComponents(layout: BundleTestLayout) throws {
-        try layout.bundle {
-            ResourceSubdirectory("subdir1/subdir2/subdir3")
-            PlainTextFile("subdir1/subdir2/foo.txt")
-            PlainTextFile("subdir1/subdir2/subdir3/bar.txt")
-        }.test(folderName: layout.bundleName) { bundle in
-            let withExtension = try #require(bundle.url(forResource: "subdir2/foo.txt", withExtension: nil, subdirectory: "subdir1"))
-            #expect(withExtension.lastPathComponent == "foo.txt")
+    @Test
+    func nameWithDirectoryComponents() throws {
+        for layout in BundleTestLayout.supported {
+            try layout.bundle {
+                ResourceSubdirectory("subdir1/subdir2/subdir3")
+                PlainTextFile("subdir1/subdir2/foo.txt")
+                PlainTextFile("subdir1/subdir2/subdir3/bar.txt")
+            }.test(folderName: layout.bundleName) { bundle in
+                guard let withExtension = bundle.url(forResource: "subdir2/foo.txt", withExtension: nil, subdirectory: "subdir1") else { Issue.record("\(layout)"); return }
+                #expect(withExtension.lastPathComponent == "foo.txt", "\(layout)")
 
-            let splitExtension = try #require(bundle.url(forResource: "subdir2/foo", withExtension: "txt", subdirectory: "subdir1"))
-            #expect(splitExtension.lastPathComponent == "foo.txt")
+                guard let splitExtension = bundle.url(forResource: "subdir2/foo", withExtension: "txt", subdirectory: "subdir1") else { Issue.record("\(layout)"); return }
+                #expect(splitExtension.lastPathComponent == "foo.txt", "\(layout)")
 
-            let deeper = try #require(bundle.url(forResource: "subdir3/bar", withExtension: "txt", subdirectory: "subdir1/subdir2"))
-            #expect(deeper.lastPathComponent == "bar.txt")
+                guard let deeper = bundle.url(forResource: "subdir3/bar", withExtension: "txt", subdirectory: "subdir1/subdir2") else { Issue.record("\(layout)"); return }
+                #expect(deeper.lastPathComponent == "bar.txt", "\(layout)")
 
-            let deepName = try #require(bundle.url(forResource: "subdir2/subdir3/bar.txt", withExtension: nil, subdirectory: "subdir1"))
-            #expect(deepName.lastPathComponent == "bar.txt")
+                guard let deepName = bundle.url(forResource: "subdir2/subdir3/bar.txt", withExtension: nil, subdirectory: "subdir1") else { Issue.record("\(layout)"); return }
+                #expect(deepName.lastPathComponent == "bar.txt", "\(layout)")
+            }
         }
     }
 
     /// The leading `/` of a subdirectory is ignored.
-    @Test(arguments: BundleTestLayout.supported)
-    func subdirectoryWithLeadingSlash(layout: BundleTestLayout) throws {
-        try layout.bundle(playgroundResources).test(folderName: layout.bundleName) { bundle in
-            let url = try #require(bundle.url(forResource: "s", withExtension: "txt", subdirectory: "/textFiles/Spanish.lproj"))
-            #expect(url.fileSystemPath().contains("/textFiles/Spanish.lproj/s"))
+    @Test
+    func subdirectoryWithLeadingSlash() throws {
+        for layout in BundleTestLayout.supported {
+            try layout.bundle(playgroundResources).test(folderName: layout.bundleName) { bundle in
+                guard let url = bundle.url(forResource: "s", withExtension: "txt", subdirectory: "/textFiles/Spanish.lproj") else { Issue.record("\(layout)"); return }
+                #expect(url.fileSystemPath().contains("/textFiles/Spanish.lproj/s"), "\(layout)")
+            }
         }
     }
 
     /// Non-ASCII names in the file and in the subdirectory give the whole path back.
-    @Test(arguments: BundleTestLayout.supported, [
+    @Test
+    func resourcePathNotTruncated() throws {
+        let lookups: [(name: String, subdirectory: String, expected: String)] = [
         (name: "Skändi ☃ pröjecti", subdirectory: "Skändi ☃ pröjecti", expected: "/Skändi ☃ pröjecti/Skändi ☃ pröjecti.txt"),
         (name: "Skändi ☃ pröjecti", subdirectory: "Skändi pröjecti", expected: "/Skändi pröjecti/Skändi ☃ pröjecti.txt"),
         (name: "Skändi pröjecti", subdirectory: "Skändi pröjecti", expected: "/Skändi pröjecti/Skändi pröjecti.txt"),
         (name: "Skandi projecti", subdirectory: "Skändi pröjecti", expected: "/Skändi pröjecti/Skandi projecti.txt"),
         (name: "Skandi projecti", subdirectory: "Skandi projecti", expected: "/Skandi projecti/Skandi projecti.txt"),
-    ])
-    func resourcePathNotTruncated(layout: BundleTestLayout, lookup: (name: String, subdirectory: String, expected: String)) throws {
-        try layout.bundle(playgroundResources).test(folderName: layout.bundleName) { bundle in
-            let url = try #require(bundle.url(forResource: lookup.name, withExtension: "txt", subdirectory: lookup.subdirectory))
-            #expect(url.fileSystemPath().contains(lookup.expected), "Path is \(url.fileSystemPath())")
+        ]
+        for layout in BundleTestLayout.supported {
+            for lookup in lookups {
+                try layout.bundle(playgroundResources).test(folderName: layout.bundleName) { bundle in
+                    guard let url = bundle.url(forResource: lookup.name, withExtension: "txt", subdirectory: lookup.subdirectory) else { Issue.record("\(layout) \(lookup.name)"); return }
+                    #expect(url.fileSystemPath().contains(lookup.expected), "Path is \(url.fileSystemPath()) \(layout) \(lookup.name)")
+                }
+            }
         }
     }
 
@@ -352,14 +376,16 @@ private struct BundleResourceLookupTests {
     // MARK: Lists of resources
 
     /// The URLs of a list of resources are relative, and each one is only the name of the file.
-    @Test(arguments: BundleTestLayout.supported)
-    func listedURLsAreFileNames(layout: BundleTestLayout) throws {
-        try layout.bundle(playgroundResources).test(folderName: layout.bundleName) { bundle in
-            let urls = try #require(bundle.urls(forResourcesWithExtension: nil, subdirectory: nil))
-            #expect(!urls.isEmpty)
-            for url in urls {
-                // A directory has one trailing slash, which is not a separator inside the name.
-                #expect(!url.relativeString.dropLast().contains("/"), "The relative path of \(url) should be only the file name")
+    @Test
+    func listedURLsAreFileNames() throws {
+        for layout in BundleTestLayout.supported {
+            try layout.bundle(playgroundResources).test(folderName: layout.bundleName) { bundle in
+                guard let urls = bundle.urls(forResourcesWithExtension: nil, subdirectory: nil) else { Issue.record("\(layout)"); return }
+                #expect(!urls.isEmpty, "\(layout)")
+                for url in urls {
+                    // A directory has one trailing slash, which is not a separator inside the name.
+                    #expect(!url.relativeString.dropLast().contains("/"), "The relative path of \(url) should be only the file name \(layout)")
+                }
             }
         }
     }
@@ -369,33 +395,37 @@ private struct BundleResourceLookupTests {
     private static let escapes = ["../", "..", "/../", "/..", "./..", "././..", "../../../../../", "../../"]
 
     /// A subdirectory cannot go outside of the resources directory, in any spelling.
-    @Test(arguments: BundleTestLayout.supported, escapes)
-    func accessOutsideOfBundle(layout: BundleTestLayout, escape: String) throws {
-        try layout.bundle {
-            PlainTextFile("s.txt")
-            ResourceSubdirectory("fr.lproj")
-            PlainTextFile("fr.lproj/s.txt")
-            ResourceSubdirectory("subdir1")
-            PlainTextFile("subdir1/s.txt")
-        }.test(folderName: layout.bundleName) { bundle in
-            #expect(bundle.url(forResource: "Layout", withExtension: "bundle", subdirectory: escape) == nil)
-            #expect(bundle.url(forResource: "s", withExtension: "txt", subdirectory: escape) == nil)
-            #expect(bundle.url(forResource: nil, withExtension: "txt", subdirectory: escape) == nil)
-            #expect(bundle.url(forResource: "s", withExtension: "txt", subdirectory: escape, localization: nil) == nil)
-            #expect((bundle.urls(forResourcesWithExtension: nil, subdirectory: escape) ?? []).isEmpty)
-            #expect((bundle.urls(forResourcesWithExtension: "txt", subdirectory: escape) ?? []).isEmpty)
+    @Test
+    func accessOutsideOfBundle() throws {
+        for layout in BundleTestLayout.supported {
+            for escape in Self.escapes {
+                try layout.bundle {
+                    PlainTextFile("s.txt")
+                    ResourceSubdirectory("fr.lproj")
+                    PlainTextFile("fr.lproj/s.txt")
+                    ResourceSubdirectory("subdir1")
+                    PlainTextFile("subdir1/s.txt")
+                }.test(folderName: layout.bundleName) { bundle in
+                    #expect(bundle.url(forResource: "Layout", withExtension: "bundle", subdirectory: escape) == nil, "\(layout) \(escape)")
+                    #expect(bundle.url(forResource: "s", withExtension: "txt", subdirectory: escape) == nil, "\(layout) \(escape)")
+                    #expect(bundle.url(forResource: nil, withExtension: "txt", subdirectory: escape) == nil, "\(layout) \(escape)")
+                    #expect(bundle.url(forResource: "s", withExtension: "txt", subdirectory: escape, localization: nil) == nil, "\(layout) \(escape)")
+                    #expect((bundle.urls(forResourcesWithExtension: nil, subdirectory: escape) ?? []).isEmpty, "\(layout) \(escape)")
+                    #expect((bundle.urls(forResourcesWithExtension: "txt", subdirectory: escape) ?? []).isEmpty, "\(layout) \(escape)")
 
-            // The static forms treat the URL as the directory with the resources in it.
-            let resourcesURL = try #require(bundle.resourceURL)
-            let subdirectoryURL = resourcesURL.appending(path: "subdir1", directoryHint: .isDirectory)
-            #expect(Bundle.url(forResource: "s", withExtension: "txt", subdirectory: escape, in: subdirectoryURL) == nil)
-            #expect((Bundle.urls(forResourcesWithExtension: nil, subdirectory: escape, in: subdirectoryURL) ?? []).isEmpty)
-            #expect(Bundle.url(forResource: "s", withExtension: "txt", subdirectory: escape, in: bundle.bundleURL) == nil)
-            #expect((Bundle.urls(forResourcesWithExtension: "txt", subdirectory: escape, in: bundle.bundleURL) ?? []).isEmpty)
+                    // The static forms treat the URL as the directory with the resources in it.
+                    guard let resourcesURL = bundle.resourceURL else { Issue.record("\(layout) \(escape)"); return }
+                    let subdirectoryURL = resourcesURL.appending(path: "subdir1", directoryHint: .isDirectory)
+                    #expect(Bundle.url(forResource: "s", withExtension: "txt", subdirectory: escape, in: subdirectoryURL) == nil, "\(layout) \(escape)")
+                    #expect((Bundle.urls(forResourcesWithExtension: nil, subdirectory: escape, in: subdirectoryURL) ?? []).isEmpty, "\(layout) \(escape)")
+                    #expect(Bundle.url(forResource: "s", withExtension: "txt", subdirectory: escape, in: bundle.bundleURL) == nil, "\(layout) \(escape)")
+                    #expect((Bundle.urls(forResourcesWithExtension: "txt", subdirectory: escape, in: bundle.bundleURL) ?? []).isEmpty, "\(layout) \(escape)")
 
-            // A subdirectory that stays inside the resources directory still works.
-            let inLocalization = try #require(bundle.urls(forResourcesWithExtension: nil, subdirectory: "fr.lproj"))
-            #expect(!inLocalization.isEmpty)
+                    // A subdirectory that stays inside the resources directory still works.
+                    guard let inLocalization = bundle.urls(forResourcesWithExtension: nil, subdirectory: "fr.lproj") else { Issue.record("\(layout) \(escape)"); return }
+                    #expect(!inLocalization.isEmpty, "\(layout) \(escape)")
+                }
+            }
         }
     }
 
@@ -727,57 +757,59 @@ private struct BundlePathAndCreationTests {
     }
 
     /// `bundlePath` and the resource locations derived from it never carry a doubled separator, and the path has no trailing slash, however the bundle was asked for.
-    @Test(arguments: BundleTestLayout.supported)
-    func bundlePathHasNoTrailingSlash(layout: BundleTestLayout) throws {
-        try layout.bundle {
-            PlainTextFile("myFile.txt")
-        }.testPath(folderName: layout.bundleName) { path in
-            // Precondition on the test fixture itself.
-            #expect(!path.hasSuffix("/"))
+    @Test
+    func bundlePathHasNoTrailingSlash() throws {
+        for layout in BundleTestLayout.supported {
+            try layout.bundle {
+                PlainTextFile("myFile.txt")
+            }.testPath(folderName: layout.bundleName) { path in
+                // Precondition on the test fixture itself.
+                #expect(!path.hasSuffix("/"), "\(layout)")
 
-            let expectedResourcePath = layout.relativeResourceDirectory().isEmpty ? path : path + "/" + layout.relativeResourceDirectory()
+                let expectedResourcePath = layout.relativeResourceDirectory().isEmpty ? path : path + "/" + layout.relativeResourceDirectory()
 
-            // The paths are compared with symbolic links resolved. A wrapper bundle reports its resources directory resolved, and its resource files through the WrappedBundle link, and both name the same place.
-            func resolvedWithoutTrailingSlash(_ url: URL) -> String {
-                var resolved = resolvedPath(url)
-                while resolved.count > 1 && resolved.hasSuffix("/") {
-                    resolved.removeLast()
+                // The paths are compared with symbolic links resolved. A wrapper bundle reports its resources directory resolved, and its resource files through the WrappedBundle link, and both name the same place.
+                func resolvedWithoutTrailingSlash(_ url: URL) -> String {
+                    var resolved = resolvedPath(url)
+                    while resolved.count > 1 && resolved.hasSuffix("/") {
+                        resolved.removeLast()
+                    }
+                    return resolved
                 }
-                return resolved
-            }
-            let expectedResolvedResourcePath = resolvedWithoutTrailingSlash(URL(filePath: expectedResourcePath, directoryHint: .isDirectory))
-            let resolvedBundlePath = resolvedWithoutTrailingSlash(URL(filePath: path, directoryHint: .isDirectory))
+                let expectedResolvedResourcePath = resolvedWithoutTrailingSlash(URL(filePath: expectedResourcePath, directoryHint: .isDirectory))
+                let resolvedBundlePath = resolvedWithoutTrailingSlash(URL(filePath: path, directoryHint: .isDirectory))
 
-            for (label, bundle) in [
-                ("path", Bundle(path: path)),
-                ("path with trailing slash", Bundle(path: path + "/")),
-                ("url", Bundle(url: URL(filePath: path, directoryHint: .isDirectory))),
-            ] {
-                let bundle = try #require(bundle, "Could not create bundle from \(label)")
+                for (label, bundle) in [
+                    ("path", Bundle(path: path)),
+                    ("path with trailing slash", Bundle(path: path + "/")),
+                    ("url", Bundle(url: URL(filePath: path, directoryHint: .isDirectory))),
+                ] {
+                    guard let bundle = bundle else { Issue.record("Could not create bundle from \(label) \(layout)"); continue }
 
-                #expect(!bundle.bundlePath.hasSuffix("/"), "bundlePath from \(label) must not end with a separator: \(bundle.bundlePath)")
-                #expect(bundle.bundlePath == path, "bundlePath from \(label) does not match the requested path")
-                #expect(pathWithoutTrailingSlash(bundle.bundleURL) == path, "bundleURL from \(label) does not match the requested path")
+                    #expect(!bundle.bundlePath.hasSuffix("/"), "bundlePath from \(label) must not end with a separator: \(bundle.bundlePath) \(layout)")
+                    #expect(bundle.bundlePath == path, "bundlePath from \(label) does not match the requested path \(layout)")
+                    #expect(pathWithoutTrailingSlash(bundle.bundleURL) == path, "bundleURL from \(label) does not match the requested path \(layout)")
 
-                let resourceURL = try #require(bundle.resourceURL, "No resourceURL from \(label)")
-                let resourcePath = pathWithoutTrailingSlash(resourceURL)
-                #expect(!resourcePath.contains("//"), "The resource directory from \(label) contains a doubled separator: \(resourcePath)")
-                #expect(resolvedWithoutTrailingSlash(resourceURL) == expectedResolvedResourcePath, "The resource directory from \(label) is somewhere else")
+                    guard let resourceURL = bundle.resourceURL else { Issue.record("No resourceURL from \(label) \(layout)"); continue }
+                    let resourcePath = pathWithoutTrailingSlash(resourceURL)
+                    #expect(!resourcePath.contains("//"), "The resource directory from \(label) contains a doubled separator: \(resourcePath) \(layout)")
+                    #expect(resolvedWithoutTrailingSlash(resourceURL) == expectedResolvedResourcePath, "The resource directory from \(label) is somewhere else \(layout)")
 
-                let fileURL = try #require(bundle.url(forResource: "myFile", withExtension: "txt"), "No resource URL from \(label)")
-                let filePath = fileURL.fileSystemPath()
-                #expect(!filePath.contains("//"), "Resource path from \(label) contains a doubled separator: \(filePath)")
-                #expect(resolvedPath(fileURL) == expectedResolvedResourcePath + "/myFile.txt", "The resource from \(label) is somewhere else")
+                    guard let fileURL = bundle.url(forResource: "myFile", withExtension: "txt") else { Issue.record("No resource URL from \(label) \(layout)"); continue }
+                    let filePath = fileURL.fileSystemPath()
+                    #expect(!filePath.contains("//"), "Resource path from \(label) contains a doubled separator: \(filePath) \(layout)")
+                    #expect(resolvedPath(fileURL) == expectedResolvedResourcePath + "/myFile.txt", "The resource from \(label) is somewhere else \(layout)")
 
-                // This directory does not exist on disk, which does not stop its location from being reported. A wrapper bundle may not report it.
-                let plugInsURL = bundle.builtInPlugInsURL
-                if !layout.isWrapper {
-                    #expect(plugInsURL != nil, "No builtInPlugInsURL from \(label)")
-                }
-                if let plugInsURL {
-                    let plugInsPath = pathWithoutTrailingSlash(plugInsURL)
-                    #expect(!plugInsPath.contains("//"), "builtInPlugInsURL from \(label) contains a doubled separator: \(plugInsPath)")
-                    #expect(resolvedWithoutTrailingSlash(plugInsURL).hasPrefix(resolvedBundlePath + "/"), "builtInPlugInsURL from \(label) is not inside the bundle: \(plugInsPath)")
+                    // This directory does not exist on disk, which does not stop its location from being reported. A wrapper bundle may not report it.
+                    let plugInsURL = bundle.builtInPlugInsURL
+                    if !layout.isWrapper {
+                        #expect(plugInsURL != nil, "No builtInPlugInsURL from \(label) \(layout)")
+                    }
+                    if let plugInsURL {
+                        let plugInsPath = pathWithoutTrailingSlash(plugInsURL)
+                        #expect(!plugInsPath.contains("//"), "builtInPlugInsURL from \(label) contains a doubled separator: \(plugInsPath) \(layout)")
+                        #expect(resolvedWithoutTrailingSlash(plugInsURL).hasPrefix(resolvedBundlePath + "/"), "builtInPlugInsURL from \(label) is not inside the bundle: \(plugInsPath) \(layout)")
+                    }
                 }
             }
         }

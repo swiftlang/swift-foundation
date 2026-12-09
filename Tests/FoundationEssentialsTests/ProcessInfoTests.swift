@@ -162,7 +162,7 @@ private struct ProcessInfoTests {
     
     @Test func processName() {
 #if FOUNDATION_FRAMEWORK
-        let targetNames = ["TestHost"]
+        let targetNames = ["xctest"]
 #elseif os(Linux) || os(Windows) || os(Android) || os(FreeBSD)
         let targetNames = ["swift-foundationPackageTests.xctest", "FoundationEssentialsTests-test-runner", "FoundationEssentialsTests-test-runner.exe"]
 #else

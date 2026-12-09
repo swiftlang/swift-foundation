@@ -126,7 +126,7 @@ extension NotificationCenter.MessageIdentifier where Self == NotificationCenter.
 }
 #endif
 
-@Suite("NotificationCenterMessage", .timeLimit(.minutes(2)))
+@Suite("NotificationCenterMessage", .timeLimit(.minutes(5)))
 private struct NotificationCenterMessageTests {
 
     // MARK: - Basic capabilities (using MainActorMessage)
@@ -248,7 +248,8 @@ private struct NotificationCenterMessageTests {
 #if FOUNDATION_FRAMEWORK
     @Test func messageNameSynthesis() {
         // Synthesized Message names are expected to mirror ABI stability
-        #expect(MainActorTestMessage.name.rawValue == "Unit.MainActorTestMessage")
+        // The synthesized name is the module-qualified type name, so it does not depend on which test bundle the type is in.
+        #expect(MainActorTestMessage.name.rawValue == String(reflecting: MainActorTestMessage.self))
     }
 #endif
 

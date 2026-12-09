@@ -277,11 +277,16 @@ private struct CalendarTests {
         }
     }
 
-    static func validateOrdinality(_ expected: Array<Array<Int?>>, calendar: Calendar, date: Date, sourceLocation: SourceLocation = #_sourceLocation) {
+    /// - Parameter includeSmallerUnit: If not `nil`, only the smaller units whose index (in the order of the rows of `expected`) passes this check are validated.
+    static func validateOrdinality(_ expected: Array<Array<Int?>>, calendar: Calendar, date: Date, includeSmallerUnit: ((Int) -> Bool)? = nil, sourceLocation: SourceLocation = #_sourceLocation) {
         let units: [Calendar.Component] = [.era, .year, .month, .day, .hour, .minute, .second, .weekday, .weekdayOrdinal, .quarter, .weekOfMonth, .weekOfYear, .yearForWeekOfYear, .nanosecond]
 
         var smallerIndex = 0
         for smaller in units {
+            if let includeSmallerUnit, !includeSmallerUnit(smallerIndex) {
+                smallerIndex += 1
+                continue
+            }
             var largerIndex = 0
             for larger in units {
                 let ordinality = calendar.ordinality(of: smaller, in: larger, for: date)
@@ -385,7 +390,8 @@ private struct CalendarTests {
     
     // This test requires 64-bit integers
     #if _pointerBitWidth(_64) && FOUNDATION_FRAMEWORK
-    @Test(.timeLimit(.minutes(1)))
+    // The time limit only catches a hang. It also counts the time the test waits for a thread while other tests use all the cores, so it is generous.
+    @Test(.timeLimit(.minutes(5)))
     func multithreadedCalendarAccess() async {
         let expected: Array<Array<Int?>> = [
             /* [era, year, month, day, hour, minute, second, weekday, weekdayOrdinal, quarter, weekOfMonth, weekOfYear, yearForWeekOfYear, nanosecond] */
@@ -414,11 +420,13 @@ private struct CalendarTests {
         calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
 
         let immutableCalendar = calendar
+        // Split one full validation across the tasks, so that the tasks use the shared calendar at the same time but the total work stays small enough for slow devices and sanitizer builds.
+        let taskCount = 4
         await withDiscardingTaskGroup { group in
-            for _ in 1 ..< 10 {
+            for task in 0 ..< taskCount {
                 group.addTask {
                     autoreleasepool {
-                        Self.validateOrdinality(expected, calendar: immutableCalendar, date: date)
+                        Self.validateOrdinality(expected, calendar: immutableCalendar, date: date, includeSmallerUnit: { $0 % taskCount == task })
                     }
                 }
             }

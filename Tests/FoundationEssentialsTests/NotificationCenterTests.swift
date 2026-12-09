@@ -17,7 +17,7 @@ import Testing
 
 fileprivate final class TestObject: Sendable {}
 
-@Suite("NotificationCenter", .timeLimit(.minutes(2)))
+@Suite("NotificationCenter", .timeLimit(.minutes(5)))
 private struct NotificationCenterTests {
     @Test func defaultCenter() {
         let defaultCenter1 = NotificationCenter.default

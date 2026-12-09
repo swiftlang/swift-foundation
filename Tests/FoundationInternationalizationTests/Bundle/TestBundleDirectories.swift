@@ -115,64 +115,68 @@ private struct ExpectedDirectories {
 
 @Suite("Bundle Directory Accessors")
 private struct BundleDirectoryAccessorTests {
-    @Test(arguments: directoryLayouts)
-    func directoryURLs(layout: BundleTestLayout) throws {
-        let expected = ExpectedDirectories(layout: layout)
-        try BundleBuilder(layout: layout, resources: [.plainTextFile(PlainTextFile("a.txt"))]).test(folderName: layout.bundleName) { bundle in
-            let base = bundle.bundleURL
-            #expect(bundle.bundleURL.hasDirectoryPath)
-            #expect(relativePath(base, to: base) == "")
+    @Test
+    func directoryURLs() throws {
+        for layout in directoryLayouts {
+            let expected = ExpectedDirectories(layout: layout)
+            try BundleBuilder(layout: layout, resources: [.plainTextFile(PlainTextFile("a.txt"))]).test(folderName: layout.bundleName) { bundle in
+                let base = bundle.bundleURL
+                #expect(bundle.bundleURL.hasDirectoryPath, "\(layout)")
+                #expect(relativePath(base, to: base) == "", "\(layout)")
 
-            if supportFilesAccessorAvailable {
-                let supportFiles = try #require(supportFilesURL(of: bundle))
-                #expect(relativePath(supportFiles, to: base) == expected.supportFiles)
-            }
+                if supportFilesAccessorAvailable {
+                    guard let supportFiles = supportFilesURL(of: bundle) else { Issue.record("No support files URL for \(layout)"); return }
+                    #expect(relativePath(supportFiles, to: base) == expected.supportFiles, "\(layout)")
+                }
 
-            let resources = try #require(bundle.resourceURL)
-            #expect(relativePath(resources, to: base) == expected.resources)
+                guard let resources = bundle.resourceURL else { Issue.record("No resource URL for \(layout)"); return }
+                #expect(relativePath(resources, to: base) == expected.resources, "\(layout)")
 
-            let directories: [(name: String, url: URL?)] = [
-                ("Frameworks", bundle.privateFrameworksURL),
-                ("SharedFrameworks", bundle.sharedFrameworksURL),
-                ("SharedSupport", bundle.sharedSupportURL),
-                ("PlugIns", bundle.builtInPlugInsURL),
-            ]
-            for (name, url) in directories {
-                if let expectedPath = expected.directory(name) {
-                    let url = try #require(url, "No URL for \(name)")
-                    #expect(url.hasDirectoryPath, "The URL for \(name) is not a directory URL")
-                    #expect(relativePath(url, to: base) == expectedPath, "Wrong URL for \(name)")
-                } else {
-                    #expect(url == nil, "The URL for \(name) is not nil")
+                let directories: [(name: String, url: URL?)] = [
+                    ("Frameworks", bundle.privateFrameworksURL),
+                    ("SharedFrameworks", bundle.sharedFrameworksURL),
+                    ("SharedSupport", bundle.sharedSupportURL),
+                    ("PlugIns", bundle.builtInPlugInsURL),
+                ]
+                for (name, url) in directories {
+                    if let expectedPath = expected.directory(name) {
+                        guard let url else { Issue.record("No URL for \(name), \(layout)"); continue }
+                        #expect(url.hasDirectoryPath, "The URL for \(name) is not a directory URL, \(layout)")
+                        #expect(relativePath(url, to: base) == expectedPath, "Wrong URL for \(name), \(layout)")
+                    } else {
+                        #expect(url == nil, "The URL for \(name) is not nil, \(layout)")
+                    }
                 }
             }
         }
     }
 
-    @Test(arguments: directoryLayouts)
-    func directoryPaths(layout: BundleTestLayout) throws {
-        let expected = ExpectedDirectories(layout: layout)
-        try BundleBuilder(layout: layout, resources: [.plainTextFile(PlainTextFile("a.txt"))]).test(folderName: layout.bundleName) { bundle in
-            let base = bundle.bundleURL
-            #expect(bundle.bundlePath == withoutTrailingSlashes(base.fileSystemPath()))
+    @Test
+    func directoryPaths() throws {
+        for layout in directoryLayouts {
+            let expected = ExpectedDirectories(layout: layout)
+            try BundleBuilder(layout: layout, resources: [.plainTextFile(PlainTextFile("a.txt"))]).test(folderName: layout.bundleName) { bundle in
+                let base = bundle.bundleURL
+                #expect(bundle.bundlePath == withoutTrailingSlashes(base.fileSystemPath()), "\(layout)")
 
-            let resourcePath = try #require(bundle.resourcePath)
-            #expect(!resourcePath.hasSuffix("/"))
-            #expect(relativePath(URL(filePath: resourcePath, directoryHint: .isDirectory), to: base) == expected.resources)
+                guard let resourcePath = bundle.resourcePath else { Issue.record("No resource path for \(layout)"); return }
+                #expect(!resourcePath.hasSuffix("/"), "\(layout)")
+                #expect(relativePath(URL(filePath: resourcePath, directoryHint: .isDirectory), to: base) == expected.resources, "\(layout)")
 
-            let directories: [(name: String, path: String?)] = [
-                ("Frameworks", bundle.privateFrameworksPath),
-                ("SharedFrameworks", bundle.sharedFrameworksPath),
-                ("SharedSupport", bundle.sharedSupportPath),
-                ("PlugIns", bundle.builtInPlugInsPath),
-            ]
-            for (name, path) in directories {
-                if let expectedPath = expected.directory(name) {
-                    let path = try #require(path, "No path for \(name)")
-                    #expect(!path.hasSuffix("/"), "The path for \(name) ends with a separator: \(path)")
-                    #expect(relativePath(URL(filePath: path, directoryHint: .isDirectory), to: base) == expectedPath, "Wrong path for \(name)")
-                } else {
-                    #expect(path == nil, "The path for \(name) is not nil")
+                let directories: [(name: String, path: String?)] = [
+                    ("Frameworks", bundle.privateFrameworksPath),
+                    ("SharedFrameworks", bundle.sharedFrameworksPath),
+                    ("SharedSupport", bundle.sharedSupportPath),
+                    ("PlugIns", bundle.builtInPlugInsPath),
+                ]
+                for (name, path) in directories {
+                    if let expectedPath = expected.directory(name) {
+                        guard let path else { Issue.record("No path for \(name), \(layout)"); continue }
+                        #expect(!path.hasSuffix("/"), "The path for \(name) ends with a separator: \(path), \(layout)")
+                        #expect(relativePath(URL(filePath: path, directoryHint: .isDirectory), to: base) == expectedPath, "Wrong path for \(name), \(layout)")
+                    } else {
+                        #expect(path == nil, "The path for \(name) is not nil, \(layout)")
+                    }
                 }
             }
         }
@@ -180,33 +184,35 @@ private struct BundleDirectoryAccessorTests {
 
 #if FOUNDATION_FRAMEWORK
     /// The CoreFoundation functions give the same directories as the Foundation properties.
-    @Test(arguments: directoryLayouts)
-    func cfDirectoryURLs(layout: BundleTestLayout) throws {
-        let expected = ExpectedDirectories(layout: layout)
-        try BundleBuilder(layout: layout, resources: [.plainTextFile(PlainTextFile("a.txt"))]).test(folderName: layout.bundleName) { bundle in
-            let base = bundle.bundleURL
-            let cfBundle = try #require(CFBundleCreate(nil, base as CFURL))
+    @Test
+    func cfDirectoryURLs() throws {
+        for layout in directoryLayouts {
+            let expected = ExpectedDirectories(layout: layout)
+            try BundleBuilder(layout: layout, resources: [.plainTextFile(PlainTextFile("a.txt"))]).test(folderName: layout.bundleName) { bundle in
+                let base = bundle.bundleURL
+                guard let cfBundle = CFBundleCreate(nil, base as CFURL) else { Issue.record("No CFBundle for \(layout)"); return }
 
-            func url(_ copy: (CFBundle?) -> CFURL?) -> URL? {
-                copy(cfBundle) as URL?
-            }
+                func url(_ copy: (CFBundle?) -> CFURL?) -> URL? {
+                    copy(cfBundle) as URL?
+                }
 
-            #expect(url(CFBundleCopyBundleURL).map { relativePath($0, to: base) } == "")
-            #expect(url(CFBundleCopySupportFilesDirectoryURL).map { relativePath($0, to: base) } == expected.supportFiles)
-            #expect(url(CFBundleCopyResourcesDirectoryURL).map { relativePath($0, to: base) } == expected.resources)
+                #expect(url(CFBundleCopyBundleURL).map { relativePath($0, to: base) } == "", "\(layout)")
+                #expect(url(CFBundleCopySupportFilesDirectoryURL).map { relativePath($0, to: base) } == expected.supportFiles, "\(layout)")
+                #expect(url(CFBundleCopyResourcesDirectoryURL).map { relativePath($0, to: base) } == expected.resources, "\(layout)")
 
-            let directories: [(name: String, url: URL?)] = [
-                ("Frameworks", url(CFBundleCopyPrivateFrameworksURL)),
-                ("SharedFrameworks", url(CFBundleCopySharedFrameworksURL)),
-                ("SharedSupport", url(CFBundleCopySharedSupportURL)),
-                ("PlugIns", url(CFBundleCopyBuiltInPlugInsURL)),
-            ]
-            for (name, url) in directories {
-                if let expectedPath = expected.directory(name) {
-                    let url = try #require(url, "No URL for \(name)")
-                    #expect(relativePath(url, to: base) == expectedPath, "Wrong URL for \(name)")
-                } else {
-                    #expect(url == nil, "The URL for \(name) is not nil")
+                let directories: [(name: String, url: URL?)] = [
+                    ("Frameworks", url(CFBundleCopyPrivateFrameworksURL)),
+                    ("SharedFrameworks", url(CFBundleCopySharedFrameworksURL)),
+                    ("SharedSupport", url(CFBundleCopySharedSupportURL)),
+                    ("PlugIns", url(CFBundleCopyBuiltInPlugInsURL)),
+                ]
+                for (name, url) in directories {
+                    if let expectedPath = expected.directory(name) {
+                        guard let url else { Issue.record("No URL for \(name), \(layout)"); continue }
+                        #expect(relativePath(url, to: base) == expectedPath, "Wrong URL for \(name), \(layout)")
+                    } else {
+                        #expect(url == nil, "The URL for \(name) is not nil, \(layout)")
+                    }
                 }
             }
         }
