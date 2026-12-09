@@ -320,21 +320,23 @@ private let imageNames = [
 
 @Suite("Bundle Image Path Variants")
 private struct BundleImagePathVariantTests {
-    @Test(arguments: imageNames)
-    func noSuffix(name: ImageName) {
-        for suffix in [nil, "", ":", ":::::"] as [String?] {
-            #expect(BundleCache.loadedImagePathVariants(dyldImageSuffix: suffix, lastImagePathComponent: name.plain) == [name.plain], "suffix \(suffix ?? "nil")")
+    @Test func noSuffix() {
+        for name in imageNames {
+            for suffix in [nil, "", ":", ":::::"] as [String?] {
+                #expect(BundleCache.loadedImagePathVariants(dyldImageSuffix: suffix, lastImagePathComponent: name.plain) == [name.plain], "\(name.plain) suffix \(suffix ?? "nil")")
 
-            // The name of an image that is loaded with a suffix is not changed when no suffix is set
-            #expect(BundleCache.loadedImagePathVariants(dyldImageSuffix: suffix, lastImagePathComponent: name.withSuffix) == [name.withSuffix], "suffix \(suffix ?? "nil")")
+                // The name of an image that is loaded with a suffix is not changed when no suffix is set
+                #expect(BundleCache.loadedImagePathVariants(dyldImageSuffix: suffix, lastImagePathComponent: name.withSuffix) == [name.withSuffix], "\(name.plain) suffix \(suffix ?? "nil")")
+            }
         }
     }
 
-    @Test(arguments: imageNames)
-    func asanSuffix(name: ImageName) {
-        // Other suffixes and separators around the suffix of the image
-        for suffix in ["_asan", ":_asan", "_asan:", ":_asan:", ":::_asan:::", "_asan:_tsan", "_tsan:_asan", ":_asan::_tsan:"] {
-            #expect(BundleCache.loadedImagePathVariants(dyldImageSuffix: suffix, lastImagePathComponent: name.withSuffix) == [name.plain, name.withSuffix], "suffix \(suffix)")
+    @Test func asanSuffix() {
+        for name in imageNames {
+            // Other suffixes and separators around the suffix of the image
+            for suffix in ["_asan", ":_asan", "_asan:", ":_asan:", ":::_asan:::", "_asan:_tsan", "_tsan:_asan", ":_asan::_tsan:"] {
+                #expect(BundleCache.loadedImagePathVariants(dyldImageSuffix: suffix, lastImagePathComponent: name.withSuffix) == [name.plain, name.withSuffix], "\(name.plain) suffix \(suffix)")
+            }
         }
     }
 
@@ -447,78 +449,96 @@ private struct BundlePropertyListFilteringTests {
         try InfoDictionary.parsePropertyListDictionary(try data(format: format), keyPaths: infoPlistKeyPaths(keyPaths))
     }
 
-    @Test(arguments: formats) func valuesHaveSwiftTypes(format: PropertyListDecoder.PropertyListFormat) throws {
-        let result = try InfoDictionary.parsePropertyListDictionary(try data(format: format), keyPaths: InfoDictionary.keyPaths(ofTopLevelKeys: ["String", "Unicode", "Int", "Negative", "Double", "Bool", "Date", "Data"]))
-        #expect(result["String"] as? String == "value")
-        #expect(result["Unicode"] as? String == "h\u{E9}llo \u{2603} \u{1F600}")
-        #expect(result["Int"] as? Int == 42)
-        #expect(result["Negative"] as? Int == -7)
-        #expect(result["Double"] as? Double == 1.5)
-        #expect(result["Bool"] as? Bool == true)
-        #expect(result["Date"] as? Date == Date(timeIntervalSinceReferenceDate: 1000))
-        #expect(result["Data"] as? Data == Data([1, 2, 3]))
-        #expect(result.count == 8)
+    @Test func valuesHaveSwiftTypes() throws {
+        for format in Self.formats {
+            let result = try InfoDictionary.parsePropertyListDictionary(try data(format: format), keyPaths: InfoDictionary.keyPaths(ofTopLevelKeys: ["String", "Unicode", "Int", "Negative", "Double", "Bool", "Date", "Data"]))
+            #expect(result["String"] as? String == "value", "\(format)")
+            #expect(result["Unicode"] as? String == "h\u{E9}llo \u{2603} \u{1F600}", "\(format)")
+            #expect(result["Int"] as? Int == 42, "\(format)")
+            #expect(result["Negative"] as? Int == -7, "\(format)")
+            #expect(result["Double"] as? Double == 1.5, "\(format)")
+            #expect(result["Bool"] as? Bool == true, "\(format)")
+            #expect(result["Date"] as? Date == Date(timeIntervalSinceReferenceDate: 1000), "\(format)")
+            #expect(result["Data"] as? Data == Data([1, 2, 3]), "\(format)")
+            #expect(result.count == 8, "\(format)")
+        }
     }
 
 #if FOUNDATION_FRAMEWORK
-    @Test(arguments: formats) func numbersAreNSNumber(format: PropertyListDecoder.PropertyListFormat) throws {
-        let result = try InfoDictionary.parsePropertyListDictionary(try data(format: format), keyPaths: InfoDictionary.keyPaths(ofTopLevelKeys: ["Int", "Negative", "Double", "Bool"]))
-        for key in ["Int", "Negative", "Double", "Bool"] {
-            let value = try #require(result[key])
-            #expect(type(of: value) is NSNumber.Type, "\(key) is \(type(of: value))")
+    @Test func numbersAreNSNumber() throws {
+        for format in Self.formats {
+            let result = try InfoDictionary.parsePropertyListDictionary(try data(format: format), keyPaths: InfoDictionary.keyPaths(ofTopLevelKeys: ["Int", "Negative", "Double", "Bool"]))
+            for key in ["Int", "Negative", "Double", "Bool"] {
+                guard let value = result[key] else { Issue.record("\(format) \(key)"); continue }
+                #expect(type(of: value) is NSNumber.Type, "\(format) \(key) is \(type(of: value))")
+            }
         }
     }
 #endif // FOUNDATION_FRAMEWORK
 
-    @Test(arguments: formats) func readsEverythingWithoutKeyPaths(format: PropertyListDecoder.PropertyListFormat) throws {
-        let plist = try data(format: format)
-        let result = try InfoDictionary.parsePropertyListDictionary(plist)
-        #expect(propertyListValuesEqual(result, Self.fixture))
+    @Test func readsEverythingWithoutKeyPaths() throws {
+        for format in Self.formats {
+            let plist = try data(format: format)
+            let result = try InfoDictionary.parsePropertyListDictionary(plist)
+            #expect(propertyListValuesEqual(result, Self.fixture), "\(format)")
+        }
     }
 
-    @Test(arguments: formats) func onlyRequestedKeys(format: PropertyListDecoder.PropertyListFormat) throws {
-        #expect(propertyListValuesEqual(try parse([["String"], ["Int"]], format: format), ["String": "value", "Int": 42] as [String : Any]))
-        #expect(propertyListValuesEqual(try parse([["Missing"]], format: format), [:] as [String : Any]))
-        #expect(propertyListValuesEqual(try parse([], format: format), [:] as [String : Any]))
+    @Test func onlyRequestedKeys() throws {
+        for format in Self.formats {
+            #expect(propertyListValuesEqual(try parse([["String"], ["Int"]], format: format), ["String": "value", "Int": 42] as [String : Any]), "\(format)")
+            #expect(propertyListValuesEqual(try parse([["Missing"]], format: format), [:] as [String : Any]), "\(format)")
+            #expect(propertyListValuesEqual(try parse([], format: format), [:] as [String : Any]), "\(format)")
+        }
     }
 
-    @Test(arguments: formats) func nestedKeyPaths(format: PropertyListDecoder.PropertyListFormat) throws {
-        #expect(propertyListValuesEqual(try parse([["Dict", "x"]], format: format), ["Dict": ["x": 1]] as [String : Any]))
-        #expect(propertyListValuesEqual(try parse([["Dict", "z", "deep"], ["Dict", "y"]], format: format), ["Dict": ["y": 2, "z": ["deep": "d"]]] as [String : Any]))
-        // Everything below the last component of a path is included.
-        #expect(propertyListValuesEqual(try parse([["Dict", "z"]], format: format), ["Dict": ["z": ["deep": "d"]]] as [String : Any]))
+    @Test func nestedKeyPaths() throws {
+        for format in Self.formats {
+            #expect(propertyListValuesEqual(try parse([["Dict", "x"]], format: format), ["Dict": ["x": 1]] as [String : Any]), "\(format)")
+            #expect(propertyListValuesEqual(try parse([["Dict", "z", "deep"], ["Dict", "y"]], format: format), ["Dict": ["y": 2, "z": ["deep": "d"]]] as [String : Any]), "\(format)")
+            // Everything below the last component of a path is included.
+            #expect(propertyListValuesEqual(try parse([["Dict", "z"]], format: format), ["Dict": ["z": ["deep": "d"]]] as [String : Any]), "\(format)")
+        }
     }
 
-    @Test(arguments: formats) func arrayIndexes(format: PropertyListDecoder.PropertyListFormat) throws {
-        #expect(propertyListValuesEqual(try parse([["Array", "1"]], format: format), ["Array": ["b"]] as [String : Any]))
-        #expect(propertyListValuesEqual(try parse([["Array", "2"], ["Array", "0"]], format: format), ["Array": ["a", "c"]] as [String : Any]))
-        #expect(propertyListValuesEqual(try parse([["Array", "7"]], format: format), ["Array": []] as [String : Any]))
+    @Test func arrayIndexes() throws {
+        for format in Self.formats {
+            #expect(propertyListValuesEqual(try parse([["Array", "1"]], format: format), ["Array": ["b"]] as [String : Any]), "\(format)")
+            #expect(propertyListValuesEqual(try parse([["Array", "2"], ["Array", "0"]], format: format), ["Array": ["a", "c"]] as [String : Any]), "\(format)")
+            #expect(propertyListValuesEqual(try parse([["Array", "7"]], format: format), ["Array": []] as [String : Any]), "\(format)")
+        }
     }
 
-    @Test(arguments: formats) func wildcards(format: PropertyListDecoder.PropertyListFormat) throws {
-        #expect(propertyListValuesEqual(try parse([["Dict", "*"]], format: format), ["Dict": ["x": 1, "y": 2, "z": ["deep": "d"]]] as [String : Any]))
-        #expect(propertyListValuesEqual(try parse([["Prefix*"]], format: format), ["Prefix1": 1, "Prefix2": 2] as [String : Any]))
-        #expect(propertyListValuesEqual(try parse([["Dict", "z*", "deep"]], format: format), ["Dict": ["z": ["deep": "d"]]] as [String : Any]))
+    @Test func wildcards() throws {
+        for format in Self.formats {
+            #expect(propertyListValuesEqual(try parse([["Dict", "*"]], format: format), ["Dict": ["x": 1, "y": 2, "z": ["deep": "d"]]] as [String : Any]), "\(format)")
+            #expect(propertyListValuesEqual(try parse([["Prefix*"]], format: format), ["Prefix1": 1, "Prefix2": 2] as [String : Any]), "\(format)")
+            #expect(propertyListValuesEqual(try parse([["Dict", "z*", "deep"]], format: format), ["Dict": ["z": ["deep": "d"]]] as [String : Any]), "\(format)")
+        }
     }
 
     /// A path that goes on past a value that is not a container does not drop that value. The value is read whole, and a container at that depth that has no match in it is read as an empty one.
-    @Test(arguments: formats) func keyPathsPastTheEndOfAContainer(format: PropertyListDecoder.PropertyListFormat) throws {
-        #expect(propertyListValuesEqual(try parse([["String", "x"]], format: format), ["String": "value"] as [String : Any]))
-        #expect(propertyListValuesEqual(try parse([["Array", "0", "x"]], format: format), ["Array": ["a"]] as [String : Any]))
+    @Test func keyPathsPastTheEndOfAContainer() throws {
+        for format in Self.formats {
+            #expect(propertyListValuesEqual(try parse([["String", "x"]], format: format), ["String": "value"] as [String : Any]), "\(format)")
+            #expect(propertyListValuesEqual(try parse([["Array", "0", "x"]], format: format), ["Array": ["a"]] as [String : Any]), "\(format)")
 
-        var expected = Self.fixture
-        expected["Dict"] = ["x": 1]
-        expected["Array"] = [Any]()
-        #expect(propertyListValuesEqual(try parse([["*", "x"]], format: format), expected))
+            var expected = Self.fixture
+            expected["Dict"] = ["x": 1]
+            expected["Array"] = [Any]()
+            #expect(propertyListValuesEqual(try parse([["*", "x"]], format: format), expected), "\(format)")
+        }
     }
 
-    @Test(arguments: formats) func topLevelKeys(format: PropertyListDecoder.PropertyListFormat) throws {
-        let plist = try data(format: format)
-        let keys = try InfoDictionary.topLevelKeysOfPropertyList(plist)
-        #expect(keys == Set(Self.fixture.keys))
+    @Test func topLevelKeys() throws {
+        for format in Self.formats {
+            let plist = try data(format: format)
+            let keys = try InfoDictionary.topLevelKeysOfPropertyList(plist)
+            #expect(keys == Set(Self.fixture.keys), "\(format)")
 
-        #expect(try InfoDictionary.topLevelKeysOfPropertyList(try data(of: [String : Any](), format: format)) == [])
-        #expect(throws: (any Error).self) { try InfoDictionary.topLevelKeysOfPropertyList(try data(of: ["a"], format: format)) }
+            #expect(try InfoDictionary.topLevelKeysOfPropertyList(try data(of: [String : Any](), format: format)) == [], "\(format)")
+            #expect(throws: (any Error).self, "\(format)") { try InfoDictionary.topLevelKeysOfPropertyList(try data(of: ["a"], format: format)) }
+        }
     }
 
     @Test func xmlStringTable() throws {
@@ -667,63 +687,77 @@ private struct BundleStringsDictParsingTests {
         stringsDict.strings[key]
     }
 
-    @Test(arguments: formats) func readsStringsAndRules(format: PropertyListSerialization.PropertyListFormat) throws {
-        let stringsDict = try StringsDict(propertyList: try data(format: format), keys: nil)
-        #expect(stringsDict.allKeys == ["Plain", "Unicode", "Plural", "Width", "Star*", "StarOther", "*"])
-        #expect(plainString(stringsDict, "Plain") == "plain value")
-        #expect(plainString(stringsDict, "Unicode") == "h\u{E9}llo \u{2603} \u{1F600}")
-        guard case .rules(let plural) = stringsDict.rules["Plural"] else {
-            Issue.record("Plural is not a rule")
-            return
+    @Test func readsStringsAndRules() throws {
+        for format in Self.formats {
+            let stringsDict = try StringsDict(propertyList: try data(format: format), keys: nil)
+            #expect(stringsDict.allKeys == ["Plain", "Unicode", "Plural", "Width", "Star*", "StarOther", "*"], "\(format)")
+            #expect(plainString(stringsDict, "Plain") == "plain value", "\(format)")
+            #expect(plainString(stringsDict, "Unicode") == "h\u{E9}llo \u{2603} \u{1F600}", "\(format)")
+            guard case .rules(let plural) = stringsDict.rules["Plural"] else {
+                Issue.record("Plural is not a rule: \(format)")
+                continue
+            }
+            #expect(plural.localizedFormatRule != nil, "\(format)")
+            #expect(plural.variableWidthRule == nil, "\(format)")
+            guard case .rules(let width) = stringsDict.rules["Width"] else {
+                Issue.record("Width is not a rule: \(format)")
+                continue
+            }
+            #expect(width.variableWidthRule?.rules?.count == 2, "\(format)")
+            #expect(width.localizedFormatRule == nil, "\(format)")
         }
-        #expect(plural.localizedFormatRule != nil)
-        #expect(plural.variableWidthRule == nil)
-        guard case .rules(let width) = stringsDict.rules["Width"] else {
-            Issue.record("Width is not a rule")
-            return
-        }
-        #expect(width.variableWidthRule?.rules?.count == 2)
-        #expect(width.localizedFormatRule == nil)
     }
 
-    @Test(arguments: formats) func onlyRequestedKeys(format: PropertyListSerialization.PropertyListFormat) throws {
-        let plist = try data(format: format)
-        let some = try StringsDict(propertyList: plist, keys: ["Plain", "Plural"])
-        #expect(some.allKeys == ["Plain", "Plural"])
-        #expect(try StringsDict(propertyList: plist, keys: ["Missing"]).allKeys.isEmpty)
-        #expect(try StringsDict(propertyList: plist, keys: []).allKeys.isEmpty)
+    @Test func onlyRequestedKeys() throws {
+        for format in Self.formats {
+            let plist = try data(format: format)
+            let some = try StringsDict(propertyList: plist, keys: ["Plain", "Plural"])
+            #expect(some.allKeys == ["Plain", "Plural"], "\(format)")
+            #expect(try StringsDict(propertyList: plist, keys: ["Missing"]).allKeys.isEmpty, "\(format)")
+            #expect(try StringsDict(propertyList: plist, keys: []).allKeys.isEmpty, "\(format)")
+        }
     }
 
     /// A key in a stringsdict is never a pattern, unlike a key path of an Info.plist.
-    @Test(arguments: formats) func keysAreMatchedExactly(format: PropertyListSerialization.PropertyListFormat) throws {
-        let plist = try data(format: format)
-        #expect((try StringsDict(propertyList: plist, keys: ["Star*"])).allKeys == ["Star*"])
-        #expect((try StringsDict(propertyList: plist, keys: ["*"])).allKeys == ["*"])
-        #expect((try StringsDict(propertyList: plist, keys: ["Star"])).allKeys == [])
-    }
-
-    @Test(arguments: formats) func valuesOfUnrequestedKeysAreNotRead(format: PropertyListSerialization.PropertyListFormat) throws {
-        let plist = try data(of: ["Plain": "plain value", "Date": Date(timeIntervalSinceReferenceDate: 0), "Bool": true, "Real": 1.5, "Data": Data([1])] as [String : Any], format: format)
-        #expect(plainString(try StringsDict(propertyList: plist, keys: ["Plain"]), "Plain") == "plain value")
-        for key in ["Date", "Bool", "Real", "Data"] {
-            #expect(throws: (any Error).self, "\(key)") { try StringsDict(propertyList: plist, keys: [key]) }
+    @Test func keysAreMatchedExactly() throws {
+        for format in Self.formats {
+            let plist = try data(format: format)
+            #expect((try StringsDict(propertyList: plist, keys: ["Star*"])).allKeys == ["Star*"], "\(format)")
+            #expect((try StringsDict(propertyList: plist, keys: ["*"])).allKeys == ["*"], "\(format)")
+            #expect((try StringsDict(propertyList: plist, keys: ["Star"])).allKeys == [], "\(format)")
         }
-        #expect(throws: (any Error).self) { try StringsDict(propertyList: plist, keys: nil) }
     }
 
-    @Test(arguments: formats) func topLevelValueThatIsNotAStringOrDictionaryIsAnError(format: PropertyListSerialization.PropertyListFormat) throws {
-        #expect(throws: (any Error).self) { try StringsDict(propertyList: try data(of: ["Number": 5], format: format), keys: nil) }
-        #expect(throws: (any Error).self) { try StringsDict(propertyList: try data(of: ["Array": ["a"]], format: format), keys: nil) }
+    @Test func valuesOfUnrequestedKeysAreNotRead() throws {
+        for format in Self.formats {
+            let plist = try data(of: ["Plain": "plain value", "Date": Date(timeIntervalSinceReferenceDate: 0), "Bool": true, "Real": 1.5, "Data": Data([1])] as [String : Any], format: format)
+            #expect(plainString(try StringsDict(propertyList: plist, keys: ["Plain"]), "Plain") == "plain value", "\(format)")
+            for key in ["Date", "Bool", "Real", "Data"] {
+                #expect(throws: (any Error).self, "\(format) \(key)") { try StringsDict(propertyList: plist, keys: [key]) }
+            }
+            #expect(throws: (any Error).self, "\(format)") { try StringsDict(propertyList: plist, keys: nil) }
+        }
     }
 
-    @Test(arguments: formats) func topLevelValueMustBeADictionary(format: PropertyListSerialization.PropertyListFormat) throws {
-        #expect(throws: (any Error).self) { try StringsDict(propertyList: try data(of: ["a", "b"], format: format), keys: nil) }
-        #expect(throws: (any Error).self) { try StringsDict(propertyList: try data(of: "a string", format: format), keys: nil) }
+    @Test func topLevelValueThatIsNotAStringOrDictionaryIsAnError() throws {
+        for format in Self.formats {
+            #expect(throws: (any Error).self, "\(format)") { try StringsDict(propertyList: try data(of: ["Number": 5], format: format), keys: nil) }
+            #expect(throws: (any Error).self, "\(format)") { try StringsDict(propertyList: try data(of: ["Array": ["a"]], format: format), keys: nil) }
+        }
     }
 
-    @Test(arguments: formats) func dollarNullIsAString(format: PropertyListSerialization.PropertyListFormat) throws {
-        let stringsDict = try StringsDict(propertyList: try data(of: ["Key": "$null"], format: format), keys: nil)
-        #expect(plainString(stringsDict, "Key") == "$null")
+    @Test func topLevelValueMustBeADictionary() throws {
+        for format in Self.formats {
+            #expect(throws: (any Error).self, "\(format)") { try StringsDict(propertyList: try data(of: ["a", "b"], format: format), keys: nil) }
+            #expect(throws: (any Error).self, "\(format)") { try StringsDict(propertyList: try data(of: "a string", format: format), keys: nil) }
+        }
+    }
+
+    @Test func dollarNullIsAString() throws {
+        for format in Self.formats {
+            let stringsDict = try StringsDict(propertyList: try data(of: ["Key": "$null"], format: format), keys: nil)
+            #expect(plainString(stringsDict, "Key") == "$null", "\(format)")
+        }
     }
 
     @Test func oldStyleTextFormat() throws {
@@ -753,14 +787,16 @@ private struct BundleStringsDictParsingTests {
     }
 
     /// A stringsdict that was saved as UTF-16 starts with a byte order mark, and the XML parser reads UTF-8.
-    @Test(arguments: [false, true]) func utf16Encoding(bigEndian: Bool) throws {
-        let xml = "<?xml version=\"1.0\" encoding=\"UTF-16\"?><plist version=\"1.0\"><dict><key>Plain</key><string>h\u{E9}llo</string><key>Other</key><string>other</string></dict></plist>"
-        // The byte order mark is the first character, written in the byte order of the file
-        let plist = try #require(("\u{FEFF}" + xml).data(using: bigEndian ? .utf16BigEndian : .utf16LittleEndian))
-        #expect(plist.prefix(2) == (bigEndian ? Data([0xFE, 0xFF]) : Data([0xFF, 0xFE])))
-        #expect(plainString(try StringsDict(propertyList: plist, keys: nil), "Plain") == "h\u{E9}llo")
-        let some = try StringsDict(propertyList: plist, keys: ["Plain"])
-        #expect(some.allKeys == ["Plain"])
+    @Test func utf16Encoding() throws {
+        for bigEndian in [false, true] {
+            let xml = "<?xml version=\"1.0\" encoding=\"UTF-16\"?><plist version=\"1.0\"><dict><key>Plain</key><string>h\u{E9}llo</string><key>Other</key><string>other</string></dict></plist>"
+            // The byte order mark is the first character, written in the byte order of the file
+            guard let plist = (("\u{FEFF}" + xml).data(using: bigEndian ? .utf16BigEndian : .utf16LittleEndian)) else { Issue.record("\(bigEndian)"); continue }
+            #expect(plist.prefix(2) == (bigEndian ? Data([0xFE, 0xFF]) : Data([0xFF, 0xFE])), "\(bigEndian)")
+            #expect(plainString(try StringsDict(propertyList: plist, keys: nil), "Plain") == "h\u{E9}llo", "\(bigEndian)")
+            let some = try StringsDict(propertyList: plist, keys: ["Plain"])
+            #expect(some.allKeys == ["Plain"], "\(bigEndian)")
+        }
     }
 
     /// The sink keeps the strings of the top-level dictionary apart as it reads them, so a key that is in the file more than once has to be sorted out afterward. An XML property list keeps the last value for a key, as CoreFoundation does.

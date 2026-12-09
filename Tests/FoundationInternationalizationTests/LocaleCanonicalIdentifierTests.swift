@@ -226,10 +226,12 @@ private struct LocaleCanonicalIdentifierTests {
 
     ]
 
-    @Test(arguments: cases)
-    func canonicalLocaleIdentifier(testCase: (identifier: String, expected: String)) {
-        let actual = Locale._canonicalLocaleIdentifier(from: testCase.identifier)
-        #expect(actual == testCase.expected, "input \"\(testCase.identifier)\"")
+    @Test
+    func canonicalLocaleIdentifier() {
+        for testCase in Self.cases {
+            let actual = Locale._canonicalLocaleIdentifier(from: testCase.identifier)
+            #expect(actual == testCase.expected, "input \"\(testCase.identifier)\"")
+        }
     }
 
     @Test(arguments: [

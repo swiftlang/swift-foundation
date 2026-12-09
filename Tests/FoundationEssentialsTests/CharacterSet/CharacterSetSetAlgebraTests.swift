@@ -2890,16 +2890,20 @@ private struct CharacterSetStorageMatrixTests {
         #expect(a.set.intersection(a.set) == a.set)
     }
 
-    @Test(arguments: storageMatrixFixtures, storageMatrixFixtures)
-    func unionAndIntersectionAreCorrect(_ a: StorageMatrixFixture, _ b: StorageMatrixFixture) {
-        let union = a.set.union(b.set)
-        let intersection = a.set.intersection(b.set)
+    @Test
+    func unionAndIntersectionAreCorrect() {
+        for a in storageMatrixFixtures {
+            for b in storageMatrixFixtures {
+                let union = a.set.union(b.set)
+                let intersection = a.set.intersection(b.set)
 
-        #expect(Set(storageMatrixProbes.filter { union.contains($0) }) == a.containedProbes.union(b.containedProbes))
-        #expect(Set(storageMatrixProbes.filter { intersection.contains($0) }) == a.containedProbes.intersection(b.containedProbes))
-        #expect(union == b.set.union(a.set))
-        #expect(intersection == b.set.intersection(a.set))
-        #expect(union.intersection(a.set) == a.set)
-        #expect(intersection.union(a.set) == a.set)
+                #expect(Set(storageMatrixProbes.filter { union.contains($0) }) == a.containedProbes.union(b.containedProbes), "\(a) \(b)")
+                #expect(Set(storageMatrixProbes.filter { intersection.contains($0) }) == a.containedProbes.intersection(b.containedProbes), "\(a) \(b)")
+                #expect(union == b.set.union(a.set), "\(a) \(b)")
+                #expect(intersection == b.set.intersection(a.set), "\(a) \(b)")
+                #expect(union.intersection(a.set) == a.set, "\(a) \(b)")
+                #expect(intersection.union(a.set) == a.set, "\(a) \(b)")
+            }
+        }
     }
 }

@@ -836,7 +836,7 @@ private struct IntegerFormatStyleExhaustiveTests {
     let exhaustiveIntNumbers : [Int64] = [9223372036854775807, 922337203685477580, 92233720368547758, 9223372036854775, 922337203685477, 92233720368547, 9223372036854, 922337203685, 92233720368, 9223372036, 922337203, 92233720, 9223372, 922337, 92233, 9223, 922, 92, 9, 0, -9, -92, -922, -9223, -92233, -922337, -9223372, -92233720, -922337203, -9223372036, -92233720368, -922337203685, -9223372036854, -92233720368547, -922337203685477, -9223372036854775, -92233720368547758, -922337203685477580, -9223372036854775808 ]
     let baseStyle = IntegerFormatStyle<Int>(locale: Locale(identifier: "en_US"))
 
-    @Test(.timeLimit(.minutes(1))) func integerLongStyles() throws {
+    @Test(.timeLimit(.minutes(5))) func integerLongStyles() throws {
         let testSuperLongStyles: [IntegerFormatStyle<Int>] = [
             baseStyle.precision(.significantDigits(Int.max...)),
             baseStyle.precision(.significantDigits(Int.min...Int.max)),

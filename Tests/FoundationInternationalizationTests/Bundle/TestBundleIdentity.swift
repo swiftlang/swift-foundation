@@ -75,67 +75,73 @@ private final class BundleIdentityClassAnchor {}
 @Suite("Bundle Identity")
 private struct BundleIdentityTests {
     /// `bundlePath` and the paths derived from it never carry a trailing slash, and never contain a doubled separator.
-    @Test(arguments: BundleTestLayout.supported)
-    func bundlePathHasNoTrailingSlash(layout: BundleTestLayout) throws {
-        try BundleBuilder(layout: layout, infoPlist: ["CFBundleIdentifier" : makeIdentifier("trailingslash")]) {
-            PlainTextFile("myFile.txt")
-        }.testPath(folderName: layout.bundleName) { path in
-            // Precondition on the test fixture itself.
-            #expect(!path.hasSuffix("/"))
+    @Test
+    func bundlePathHasNoTrailingSlash() {
+        for layout in BundleTestLayout.supported {
+            do {
+                try BundleBuilder(layout: layout, infoPlist: ["CFBundleIdentifier" : makeIdentifier("trailingslash")]) {
+                    PlainTextFile("myFile.txt")
+                }.testPath(folderName: layout.bundleName) { path in
+                    // Precondition on the test fixture itself.
+                    #expect(!path.hasSuffix("/"), "\(layout)")
 
-            let expectedResourcePath = layout.relativeResourceDirectory().isEmpty ? path : path + "/" + layout.relativeResourceDirectory()
+                    let expectedResourcePath = layout.relativeResourceDirectory().isEmpty ? path : path + "/" + layout.relativeResourceDirectory()
 
-            // A wrapper bundle reports its resources directory with symbolic links resolved, its resource files through the WrappedBundle link, and has no framework, support or plug-in directories. The lookup tests cover those locations. The checks for trailing and doubled separators apply to every layout.
-            let checksLocation = !layout.isWrapper
-            func expectLocation(_ expectation: () throws -> Void) rethrows {
-                if checksLocation {
-                    try expectation()
-                }
-            }
-
-            for (label, bundle) in [
-                ("path", Bundle(path: path)),
-                ("path with trailing slash", Bundle(path: path + "/")),
-                ("url", Bundle(url: URL(filePath: path, directoryHint: .isDirectory))),
-            ] {
-                let bundle = try #require(bundle, "Could not create bundle from \(label)")
-
-                #expect(!bundle.bundlePath.hasSuffix("/"), "bundlePath from \(label) must not end with a separator: \(bundle.bundlePath)")
-                #expect(bundle.bundlePath == path, "bundlePath from \(label) does not match the requested path")
-
-                let resourcePath = try #require(bundle.resourcePath, "No resourcePath from \(label)")
-                #expect(!resourcePath.hasSuffix("/"), "resourcePath from \(label) must not end with a separator: \(resourcePath)")
-                #expect(!resourcePath.contains("//"), "resourcePath from \(label) contains a doubled separator: \(resourcePath)")
-                expectLocation {
-                    #expect(resourcePath == expectedResourcePath)
-                }
-
-                let filePath = try #require(bundle.path(forResource: "myFile", ofType: "txt"), "No resource path from \(label)")
-                #expect(!filePath.contains("//"), "Resource path from \(label) contains a doubled separator: \(filePath)")
-                expectLocation {
-                    #expect(filePath == expectedResourcePath + "/myFile.txt")
-                }
-
-                // The remaining directory properties are built from directory URLs too, so they must be reported the same way. These directories do not exist on disk, which does not stop the paths from being reported.
-                for (property, directoryPath) in [
-                    ("privateFrameworksPath", bundle.privateFrameworksPath),
-                    ("sharedFrameworksPath", bundle.sharedFrameworksPath),
-                    ("sharedSupportPath", bundle.sharedSupportPath),
-                    ("builtInPlugInsPath", bundle.builtInPlugInsPath),
-                ] {
-                    // A wrapper bundle has none of these
-                    guard let directoryPath else {
-                        expectLocation {
-                            #expect(Bool(false), "No \(property) from \(label)")
+                    // A wrapper bundle reports its resources directory with symbolic links resolved, its resource files through the WrappedBundle link, and has no framework, support or plug-in directories. The lookup tests cover those locations. The checks for trailing and doubled separators apply to every layout.
+                    let checksLocation = !layout.isWrapper
+                    func expectLocation(_ expectation: () throws -> Void) rethrows {
+                        if checksLocation {
+                            try expectation()
                         }
-                        continue
                     }
-                    #expect(!directoryPath.hasSuffix("/"), "\(property) from \(label) must not end with a separator: \(directoryPath)")
-                    #expect(!directoryPath.contains("//"), "\(property) from \(label) contains a doubled separator: \(directoryPath)")
-                    expectLocation {
-                        #expect(directoryPath.hasPrefix(path + "/"), "\(property) from \(label) is not inside the bundle: \(directoryPath)")
+
+                    for (label, bundle) in [
+                        ("path", Bundle(path: path)),
+                        ("path with trailing slash", Bundle(path: path + "/")),
+                        ("url", Bundle(url: URL(filePath: path, directoryHint: .isDirectory))),
+                    ] {
+                        let bundle = try #require(bundle, "Could not create bundle from \(label)")
+
+                        #expect(!bundle.bundlePath.hasSuffix("/"), "bundlePath from \(label) must not end with a separator: \(bundle.bundlePath) (\(layout))")
+                        #expect(bundle.bundlePath == path, "bundlePath from \(label) does not match the requested path (\(layout))")
+
+                        let resourcePath = try #require(bundle.resourcePath, "No resourcePath from \(label)")
+                        #expect(!resourcePath.hasSuffix("/"), "resourcePath from \(label) must not end with a separator: \(resourcePath) (\(layout))")
+                        #expect(!resourcePath.contains("//"), "resourcePath from \(label) contains a doubled separator: \(resourcePath) (\(layout))")
+                        expectLocation {
+                            #expect(resourcePath == expectedResourcePath, "\(layout)")
+                        }
+
+                        let filePath = try #require(bundle.path(forResource: "myFile", ofType: "txt"), "No resource path from \(label)")
+                        #expect(!filePath.contains("//"), "Resource path from \(label) contains a doubled separator: \(filePath) (\(layout))")
+                        expectLocation {
+                            #expect(filePath == expectedResourcePath + "/myFile.txt", "\(layout)")
+                        }
+
+                        // The remaining directory properties are built from directory URLs too, so they must be reported the same way. These directories do not exist on disk, which does not stop the paths from being reported.
+                        for (property, directoryPath) in [
+                            ("privateFrameworksPath", bundle.privateFrameworksPath),
+                            ("sharedFrameworksPath", bundle.sharedFrameworksPath),
+                            ("sharedSupportPath", bundle.sharedSupportPath),
+                            ("builtInPlugInsPath", bundle.builtInPlugInsPath),
+                        ] {
+                            // A wrapper bundle has none of these
+                            guard let directoryPath else {
+                                expectLocation {
+                                    #expect(Bool(false), "No \(property) from \(label) (\(layout))")
+                                }
+                                continue
+                            }
+                            #expect(!directoryPath.hasSuffix("/"), "\(property) from \(label) must not end with a separator: \(directoryPath) (\(layout))")
+                            #expect(!directoryPath.contains("//"), "\(property) from \(label) contains a doubled separator: \(directoryPath) (\(layout))")
+                            expectLocation {
+                                #expect(directoryPath.hasPrefix(path + "/"), "\(property) from \(label) is not inside the bundle: \(directoryPath) (\(layout))")
+                            }
+                        }
                     }
                 }
+            } catch {
+                Issue.record(error, "\(layout)")
             }
         }
     }
