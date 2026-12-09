@@ -249,7 +249,7 @@ extension StringFormatting {
                 currentArg = try currentArg.addingThrowingOverflow(1)
             }
         }
-        return Swift.max(maxArgs, currentArg)
+        return Swift.max(maxArgs, currentArg - 1)
     }
 
     static func writeArgumentValueKinds(
