@@ -1,9 +1,9 @@
 # Deprecate `String(utf8String:)` in favor of the standard library's validating initializers
 
-* Proposal: [SF-NNNN](NNNN-deprecate-string-utf8string.md)
+* Proposal: [SF-0043](NNNN-deprecate-string-utf8string.md)
 * Authors: [Nikita Tishakov](https://github.com/niktishakov)
-* Review Manager: TBD
-* Status: **Awaiting review**
+* Review Manager: [Jeremy Schonfeld](https://github.com/jmschonfeld)
+* Status: **Review: 2026-02-09...2026-12-16**
 * Implementation: [swiftlang/swift-corelibs-foundation#5690](https://github.com/swiftlang/swift-corelibs-foundation/pull/5690)
 * Review: ([pitch](https://forums.swift.org/t/91298))
 
