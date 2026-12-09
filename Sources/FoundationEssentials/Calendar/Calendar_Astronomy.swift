@@ -374,8 +374,8 @@ extension _CalendarAstronomy {
             guard time >= first && time < last else { return longitude }
             var index = Int(Int32(Double(winterSolsticeOffsets.count) * (time - first) / (last - first)))
             var current = Int32(time / 10_000.0)
-            while current < winterSolstice(index) { index -= 1 }
-            while current >= winterSolstice(index + 1) { index += 1 }
+            while index > 0 && current < winterSolstice(index) { index -= 1 }
+            while index < winterSolsticeOffsets.count - 2 && current >= winterSolstice(index + 1) { index += 1 }
             current -= winterSolstice(index)
             // The average times from a winter solstice to the next equinoxes and summer solstice, in units of 10 seconds.
             let springEquinox: Int32 = 768_903, summerSolstice: Int32 = 1_570_332, autumnEquinox: Int32 = 2_379_459
