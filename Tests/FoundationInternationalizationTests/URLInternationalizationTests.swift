@@ -55,6 +55,29 @@ private struct URLInternationalizationTests {
         #expect(url.fragment() == "f%20r")
     }
 
+    @Test func idnaMappingToInvalidHostCharacters() throws {
+        // UTS #46 maps these to ASCII characters that aren't allowed in a host, such as "/" or "%"
+        let strings = [
+            "https://a.example\u{FF0F}.b.example/",
+            "https://a.example\u{FF20}b.example/",
+            "https://a\u{FF03}b.example/",
+            "https://a\u{FF1F}b.example/",
+            "https://a\u{FF1A}80/",
+            "https://\u{FF3B}\u{FF1A}\u{FF1A}1\u{FF3D}/",
+            "https://a\u{FF3C}b.example/",
+            "https://a\u{00A0}b.example/",
+            "https://a.example\u{2100}.b.example/",
+            "https://a.example\u{FF05}2F.b.example/",
+        ]
+        for string in strings {
+            #expect(URL(string: string) == nil, "\(string)")
+        }
+
+        let url = try #require(URL(string: "https://\u{FF41}\u{FF01}b.example/"))
+        #expect(url.absoluteString == "https://a!b.example/")
+        #expect(url.host() == "a!b.example")
+    }
+
     @Test func componentsUnixDomainSocketOverWebSocketScheme() {
         var comp = URLComponents()
         comp.scheme = "ws+unix"

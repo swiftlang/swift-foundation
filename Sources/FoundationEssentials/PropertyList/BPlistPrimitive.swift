@@ -12,19 +12,19 @@
 
 
 // The existence of a ValidatedBPlistObjectIndex means that the contained object index is known to be valid for the bplist metadata it was created from, and does not need to be validated again.
-struct ValidatedBPlistObjectIndex: BitwiseCopyable, Hashable, Sendable {
-    let val: Int
+@frozen package struct ValidatedBPlistObjectIndex: BitwiseCopyable, Hashable, Sendable {
+    package let val: Int
 
     @_transparent
-    init(unchecked idx: Int) {
+    package init(unchecked idx: Int) {
         self.val = idx
     }
 }
 
 // The top-level type for obtaining BPlistMetadata values from binary plist data. Lives primarily to be the concrete storage of BPlistMetadata.
-internal struct BinaryPropertyList: ~Escapable, ~Copyable, ~Sendable {
+@frozen package struct BinaryPropertyList: ~Escapable, ~Copyable, ~Sendable {
     let rawTrailer: BPlistTrailer
-    let metadata: BPlistMetadata
+    package let metadata: BPlistMetadata
     let data: RawSpan
     
     @_lifetime(copy data)
@@ -34,7 +34,7 @@ internal struct BinaryPropertyList: ~Escapable, ~Copyable, ~Sendable {
         self.rawTrailer = rawTrailer
     }
     
-    var topLevelPrimitive: BPlistPrimitive {
+    package var topLevelPrimitive: BPlistPrimitive {
         @_lifetime(borrow self)
         get {
             return .init(metadata: metadata, bplistData: data, objectIndex: metadata.topObjectIndex)
@@ -42,7 +42,7 @@ internal struct BinaryPropertyList: ~Escapable, ~Copyable, ~Sendable {
     }
     
     @_lifetime(copy buffer)
-    init(_ buffer: RawSpan) throws {
+    package init(_ buffer: RawSpan) throws {
         guard let rawTrailer = BPlistMetadata.parseTopLevelInfo(from: buffer) else {
             throw BPlistError.corruptTopLevelInfo
         }
@@ -52,7 +52,7 @@ internal struct BinaryPropertyList: ~Escapable, ~Copyable, ~Sendable {
 
 }
 
-internal enum BPlistTypeMarker: UInt8, Sendable {
+@frozen package enum BPlistTypeMarker: UInt8, Sendable {
     case null = 0x00
     case `false` = 0x08
     case `true` = 0x09
@@ -127,7 +127,7 @@ typealias BPlistTrailer = (_unused0: UInt8, _unused1: UInt8, _unused2: UInt8, _u
 /// Metadata for a parsed bplist. Describes the object-offset table.
 ///
 /// `objectOffset(for:in:)` reads directly from the caller-supplied `bplistData` without additional bounds checks. Assuming the span is the same exact one the metadata was created from, this is safe because the existence of the `ValidatedBPlistObjectIndex` proves the index is in range, and the offset-table region was fully walked and validated at parse time.
-struct BPlistMetadata: Sendable {
+@frozen package struct BPlistMetadata: Sendable {
     let topObjectIndex: ValidatedBPlistObjectIndex
     let offsetTableOffset: Int
     let objectRefSize: Int
@@ -312,13 +312,13 @@ extension BPlistMetadata {
     }
 }
 
-internal struct BPlistPrimitive: ~Escapable, ~Sendable {
-    let metadata: BPlistMetadata
+@frozen package struct BPlistPrimitive: ~Escapable, ~Sendable {
+    package let metadata: BPlistMetadata
     let bplistData: RawSpan
-    let objectIndex: ValidatedBPlistObjectIndex
+    package let objectIndex: ValidatedBPlistObjectIndex
     let objectOffset: Int
     /// Decoded type marker, computed once at init. `nil` when the marker byte at `objectOffset` doesn't parse.
-    let type: BPlistTypeMarker?
+    package let type: BPlistTypeMarker?
 
     @_lifetime(copy bplistData)
     init(metadata: BPlistMetadata, bplistData: RawSpan, objectIndex: ValidatedBPlistObjectIndex) {
@@ -421,7 +421,7 @@ internal struct BPlistPrimitive: ~Escapable, ~Sendable {
     }
     
     /// Encapsulates all the data required to decode integers from bplist format.
-    struct EncodedInteger: ~Escapable {
+    @frozen package struct EncodedInteger: ~Escapable {
         // The span is expected to always be 8 bytes or less—historically we've never deserialized more than the last 8 bytes of an arbitrarily sized integer.
         // Since unsigned integers may be encoded as 128 bytes (with 64 high zeroes) to differentiate them from signed integers, the presence of those extra bytes is captured in `isUnsigned`.
         let span: RawSpan
@@ -445,7 +445,7 @@ internal struct BPlistPrimitive: ~Escapable, ~Sendable {
 
         /// Decode this integer encoding into a value of type `T`.
         /// Throws `BPlistError.corruptedValue` if the encoded value cannot be represented in `T`.
-        func intValue<T: FixedWidthInteger>(_ type: T.Type = Int.self) throws -> T {
+        package func intValue<T: FixedWidthInteger>(_ type: T.Type = Int.self) throws -> T {
             let bits = rawBits
             let result: T? = isUnsigned ? T(exactly: bits) : T(exactly: Int64(bitPattern: bits))
             guard let value = result else {
@@ -455,7 +455,7 @@ internal struct BPlistPrimitive: ~Escapable, ~Sendable {
         }
     }
 
-    var encodedInteger: EncodedInteger {
+    package var encodedInteger: EncodedInteger {
         @_lifetime(borrow self)
         get throws {
             guard type == .int else {
@@ -570,7 +570,7 @@ internal struct BPlistPrimitive: ~Escapable, ~Sendable {
     }
 
     /// Validated byte range of an `.asciiString` object's payload within `bplistData`, for callers that need `(offset, count)` rather than a `Span`.
-    var asciiStringPayloadRange: Range<Int> {
+    package var asciiStringPayloadRange: Range<Int> {
         get throws {
             guard type == .asciiString else {
                 throw BPlistError.typeMismatchOrInvalid(expected: "ASCII string", actual: type)
@@ -586,7 +586,7 @@ internal struct BPlistPrimitive: ~Escapable, ~Sendable {
         }
     }
 
-    var asciiStringSpan: Span<UInt8> {
+    package var asciiStringSpan: Span<UInt8> {
         @_lifetime(borrow self)
         get throws {
             guard type == .asciiString else {
@@ -609,7 +609,7 @@ internal struct BPlistPrimitive: ~Escapable, ~Sendable {
     }
 
     /// Encapsulates all the data required to decode any type of string from bplist format.
-    struct EncodedString: ~Escapable {
+    @frozen package struct EncodedString: ~Escapable {
         enum Kind {
             case ascii
             case utf16BE
@@ -688,7 +688,7 @@ internal struct BPlistPrimitive: ~Escapable, ~Sendable {
         }
 
         /// Decode this string encoding into a Swift `String`.
-        var stringValue: String {
+        package var stringValue: String {
             get throws {
                 if let validatedUTF8Span {
                     return String(copying: validatedUTF8Span)
@@ -719,7 +719,7 @@ internal struct BPlistPrimitive: ~Escapable, ~Sendable {
         }
 
         /// Returns whether this string encoding represents the same characters as `key`, without materializing a Swift `String`.
-        func equals(_ key: UTF8Span) -> Bool {
+        package func equals(_ key: UTF8Span) -> Bool {
             if let validatedUTF8Span {
                 return key.span.withUnsafeBufferPointer { buffer in
                     validatedUTF8Span.bytesEqual(to: buffer)
@@ -774,7 +774,7 @@ internal struct BPlistPrimitive: ~Escapable, ~Sendable {
         
     }
 
-    var encodedString: EncodedString {
+    package var encodedString: EncodedString {
         @_lifetime(borrow self)
         get throws {
             guard let type else {
@@ -899,13 +899,13 @@ internal struct BPlistPrimitive: ~Escapable, ~Sendable {
         }
     }
     
-    struct DictionaryIterator: ~Escapable {
+    @frozen package struct DictionaryIterator: ~Escapable {
         let range: Range<Int>
         let span: RawSpan
         let metadata: BPlistMetadata
         let fullSource: RawSpan
         let forward: Bool
-        let count: Int
+        package let count: Int
         let refSize: Int
         // Pair-index cursor. Forward: index of next pair to read. Reverse: one past the next pair (next read is `position - 1`).
         var position: Int
@@ -947,9 +947,9 @@ internal struct BPlistPrimitive: ~Escapable, ~Sendable {
             return (key: keyIndex, value: valueIndex)
         }
 
-        struct KeyValuePair: ~Escapable {
-            let key: BPlistPrimitive
-            let value: BPlistPrimitive
+        @frozen package struct KeyValuePair: ~Escapable {
+            package let key: BPlistPrimitive
+            package let value: BPlistPrimitive
 
             @_lifetime(copy key, copy value)
             init(key: BPlistPrimitive, value: BPlistPrimitive) {
@@ -959,7 +959,7 @@ internal struct BPlistPrimitive: ~Escapable, ~Sendable {
         }
 
         @_lifetime(copy self)
-        mutating func next() throws -> KeyValuePair? {
+        package mutating func next() throws -> KeyValuePair? {
             let pairIdx: Int
             if forward {
                 guard position < count else { return nil }
@@ -1046,7 +1046,7 @@ internal struct BPlistPrimitive: ~Escapable, ~Sendable {
         }
     }
     
-    var dictionaryIterator: DictionaryIterator {
+    package var dictionaryIterator: DictionaryIterator {
         @_lifetime(copy self)
         get throws {
             return try .init(uncheckedRange: dictionarySpanRange, of: self.bplistData, metadata: self.metadata)

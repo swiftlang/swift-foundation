@@ -471,8 +471,7 @@ internal final class ListFormatterImpl: Sendable {
         let openBrace = UInt8(ascii: "{"), closeBrace = UInt8(ascii: "}")
         let zero = UInt8(ascii: "0"), one = UInt8(ascii: "1")
         var pattern = pattern
-        var result = [UInt8]()
-        result.reserveCapacity(pattern.utf8.count + s0.utf8.count + s1.utf8.count)
+        var result = Bytes(capacity: pattern.utf8.count + s0.utf8.count + s1.utf8.count)
         pattern.withUTF8 { utf8 in
             let n = utf8.count
             var i = 0
@@ -482,7 +481,7 @@ internal final class ListFormatterImpl: Sendable {
                     (utf8[i + 1] == zero || utf8[i + 1] == one),
                     utf8[i + 2] == closeBrace
                 {
-                    result.append(contentsOf: (utf8[i + 1] == zero ? s0 : s1).utf8)
+                    result.append(copying: (utf8[i + 1] == zero ? s0 : s1).utf8Span.span.bytes)
                     i += 3
                     continue
                 }
@@ -490,7 +489,7 @@ internal final class ListFormatterImpl: Sendable {
                 i += 1
             }
         }
-        return String(decoding: result, as: UTF8.self)
+        return String(_capacity: result.count) { $0._append(copying: result.span) }
     }
 
     /// Wrap an item in FSI/PDI isolates when it contains directional content

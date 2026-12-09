@@ -23,7 +23,7 @@ private func plistFormatError(_ message: String) -> any Error {
 #endif
 }
 
-enum PropertyListFormatDetection {
+package enum PropertyListFormatDetection {
     /// Whether `buffer` is big enough to be a binary property list, and starts with its magic number.
     private static func hasBinaryPropertyListMagicAndSize(_ buffer: BufferView<UInt8>) -> Bool {
         guard buffer.count >= MemoryLayout<BPlistTrailer>.size + 8 + 1 else {
@@ -211,8 +211,22 @@ enum PropertyListFormatDetection {
         return try closure(string.utf16)
     }
     
+    /// Detect the enoding in the `data` and call the appropriate closure for the type of property list.
+    ///
+    /// `binaryPlist` is for data that starts like a binary property list; the caller reads the original bytes. `xml` gets the UTF-8 bytes of an XML property list, converted from the original encoding if needed, and the bytes are valid only during the call. `openstep` gets the contents of an old-style text property list as UTF-16.
+    package static func detectFormat<T>(for data: Data,
+                                        binaryPlist: () throws -> T,
+                                        xml: (RawSpan) throws -> T,
+                                        openstep: (String.UTF16View) throws -> T) rethrows -> T {
+        try detectFormatAndConvertEncoding(for: data, binaryPlist: { _ in
+            try binaryPlist()
+        }, xml: { utf8Buffer in
+            try xml(utf8Buffer.bytes)
+        }, openstep: openstep)
+    }
+
     /// Parse `data` as an old-style (OpenStep) property list, and return the dictionaries, arrays, strings and data in it. Binary and XML property lists are errors.
-    static func parseOpenStepPropertyList(from data: Data) throws -> OpenStepPlistValue {
+    package static func parseOpenStepPropertyList(from data: Data) throws -> OpenStepPlistValue {
         try detectFormatAndConvertEncoding(for: data, binaryPlist: { _ -> OpenStepPlistValue in
             throw OpenStepPlistError("The property list is in the binary format.")
         }, xml: { _ -> OpenStepPlistValue in
@@ -466,7 +480,7 @@ open class PropertyListDecoder {
     }
 
     /// Parse `data` as an old-style (OpenStep) property list, and return the dictionaries, arrays, strings and data in it. Binary and XML property lists are errors.
-    internal static func parseOpenStepPropertyList(from data: Data) throws -> Any {
+    package static func parseOpenStepPropertyList(from data: Data) throws -> Any {
         try PropertyListFormatDetection.parseOpenStepPropertyList(from: data).anyValue
     }
 

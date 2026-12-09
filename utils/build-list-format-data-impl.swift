@@ -434,20 +434,29 @@ func writeFile(_ contents: String, to path: String) {
 
 // MARK: - Helpers
 
-// A string pool as two tables: `<name>Bytes`, the UTF-8 bytes of every string,
-// one string per line with the string in a comment, and `<name>Offsets`, where
-// each string starts, plus the end.
+// A string pool as two tables: `<name>Bytes`, a `StaticString` of every string's
+// UTF-8 text, one string per line, and `<name>Offsets`, where each string
+// starts, plus the end.
 func stringPool(_ strings: [String], name: String, comment: String) -> String {
-    var bytes = ""
+    var lines: [String] = []
     var offsets = [0]
     for string in strings {
-        let utf8 = Array(string.utf8)
-        bytes += "        " + utf8.map { String(format: "0x%02X,", $0) }.joined(separator: " ") + " // \(swiftStringLiteral(string))\n"
-        offsets.append(offsets.last! + utf8.count)
+        var line = ""
+        for scalar in string.unicodeScalars {
+            switch scalar {
+            case "\\": line += "\\\\"
+            case "\"": line += "\\\""
+            case " " ... "~": line.unicodeScalars.append(scalar)
+            default: line += "\\u{\(String(scalar.value, radix: 16, uppercase: true))}"
+            }
+        }
+        lines.append(line)
+        offsets.append(offsets.last! + string.utf8.count)
     }
     precondition(offsets.last! <= Int(UInt16.max), "\(name) pool exceeds UInt16 offsets")
     var out = "    // \(comment)\n"
-    out += "    internal static let \(name)Bytes: InlineArray<\(offsets.last!), UInt8> = [\n" + bytes + "    ]\n\n"
+    // End each line but the last with a backslash so the line breaks aren't part of the string.
+    out += "    internal static let \(name)Bytes: StaticString = \"\"\"\n        " + lines.joined(separator: "\\\n        ") + "\n        \"\"\"\n\n"
     out += "    // Where each string in `\(name)Bytes` starts, then where the last one ends.\n"
     out += "    internal static let \(name)Offsets: InlineArray<\(offsets.count), UInt16> = [\n"
     for start in stride(from: 0, to: offsets.count, by: 16) {

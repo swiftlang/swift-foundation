@@ -30,6 +30,10 @@ static inline char** _platform_shims__environ(void) {
 }
 #endif
 
+#if defined(__FreeBSD__)
+#include <sys/sysctl.h>
+#endif
+
 #if __has_include(<mach/vm_page_size.h>)
 #include <mach/vm_page_size.h>
 static inline vm_size_t _platform_shims_vm_size(void) {
@@ -70,6 +74,8 @@ static inline char * _Nonnull _platform_shims_dirent_d_name(struct dirent * _Non
 
 static inline uint8_t _platform_shims_DT_DIR(void) { return DT_DIR; }
 static inline uint8_t _platform_shims_DT_UNKNOWN(void) { return DT_UNKNOWN; }
+static inline uint8_t _platform_shims_DT_REG(void) { return DT_REG; }
+static inline uint8_t _platform_shims_DT_LNK(void) { return DT_LNK; }
 static inline int32_t _platform_shims_O_CREAT(void) { return O_CREAT; }
 static inline int32_t _platform_shims_O_EXCL(void) { return O_EXCL; }
 static inline int32_t _platform_shims_O_TRUNC(void) { return O_TRUNC; }

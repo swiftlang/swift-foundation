@@ -13,7 +13,7 @@
 // MARK: - ParseEventVocabulary
 
 /// The event alphabet a `ParseEventSource` emits and a `ParseEventSink` consumes. Format-specific: `JSONVocabulary`, `BPlistVocabulary`, `XMLPlistVocabulary` each pair their scalar enum with their key-view type. A `Source` and `Sink` are compatible when their `Vocabulary` associated types match.
-protocol ParseEventVocabulary {
+package protocol ParseEventVocabulary {
     associatedtype Scalar: ~Copyable, ~Escapable
     associatedtype KeyView: ~Copyable, ~Escapable
     associatedtype UnkeyedContainerKind = Void
@@ -365,7 +365,7 @@ extension ParseEventSource where Self: ~Copyable & ~Escapable, Filter: ~Copyable
 /// Materializes parse output. The driver owns two shared fragment arenas (keys and values) plus a frame stack; the sink is handed append-only accumulators over those arenas and read-only spans at finalize time.
 ///
 /// `KeyFragment` and `ValueFragment` are the sink's per-child accumulator element types for the keys and values of a container, if any. A sink that only accepts strings can use `String` for both. `ContainerFragment` is what a finalized container is: a nested one is handed to `acceptContainer`, which can turn it into a `ValueFragment` or reject it, and the root one is handed to `acceptTopLevelContainer`.
-protocol ParseEventSink: ~Copyable {
+package protocol ParseEventSink: ~Copyable {
     associatedtype Vocabulary: ParseEventVocabulary
     associatedtype KeyFragment = ValueFragment
     associatedtype ValueFragment
@@ -408,38 +408,38 @@ protocol ParseEventSink: ~Copyable {
 }
 
 extension ParseEventSink where Self: ~Copyable {
-    mutating func tryEmitCachedForKey(_ key: Int, into accumulator: inout ParseEventAccumulator<ValueFragment>) throws -> Bool { false }
-    mutating func beginUnkeyedContainer(cacheKey: Int?) throws {}
-    mutating func beginKeyedContainer(cacheKey: Int?) throws {}
-    mutating func finalizeUnkeyedContainer(values: borrowing Span<ValueFragment>, cacheKey: Int?, kind: Vocabulary.UnkeyedContainerKind) throws -> ContainerFragment {
+    package mutating func tryEmitCachedForKey(_ key: Int, into accumulator: inout ParseEventAccumulator<ValueFragment>) throws -> Bool { false }
+    package mutating func beginUnkeyedContainer(cacheKey: Int?) throws {}
+    package mutating func beginKeyedContainer(cacheKey: Int?) throws {}
+    package mutating func finalizeUnkeyedContainer(values: borrowing Span<ValueFragment>, cacheKey: Int?, kind: Vocabulary.UnkeyedContainerKind) throws -> ContainerFragment {
         try finalizeUnkeyedContainer(values: values, cacheKey: cacheKey)
     }
-    mutating func finalizeKeyedContainer(keys: borrowing Span<KeyFragment>, values: borrowing Span<ValueFragment>, cacheKey: Int?, kind: Vocabulary.KeyedContainerKind) throws -> ContainerFragment {
+    package mutating func finalizeKeyedContainer(keys: borrowing Span<KeyFragment>, values: borrowing Span<ValueFragment>, cacheKey: Int?, kind: Vocabulary.KeyedContainerKind) throws -> ContainerFragment {
         try finalizeKeyedContainer(keys: keys, values: values, cacheKey: cacheKey)
     }
 }
 
 extension ParseEventSink where Self: ~Copyable, ContainerFragment == ValueFragment {
-    mutating func acceptTopLevelContainer(_ container: consuming ContainerFragment) throws {
+    package mutating func acceptTopLevelContainer(_ container: consuming ContainerFragment) throws {
         try acceptTopLevel(container)
     }
 }
 
 extension ParseEventSink where Self: ~Copyable, KeyFragment == ValueFragment {
-    func releaseKeyFragment(_ fragment: consuming KeyFragment) {
+    package func releaseKeyFragment(_ fragment: consuming KeyFragment) {
         releaseValueFragment(fragment)
     }
 }
 
 extension ParseEventSink where Self: ~Copyable, ValueFragment == Void {
     /// Void-fragment sinks (map builders, NullSink) already have their output as a side effect of the events; the root callback is a no-op.
-    mutating func acceptTopLevel(_ value: consuming Void) throws {}
+    package mutating func acceptTopLevel(_ value: consuming Void) throws {}
 }
 
 // MARK: - ParseEventAccumulator
 
 /// Append-only handle over one of the driver's fragment arenas. Handed to the sink during a leaf/key/finalize call so it can push (or not) without seeing the underlying storage.
-struct ParseEventAccumulator<Fragment>: ~Copyable, ~Escapable {
+package struct ParseEventAccumulator<Fragment>: ~Copyable, ~Escapable {
     var storage: MutableRef<UniqueArray<Fragment>>
 
     @_lifetime(copy storage)
@@ -447,7 +447,7 @@ struct ParseEventAccumulator<Fragment>: ~Copyable, ~Escapable {
         self.storage = storage
     }
 
-    mutating func append(_ fragment: consuming Fragment) {
+    package mutating func append(_ fragment: consuming Fragment) {
         storage.value.append(fragment)
     }
 }
