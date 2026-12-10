@@ -4659,6 +4659,12 @@ private struct URLTests {
 
             url = base.appending(path: "a/does-no-exist/../final", directoryHint: .notDirectory)
             #expect(url.standardizedFileURL.pathComponents.suffix(2) == ["a", "final"])
+
+            #if canImport(Darwin)
+            // Ensure that the required behavior above does not interfere with automount prefix exclusion
+            url = URL(filePath: "/tmp/does-not-exist/../final", directoryHint: .notDirectory)
+            #expect(url.standardizedFileURL.path == "/tmp/final")
+            #endif
         }
     }
     #endif

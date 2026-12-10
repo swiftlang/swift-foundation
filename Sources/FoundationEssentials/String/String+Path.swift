@@ -571,8 +571,12 @@ extension String {
                 let isExcluded = String._automountExclusionList.contains {
                     newPath._hasPathPrefix($0)
                 }
-                if !isExcluded && FileManager.default.fileExists(atPath: String(newPath)) {
-                    result = String(newPath)
+                if !isExcluded {
+                    let endOfFirstComponent = newPath.utf8.dropFirst().firstIndex(of: UInt8(ascii: "/")) ?? newPath.endIndex
+                    let firstComponent = String(newPath.prefix(upTo: endOfFirstComponent))
+                    if FileManager.default.fileExists(atPath: firstComponent) {
+                        result = String(newPath)
+                    }
                 }
                 break
             }
