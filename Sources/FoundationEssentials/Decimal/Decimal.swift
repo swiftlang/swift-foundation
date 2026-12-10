@@ -393,6 +393,14 @@ extension Decimal {
             return i
         }
     }
+
+    /// Calls `body` with the ASCII digits of the significand. The digits end in zeros only if the decimal isn't compact, such as "150" for 150 times 10 to the power -2.
+    package func _withSignificandASCIIDigits<R>(_ body: (_ digits: Span<UInt8>) -> R) -> R {
+        var digits = [39 of UTF8.CodeUnit](repeating: 0x30 /* "0" */)
+        var span = digits.mutableSpan, bytes = span.mutableBytes
+        let range = self._significand._ascii(&bytes)
+        return body(digits.span.extracting(range))
+    }
 }
 
 extension Decimal {

@@ -42,6 +42,7 @@ target_sources(FoundationInternationalization PRIVATE
     Number/IntegerParseStrategy.swift
     Number/NumberAttributedFormat.swift
     Number/NumberFormatStyleConfiguration.swift
+    Number/NumberPatternFormatter.swift
     
     ByteCountFormatStyle.swift
     Duration+Formatting.swift

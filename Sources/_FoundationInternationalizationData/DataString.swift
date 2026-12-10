@@ -50,8 +50,20 @@ package struct DataString<Table: LocaleDataTable> : Sendable {
     /// The number of bytes in the string's UTF-8.
     package var utf8Count: Int { Int(entry & 0xFF) }
 
+    var digitValue: Int? {
+        isEmpty ? nil : Int(UInt8(truncatingIfNeeded: entry >> 8) &- UInt8(ascii: "0"))
+    }
+
     /// Appends the string's UTF-8 to `output`, which needs `utf8Count` bytes of free capacity.
     package func append(to output: inout OutputRawSpan) {
+        withUTF8 { utf8 in
+            for i in utf8.indices {
+                output.append(utf8[i])
+            }
+        }
+    }
+
+    func append(to output: inout OutputSpan<UInt8>) {
         withUTF8 { utf8 in
             for i in utf8.indices {
                 output.append(utf8[i])
