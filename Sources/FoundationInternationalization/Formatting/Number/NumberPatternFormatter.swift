@@ -464,7 +464,7 @@ final class NumberPatternFormatter : Sendable {
         return count
     }
 
-    // Represent a value of is (−1)^sign × coefficient × 10^exponent.
+    // Represent a value of (−1)^sign × coefficient × 10^exponent.
     struct FormatterNumber {
 
         // We use a separate `sign` in additional to `coefficient` to account for negative zero, which isn't supported by Decimal
@@ -479,9 +479,8 @@ final class NumberPatternFormatter : Sendable {
         private(set) var exponent: Int
 
         init(_ value: Double) {
-            // Read the shortest digits that convert back to `value` from `description`, because ICU formats a double from those digits. For example, 0.1 is "1" times 10 to the power -1, not 0.1000000000000000055511151231257827. `Decimal(Double)` doesn't give the shortest digits, and no public API gives them without creating a string.
-            // There are at most 17 digits, so they fit in `UInt64`.
-            var digits: UInt64 = 0
+            // FIXME: We need to go through `description` to get the shortest digits that convert back to `value`. Switch to use `Decimal(Double)` when it supports this.
+            var digits: UInt64 = 0 // There are at most 17 digits, so they fit in `UInt64`.
             var exponent = 0
             var seenPoint = false
             var utf8 = value.magnitude.description.utf8[...]
@@ -571,7 +570,7 @@ final class NumberPatternFormatter : Sendable {
 
             if places > digitCount {
                 // A non-negative n where n < 10^(power - 1) rounds to 0, or to 10^power when rounding away from zero.
-                // Knowing that we can add a shortcut here, also bypassing the overflowing risk in `coefficient._round`
+                // Knowing that, we can add a shortcut here, also bypassing the overflowing risk in `coefficient._round`
                 self = FormatterNumber(sign: sign, value: mode == .up ? 1 : 0, exponent: power)
             } else {
                 self = FormatterNumber(sign: sign, value: (try? coefficient._round(scale: -places, roundingMode: mode)) ?? coefficient, exponent: exponent)
