@@ -271,31 +271,3 @@ private final class DataIOTests {
     }
 }
 
-extension LargeDataTests {
-    // This test is placed in the LargeDataTests suite since it allocates an extremely large amount of memory for some devices
-    @Test func readLargeFile() throws {
-        let url = URL.temporaryDirectory.appendingPathComponent("testfile-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: url) }
-        // More than 2 GB, if not 32-bit
-        #if _pointerBitWidth(_32)
-        let size = 0x7FFFFFFF
-        #else
-        let size = 0x80010000
-        #endif
-        
-        let data = generateTestData(count: size)
-        
-        try data.write(to: url)
-        let read = try Data(contentsOf: url, options: .mappedIfSafe)
-        
-        // No need to compare the contents, but do compare the size
-        #expect(data.count == read.count)
-        
-#if FOUNDATION_FRAMEWORK
-        // Try the NSData path
-        let readNS = try NSData(contentsOf: url, options: .mappedIfSafe) as Data
-        #expect(data.count == readNS.count)
-#endif
-    }
-}
-

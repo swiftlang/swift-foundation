@@ -42,37 +42,41 @@ private struct ChineseFamilyCalendarTests {
 
     // MARK: Dates
 
-    @Test(arguments: lunarDates)
-    func knownDate(_ lunar: LunarDate) {
-        let calendar = Self.calendar(lunar.identifier)
-        let date = Self.date(lunar.gregorian)
-        let components = calendar.dateComponents([.era, .year, .month, .day, .isLeapMonth, .dayOfYear, .weekOfYear, .yearForWeekOfYear], from: date)
-        #expect(components.era == lunar.era, "\(lunar)")
-        #expect(components.year == lunar.year, "\(lunar)")
-        #expect(components.month == lunar.month, "\(lunar)")
-        #expect(components.isLeapMonth == lunar.isLeapMonth, "\(lunar)")
-        #expect(components.day == lunar.day, "\(lunar)")
-        #expect(components.dayOfYear == lunar.dayOfYear, "\(lunar)")
-        #expect(components.weekOfYear == lunar.weekOfYear, "\(lunar)")
-        #expect(components.yearForWeekOfYear == lunar.yearForWeekOfYear, "\(lunar)")
-        // The fields name the same instant again, in the field form and in the week form.
-        var fields = DateComponents(era: lunar.era, year: lunar.year, month: lunar.month, day: lunar.day, hour: 12)
-        fields.isLeapMonth = lunar.isLeapMonth
-        #expect(calendar.date(from: fields) == date, "\(lunar)")
-        let week = DateComponents(era: lunar.era, hour: 12, weekday: calendar.dateComponents([.weekday], from: date).weekday, weekOfYear: lunar.weekOfYear, yearForWeekOfYear: lunar.yearForWeekOfYear)
-        #expect(calendar.date(from: week) == date, "\(lunar)")
+    @Test
+    func knownDate() {
+        for lunar in lunarDates {
+            let calendar = Self.calendar(lunar.identifier)
+            let date = Self.date(lunar.gregorian)
+            let components = calendar.dateComponents([.era, .year, .month, .day, .isLeapMonth, .dayOfYear, .weekOfYear, .yearForWeekOfYear], from: date)
+            #expect(components.era == lunar.era, "\(lunar)")
+            #expect(components.year == lunar.year, "\(lunar)")
+            #expect(components.month == lunar.month, "\(lunar)")
+            #expect(components.isLeapMonth == lunar.isLeapMonth, "\(lunar)")
+            #expect(components.day == lunar.day, "\(lunar)")
+            #expect(components.dayOfYear == lunar.dayOfYear, "\(lunar)")
+            #expect(components.weekOfYear == lunar.weekOfYear, "\(lunar)")
+            #expect(components.yearForWeekOfYear == lunar.yearForWeekOfYear, "\(lunar)")
+            // The fields name the same instant again, in the field form and in the week form.
+            var fields = DateComponents(era: lunar.era, year: lunar.year, month: lunar.month, day: lunar.day, hour: 12)
+            fields.isLeapMonth = lunar.isLeapMonth
+            #expect(calendar.date(from: fields) == date, "\(lunar)")
+            let week = DateComponents(era: lunar.era, hour: 12, weekday: calendar.dateComponents([.weekday], from: date).weekday, weekOfYear: lunar.weekOfYear, yearForWeekOfYear: lunar.yearForWeekOfYear)
+            #expect(calendar.date(from: week) == date, "\(lunar)")
+        }
     }
 
     // The first day of each month, including the months where the three calendars give different dates.
-    @Test(arguments: monthStarts)
-    func monthStart(_ start: MonthStart) {
-        let calendar = Self.calendar(start.identifier)
-        var fields = DateComponents(era: start.era, year: start.year, month: start.month, day: 1, hour: 12)
-        fields.isLeapMonth = start.isLeapMonth
-        #expect(calendar.date(from: fields) == Self.date(start.gregorian), "\(start)")
-        // The day before is the last day of the month before, which has 29 or 30 days.
-        let dayBefore = calendar.dateComponents([.day], from: Self.date(start.gregorian).addingTimeInterval(-86400)).day
-        #expect(dayBefore == 29 || dayBefore == 30, "\(start)")
+    @Test
+    func monthStart() {
+        for start in monthStarts {
+            let calendar = Self.calendar(start.identifier)
+            var fields = DateComponents(era: start.era, year: start.year, month: start.month, day: 1, hour: 12)
+            fields.isLeapMonth = start.isLeapMonth
+            #expect(calendar.date(from: fields) == Self.date(start.gregorian), "\(start)")
+            // The day before is the last day of the month before, which has 29 or 30 days.
+            let dayBefore = calendar.dateComponents([.day], from: Self.date(start.gregorian).addingTimeInterval(-86400)).day
+            #expect(dayBefore == 29 || dayBefore == 30, "\(start)")
+        }
     }
 
     // Every day in a span of years: the fields of the day name the day again.
@@ -171,34 +175,38 @@ private struct ChineseFamilyCalendarTests {
     private static let extremeValues = [Int.min, Int.min + 1, Int.min / 2, -(1 << 40), 1 << 40, Int.max / 2, Int.max - 1]
     private static let extremeInputs = extremeFields.flatMap { field in extremeValues.map { (field: field, value: $0) } }
 
-    // Every field with a value near the limits of Int goes through date(from:), add and roll. The test checks only that none of them traps. Each pair of field and value is its own case.
-    @Test(arguments: identifiers, extremeInputs)
-    func extremeValuesDoNotTrap(_ identifier: Calendar.Identifier, _ input: (field: Calendar.Component, value: Int)) {
-        let calendar = Self.calendar(identifier)
-        let starts = [Self.date((2026, 10, 7)), Self.date((1938, 5, 1))]
-        var dayOfYearBase = DateComponents(year: 40, month: 1)
-        dayOfYearBase.dayOfYear = 1
-        let bases = [
-            DateComponents(era: 78, year: 40, month: 1, day: 1),
-            DateComponents(era: 78, year: 40, month: 1, weekday: 1, weekdayOrdinal: 1),
-            DateComponents(year: 40, weekday: 1, weekOfYear: 1),
-            DateComponents(year: 40, month: 1, weekday: 1, weekOfMonth: 1),
-            DateComponents(weekday: 1, weekOfYear: 1, yearForWeekOfYear: 4700),
-            dayOfYearBase,
-        ]
-        for base in bases {
-            var components = base
-            components.setValue(input.value, for: input.field)
-            _ = calendar.date(from: components)
+    // Every field with a value near the limits of Int goes through date(from:), add and roll. The test checks only that none of them traps, for each pair of field and value.
+    @Test
+    func extremeValuesDoNotTrap() {
+        for identifier in Self.identifiers {
+            for input in Self.extremeInputs {
+                let calendar = Self.calendar(identifier)
+                let starts = [Self.date((2026, 10, 7)), Self.date((1938, 5, 1))]
+                var dayOfYearBase = DateComponents(year: 40, month: 1)
+                dayOfYearBase.dayOfYear = 1
+                let bases = [
+                    DateComponents(era: 78, year: 40, month: 1, day: 1),
+                    DateComponents(era: 78, year: 40, month: 1, weekday: 1, weekdayOrdinal: 1),
+                    DateComponents(year: 40, weekday: 1, weekOfYear: 1),
+                    DateComponents(year: 40, month: 1, weekday: 1, weekOfMonth: 1),
+                    DateComponents(weekday: 1, weekOfYear: 1, yearForWeekOfYear: 4700),
+                    dayOfYearBase,
+                ]
+                for base in bases {
+                    var components = base
+                    components.setValue(input.value, for: input.field)
+                    _ = calendar.date(from: components)
+                }
+                var amount = DateComponents()
+                amount.setValue(input.value, for: input.field)
+                for start in starts {
+                    _ = calendar.date(byAdding: amount, to: start, wrappingComponents: false)
+                    _ = calendar.date(byAdding: amount, to: start, wrappingComponents: true)
+                }
+                // The unchanged form must still give a date, so the test cannot pass by returning nil everywhere.
+                #expect(calendar.date(from: bases[0]) != nil, "\(identifier) \(input)")
+            }
         }
-        var amount = DateComponents()
-        amount.setValue(input.value, for: input.field)
-        for start in starts {
-            _ = calendar.date(byAdding: amount, to: start, wrappingComponents: false)
-            _ = calendar.date(byAdding: amount, to: start, wrappingComponents: true)
-        }
-        // The unchanged form must still give a date, so the test cannot pass by returning nil everywhere.
-        #expect(calendar.date(from: bases[0]) != nil)
     }
 
     // A difference of seconds and nanoseconds rounds the nanoseconds to the nearest one. The truncated value of 0.19999999999999996 seconds would be 199,999,999.
@@ -460,14 +468,18 @@ private struct ChineseFamilyCalendarTests {
 #endif
 
     // Years outside the tables: a year with 13 months has one leap month, and each year ends on the day the next one starts.
-    @Test(arguments: identifiers, Array(stride(from: -46_999, through: 46_999, by: 467)))
-    func computedYearsAreWellFormed(_ identifier: Calendar.Identifier, _ relatedISOYear: Int) throws {
-        let variant = try Self.variant(identifier)
-        let year = _CalendarChinese.year(relatedISOYear: relatedISOYear, variant)
-        let next = _CalendarChinese.year(relatedISOYear: relatedISOYear + 1, variant)
-        #expect(year.monthCount == 12 || year.monthCount == 13)
-        #expect((year.monthCount == 13) == (year.leapMonthNumber != 0))
-        #expect(next.newYearRataDie == year.endRataDie)
+    @Test
+    func computedYearsAreWellFormed() throws {
+        for identifier in Self.identifiers {
+            for relatedISOYear in Array(stride(from: -46_999, through: 46_999, by: 467)) {
+                let variant = try Self.variant(identifier)
+                let year = _CalendarChinese.year(relatedISOYear: relatedISOYear, variant)
+                let next = _CalendarChinese.year(relatedISOYear: relatedISOYear + 1, variant)
+                #expect(year.monthCount == 12 || year.monthCount == 13, "\(identifier) \(relatedISOYear)")
+                #expect((year.monthCount == 13) == (year.leapMonthNumber != 0), "\(identifier) \(relatedISOYear)")
+                #expect(next.newYearRataDie == year.endRataDie, "\(identifier) \(relatedISOYear)")
+            }
+        }
     }
 
     // The winter solstice falls in month 11, which is a rule of the calendar. The test finds the solstice day from the solar longitude at Chinese midnight (UTC+8).

@@ -637,59 +637,65 @@ private struct FileManagerTests {
         try body(device + "\\")
     }
 
-    @Test(arguments: [#"parent\source"#, #"parent\\source"#])
-    func moveDirectoryBetweenDriveRoots(_ relativeSource: String) async throws {
-        let contents = Data("nested file".utf8)
-        try await FilePlayground {
-            Directory("parent") {
-                Directory("source") {
-                    Directory("nested 日本語") {
-                        File("file with spaces.txt", contents: contents)
+    @Test
+    func moveDirectoryBetweenDriveRoots() async throws {
+        for relativeSource in [#"parent\source"#, #"parent\\source"#] {
+            let contents = Data("nested file".utf8)
+            try await FilePlayground {
+                Directory("parent") {
+                    Directory("source") {
+                        Directory("nested 日本語") {
+                            File("file with spaces.txt", contents: contents)
+                        }
+                        Directory("empty") {}
                     }
-                    Directory("empty") {}
                 }
-            }
-        }.test(captureDelegateCalls: true) { fileManager in
-            try withDriveAlias(for: fileManager.currentDirectoryPath) { drive in
-                let source = "\(fileManager.currentDirectoryPath)\\\(relativeSource)"
-                let destination = drive + "moved"
-                try fileManager.moveItem(atPath: source, toPath: destination)
-                #expect(!fileManager.fileExists(atPath: "parent/source"))
-                #expect(fileManager.delegateCaptures.shouldCopy.isEmpty)
-                #expect(fileManager.delegateCaptures.shouldRemove.isEmpty)
-                #expect(try fileManager.subpathsOfDirectory(atPath: "moved").sorted() == ["empty", "nested 日本語", "nested 日本語/file with spaces.txt"])
-                #expect(fileManager.contents(atPath: "moved/nested 日本語/file with spaces.txt") == contents)
+            }.test(captureDelegateCalls: true) { fileManager in
+                try withDriveAlias(for: fileManager.currentDirectoryPath) { drive in
+                    let source = "\(fileManager.currentDirectoryPath)\\\(relativeSource)"
+                    let destination = drive + "moved"
+                    try fileManager.moveItem(atPath: source, toPath: destination)
+                    #expect(!fileManager.fileExists(atPath: "parent/source"), "\(relativeSource)")
+                    #expect(fileManager.delegateCaptures.shouldCopy.isEmpty, "\(relativeSource)")
+                    #expect(fileManager.delegateCaptures.shouldRemove.isEmpty, "\(relativeSource)")
+                    #expect(try fileManager.subpathsOfDirectory(atPath: "moved").sorted() == ["empty", "nested 日本語", "nested 日本語/file with spaces.txt"], "\(relativeSource)")
+                    #expect(fileManager.contents(atPath: "moved/nested 日本語/file with spaces.txt") == contents, "\(relativeSource)")
+                }
             }
         }
     }
 
-    @Test(arguments: [false, true]) func moveDirectoryBetweenDriveRootsKeepsSourceAfterCopyFailure(_ ignoreMoveError: Bool) async throws {
-        try await FilePlayground {
-            Directory("source") {
-                File("locked", contents: Data("unchanged".utf8))
-            }
-        }.test(captureDelegateCalls: ignoreMoveError) { fileManager in
-            try withDriveAlias(for: fileManager.currentDirectoryPath) { drive in
-                let source = fileManager.currentDirectoryPath.appendingPathComponent("source")
-                do {
-                    let handle = try #require(source.appendingPathComponent("locked").withCString(encodedAs: UTF16.self) {
-                        WinSDK.CreateFileW($0, DWORD(WinSDK.GENERIC_READ), 0, nil, DWORD(WinSDK.OPEN_EXISTING), DWORD(WinSDK.FILE_ATTRIBUTE_NORMAL), nil)
-                    })
-                    try #require(handle != WinSDK.INVALID_HANDLE_VALUE)
-                    defer { WinSDK.CloseHandle(handle) }
-                    if ignoreMoveError {
-                        try fileManager.moveItem(atPath: source, toPath: drive + "moved")
-                        #expect(fileManager.delegateCaptures.shouldProceedAfterMoveError.map { $0.code } == [.fileWriteNoPermission])
-                        #expect(fileManager.delegateCaptures.shouldCopy.isEmpty)
-                    } else {
-                        #expect {
+    @Test
+    func moveDirectoryBetweenDriveRootsKeepsSourceAfterCopyFailure() async throws {
+        for ignoreMoveError in [false, true] {
+            try await FilePlayground {
+                Directory("source") {
+                    File("locked", contents: Data("unchanged".utf8))
+                }
+            }.test(captureDelegateCalls: ignoreMoveError) { fileManager in
+                try withDriveAlias(for: fileManager.currentDirectoryPath) { drive in
+                    let source = fileManager.currentDirectoryPath.appendingPathComponent("source")
+                    do {
+                        let opened = source.appendingPathComponent("locked").withCString(encodedAs: UTF16.self) {
+                            WinSDK.CreateFileW($0, DWORD(WinSDK.GENERIC_READ), 0, nil, DWORD(WinSDK.OPEN_EXISTING), DWORD(WinSDK.FILE_ATTRIBUTE_NORMAL), nil)
+                        }
+                        guard let handle = opened, handle != WinSDK.INVALID_HANDLE_VALUE else { Issue.record("could not open the locked file, ignoreMoveError \(ignoreMoveError)"); return }
+                        defer { WinSDK.CloseHandle(handle) }
+                        if ignoreMoveError {
                             try fileManager.moveItem(atPath: source, toPath: drive + "moved")
-                        } throws: {
-                            ($0 as? CocoaError)?.code == .fileWriteNoPermission
+                            #expect(fileManager.delegateCaptures.shouldProceedAfterMoveError.map { $0.code } == [.fileWriteNoPermission], "ignoreMoveError \(ignoreMoveError)")
+                            #expect(fileManager.delegateCaptures.shouldCopy.isEmpty, "ignoreMoveError \(ignoreMoveError)")
+                        } else {
+                            do {
+                                try fileManager.moveItem(atPath: source, toPath: drive + "moved")
+                                Issue.record("moveItem did not throw, ignoreMoveError \(ignoreMoveError)")
+                            } catch {
+                                #expect((error as? CocoaError)?.code == .fileWriteNoPermission, "ignoreMoveError \(ignoreMoveError)")
+                            }
                         }
                     }
+                    #expect(fileManager.contents(atPath: source.appendingPathComponent("locked")) == Data("unchanged".utf8), "ignoreMoveError \(ignoreMoveError)")
                 }
-                #expect(fileManager.contents(atPath: source.appendingPathComponent("locked")) == Data("unchanged".utf8))
             }
         }
     }
@@ -764,23 +770,23 @@ private struct FileManagerTests {
     }
 
     @Test(arguments: ["dir/", "dir//"]) func copyItemAtPathWithTrailingSlash(_ source: String) async throws {
-        try await FilePlayground {
-            Directory("dir") {
-                Directory("subdir") {
-                    "file"
-                }
-                "foo"
-            }
-        }.test(captureDelegateCalls: true) { fileManager in
-            // Trailing separators on the source path must not be absorbed into the names of the copied items
-            try fileManager.copyItem(atPath: source, toPath: "dir2")
-            #expect(try fileManager.subpathsOfDirectory(atPath: ".").sorted() == [
-                "dir", "dir/foo", "dir/subdir", "dir/subdir/file",
-                "dir2", "dir2/foo", "dir2/subdir", "dir2/subdir/file",
+                try await FilePlayground {
+                    Directory("dir") {
+                        Directory("subdir") {
+                            "file"
+                        }
+                        "foo"
+                    }
+                }.test(captureDelegateCalls: true) { fileManager in
+                    // Trailing separators on the source path must not be absorbed into the names of the copied items
+                    try fileManager.copyItem(atPath: source, toPath: "dir2")
+                    #expect(try fileManager.subpathsOfDirectory(atPath: ".").sorted() == [
+                        "dir", "dir/foo", "dir/subdir", "dir/subdir/file",
+                        "dir2", "dir2/foo", "dir2/subdir", "dir2/subdir/file",
             ])
-            // The destination paths must be well formed no matter how many of the source path's trailing separators the platform's fts reports for descendants
-            #expect(fileManager.delegateCaptures.shouldCopy.compactMap(\.dst).sorted() == [
-                "dir2", "dir2/foo", "dir2/subdir", "dir2/subdir/file",
+                    // The destination paths must be well formed no matter how many of the source path's trailing separators the platform's fts reports for descendants
+                    #expect(fileManager.delegateCaptures.shouldCopy.compactMap(\.dst).sorted() == [
+                        "dir2", "dir2/foo", "dir2/subdir", "dir2/subdir/file",
             ])
         }
     }
@@ -1250,29 +1256,29 @@ private struct FileManagerTests {
 
     @Test(arguments: [false, true])
     func itemReplacementDirectory(create: Bool) async throws {
-        try await FilePlayground {
-            Directory("Documents") {}
-        }.test { fileManager in
-            let reference = URL.currentDirectory()
-                .appending(component: "Documents", directoryHint: .isDirectory)
-            let replacementDirectory = try fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: reference, create: create)
-            let secondReplacementDirectory = try fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: reference, create: create)
-            defer {
-                try? fileManager.removeItem(at: replacementDirectory)
-                try? fileManager.removeItem(at: secondReplacementDirectory)
-            }
+            try await FilePlayground {
+                Directory("Documents") {}
+            }.test { fileManager in
+                let reference = URL.currentDirectory()
+                    .appending(component: "Documents", directoryHint: .isDirectory)
+                let replacementDirectory = try fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: reference, create: create)
+                let secondReplacementDirectory = try fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: reference, create: create)
+                defer {
+                    try? fileManager.removeItem(at: replacementDirectory)
+                    try? fileManager.removeItem(at: secondReplacementDirectory)
+                }
 
-            #if FOUNDATION_FRAMEWORK
-            var isDir: ObjCBool = false
-            func isDirBool() -> Bool {
-                isDir.boolValue
-            }
-            #else
-            var isDir: Bool = false
-            func isDirBool() -> Bool {
-                isDir
-            }
-            #endif
+                #if FOUNDATION_FRAMEWORK
+                var isDir: ObjCBool = false
+                func isDirBool() -> Bool {
+                    isDir.boolValue
+                }
+                #else
+                var isDir: Bool = false
+                func isDirBool() -> Bool {
+                    isDir
+                }
+                #endif
             #expect(fileManager.fileExists(atPath: replacementDirectory.path, isDirectory: &isDir))
             #expect(isDirBool())
             isDir = false

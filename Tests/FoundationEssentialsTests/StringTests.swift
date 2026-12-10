@@ -1502,7 +1502,7 @@ private struct StringTests {
             #expect(String(data: data, encoding: encoding) != nil, "Failed to decode \(data) (\(string.debugDescription))", sourceLocation: sourceLocation)
         }
         for string in invalid {
-            #expect(string.data(using: .macOSRoman) == nil, "Incorrectly successfully encoded \(string.debugDescription)", sourceLocation: sourceLocation)
+            #expect(string.data(using: encoding) == nil, "Incorrectly successfully encoded \(string.debugDescription)", sourceLocation: sourceLocation)
         }
     }
     
@@ -1536,6 +1536,37 @@ private struct StringTests {
             "✁",
             "abcd🎺efgh"
         ])
+    }
+
+    @Test func macRomanByteValues() throws {
+        // Spot checks against the Mac OS Roman mapping (https://www.unicode.org/Public/MAPPINGS/VENDORS/APPLE/ROMAN.TXT)
+        let expected: [(UInt8, Unicode.Scalar)] = [
+            (0x80, "\u{00C4}"), // Ä
+            (0x8E, "\u{00E9}"), // é
+            (0xA0, "\u{2020}"), // †
+            (0xBD, "\u{03A9}"), // Ω
+            (0xCA, "\u{00A0}"), // NO-BREAK SPACE
+            (0xD8, "\u{00FF}"), // ÿ
+            (0xDB, "\u{20AC}"), // €
+            (0xDE, "\u{FB01}"), // ﬁ
+            (0xDF, "\u{FB02}"), // ﬂ
+            (0xF0, "\u{F8FF}"), // Apple logo
+            (0xFF, "\u{02C7}"), // ˇ
+        ]
+        for (byte, scalar) in expected {
+            let decoded = try #require(String(data: Data([byte]), encoding: .macOSRoman))
+            #expect(decoded.unicodeScalars.elementsEqual([scalar]), "Decoding 0x\(String(byte, radix: 16))")
+            #expect(String(scalar).data(using: .macOSRoman) == Data([byte]), "Encoding U+\(String(scalar.value, radix: 16))")
+        }
+
+        // OHM SIGN encodes to the same byte as GREEK CAPITAL LETTER OMEGA
+        #expect("\u{2126}".data(using: .macOSRoman) == Data([0xBD]))
+
+        // Every byte decodes to a single scalar and encodes back to the same byte
+        let allBytes = Data(0x80 ... 0xFF)
+        let decoded = try #require(String(data: allBytes, encoding: .macOSRoman))
+        #expect(decoded.unicodeScalars.count == 128)
+        #expect(decoded.data(using: .macOSRoman) == allBytes)
     }
 
     @Test func encodingNames() {

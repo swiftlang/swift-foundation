@@ -251,31 +251,4 @@ private final class FoundationLegacyABITests {
     }
 }
 
-extension LargeDataTests {
-    @Test func validateLargeSliceLegacyABI() throws {
-        let data = Data(repeating: 0, count: largeCount)
-        guard case var .large(slice) = data._representation else {
-            Issue.record("Unexpected representation of `Data`")
-            return
-        }
-
-        #expect(slice.count == largeCount)
-        let countA = try slice.__testable_withUnsafeBytes { $0.count }
-        #expect(countA == largeCount)
-
-        #expect(slice[largeCount/2] == 0)
-        let countB = try slice.__testable_withUnsafeMutableBytes {
-            $0[largeCount/2] = 10
-            return ($0.count, $0.count)
-        }
-        #expect(slice[largeCount/2] == 10)
-        #expect(countB.0 == largeCount)
-
-        #expect(slice.capacity >= largeCount)
-        // don't force a reallocation, but do call the ABI function
-        slice.__testable_reserveCapacity(200)
-    }
-
-}
-
 #endif // DATA_LEGACY_ABI

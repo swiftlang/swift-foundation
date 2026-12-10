@@ -104,24 +104,32 @@ private struct BundlePreferredLocalizationsTests {
         #expect(result == ["English"])
     }
 
-    @Test(arguments: portugueseCases)
-    func fallbacksPortuguese(_ testCase: PreferredLocalizationsCase) {
-        #expect(Bundle.preferredLocalizations(from: testCase.available, forPreferences: testCase.preferences) == testCase.expected)
+    @Test
+    func fallbacksPortuguese() {
+        for testCase in portugueseCases {
+            #expect(Bundle.preferredLocalizations(from: testCase.available, forPreferences: testCase.preferences) == testCase.expected, "\(testCase)")
+        }
     }
 
-    @Test(arguments: chineseCases)
-    func fallbacksChinese(_ testCase: PreferredLocalizationsCase) {
-        #expect(Bundle.preferredLocalizations(from: testCase.available, forPreferences: testCase.preferences) == testCase.expected)
+    @Test
+    func fallbacksChinese() {
+        for testCase in chineseCases {
+            #expect(Bundle.preferredLocalizations(from: testCase.available, forPreferences: testCase.preferences) == testCase.expected, "\(testCase)")
+        }
     }
 
-    @Test(arguments: englishCases)
-    func fallbacksEnglish(_ testCase: PreferredLocalizationsCase) {
-        #expect(Bundle.preferredLocalizations(from: testCase.available, forPreferences: testCase.preferences) == testCase.expected)
+    @Test
+    func fallbacksEnglish() {
+        for testCase in englishCases {
+            #expect(Bundle.preferredLocalizations(from: testCase.available, forPreferences: testCase.preferences) == testCase.expected, "\(testCase)")
+        }
     }
 
-    @Test(arguments: spanishCases)
-    func fallbacksSpanish(_ testCase: PreferredLocalizationsCase) {
-        #expect(Bundle.preferredLocalizations(from: testCase.available, forPreferences: testCase.preferences) == testCase.expected)
+    @Test
+    func fallbacksSpanish() {
+        for testCase in spanishCases {
+            #expect(Bundle.preferredLocalizations(from: testCase.available, forPreferences: testCase.preferences) == testCase.expected, "\(testCase)")
+        }
     }
 
     @Test func fallbacksTotalBackstop() {
@@ -143,11 +151,13 @@ private struct BundlePreferredLocalizationsTests {
         #expect(result == ["English"])
     }
 
-    @Test(arguments: [["en"], ["漢語"]])
-    func nonCanonicalizableString(preferences: [String]) {
-        let expected = "漢語"
-        let result = Bundle.preferredLocalizations(from: [expected], forPreferences: preferences)
-        #expect(result == [expected])
+    @Test
+    func nonCanonicalizableString() {
+        for preferences in [["en"], ["漢語"]] {
+            let expected = "漢語"
+            let result = Bundle.preferredLocalizations(from: [expected], forPreferences: preferences)
+            #expect(result == [expected], "\(preferences)")
+        }
     }
 
     @Test func longMalformedLocalizations() {
@@ -178,15 +188,17 @@ private struct BundlePreferredLocalizationsTests {
         #expect(result.allSatisfy { ["en", "fr"].contains($0) })
     }
 
-    @Test(arguments: oldAndNewNames)
-    func usingOldNameWithNewName(oldName: String, newName: String) {
-        // The old names in the localizations, the new name in the preferences
-        let fromNewName = Bundle.preferredLocalizations(from: oldAndNewNames.map(\.old), forPreferences: [newName])
-        #expect(fromNewName == [oldName])
+    @Test
+    func usingOldNameWithNewName() {
+        for (oldName, newName) in oldAndNewNames {
+            // The old names in the localizations, the new name in the preferences
+            let fromNewName = Bundle.preferredLocalizations(from: oldAndNewNames.map(\.old), forPreferences: [newName])
+            #expect(fromNewName == [oldName], "old: \(oldName), new: \(newName)")
 
-        // The other direction
-        let fromOldName = Bundle.preferredLocalizations(from: oldAndNewNames.map(\.new), forPreferences: [oldName])
-        #expect(fromOldName == [newName])
+            // The other direction
+            let fromOldName = Bundle.preferredLocalizations(from: oldAndNewNames.map(\.new), forPreferences: [oldName])
+            #expect(fromOldName == [newName], "old: \(oldName), new: \(newName)")
+        }
     }
 }
 
@@ -308,32 +320,38 @@ private func withBundle(developmentRegion: String, lprojs: [String], _ body: (Bu
 private struct BundleLocalizationsTests {
     // MARK: Which localizations a bundle has
 
-    @Test(arguments: developmentRegionInsertionCases, [true, false])
-    func developmentRegionInsertion(_ testCase: DevelopmentRegionInsertionCase, includeBase: Bool) throws {
-        let lprojs = (includeBase ? ["Base"] : []) + testCase.lprojs
-        try withBundle(developmentRegion: testCase.developmentRegion, lprojs: lprojs) { bundle in
-            let count = bundle.localizations.filter { $0 == testCase.developmentRegion }.count
-            if testCase.shouldHaveDevelopmentRegion {
-                #expect(count == 1, "Localizations should include the development region exactly once: \(bundle.localizations)")
-            } else {
-                #expect(count == 0, "Localizations should not include the development region: \(bundle.localizations)")
+    @Test
+    func developmentRegionInsertion() throws {
+        for testCase in developmentRegionInsertionCases {
+            for includeBase in [true, false] {
+                let lprojs = (includeBase ? ["Base"] : []) + testCase.lprojs
+                try withBundle(developmentRegion: testCase.developmentRegion, lprojs: lprojs) { bundle in
+                    let count = bundle.localizations.filter { $0 == testCase.developmentRegion }.count
+                    if testCase.shouldHaveDevelopmentRegion {
+                        #expect(count == 1, "Localizations should include the development region exactly once: \(bundle.localizations) (\(testCase), includeBase: \(includeBase))")
+                    } else {
+                        #expect(count == 0, "Localizations should not include the development region: \(bundle.localizations) (\(testCase), includeBase: \(includeBase))")
+                    }
+                }
             }
         }
     }
 
 #if !FOUNDATION_FRAMEWORK
-    @Test(arguments: developmentRegionInsertionCases)
-    func developmentRegionInsertionOnlyIfContainsBase(_ testCase: DevelopmentRegionInsertionCase) throws {
-        // With a Base.lproj, the development region is inserted the same way as for the plain list
-        try withBundle(developmentRegion: testCase.developmentRegion, lprojs: ["Base"] + testCase.lprojs) { bundle in
-            let localizations = bundle.inner.bundleLocalizationsAddingDevelopmentLocalizationOnlyIfContainsBaseLProj()
-            #expect(localizations.contains(testCase.developmentRegion) == testCase.shouldHaveDevelopmentRegion)
-        }
+    @Test
+    func developmentRegionInsertionOnlyIfContainsBase() throws {
+        for testCase in developmentRegionInsertionCases {
+            // With a Base.lproj, the development region is inserted the same way as for the plain list
+            try withBundle(developmentRegion: testCase.developmentRegion, lprojs: ["Base"] + testCase.lprojs) { bundle in
+                let localizations = bundle.inner.bundleLocalizationsAddingDevelopmentLocalizationOnlyIfContainsBaseLProj()
+                #expect(localizations.contains(testCase.developmentRegion) == testCase.shouldHaveDevelopmentRegion, "with Base: \(testCase)")
+            }
 
-        // Without a Base.lproj, the development region is only in the list if it is one of the lprojs
-        try withBundle(developmentRegion: testCase.developmentRegion, lprojs: testCase.lprojs) { bundle in
-            let localizations = bundle.inner.bundleLocalizationsAddingDevelopmentLocalizationOnlyIfContainsBaseLProj()
-            #expect(localizations.contains(testCase.developmentRegion) == testCase.lprojs.contains(testCase.developmentRegion))
+            // Without a Base.lproj, the development region is only in the list if it is one of the lprojs
+            try withBundle(developmentRegion: testCase.developmentRegion, lprojs: testCase.lprojs) { bundle in
+                let localizations = bundle.inner.bundleLocalizationsAddingDevelopmentLocalizationOnlyIfContainsBaseLProj()
+                #expect(localizations.contains(testCase.developmentRegion) == testCase.lprojs.contains(testCase.developmentRegion), "without Base: \(testCase)")
+            }
         }
     }
 #endif
@@ -355,21 +373,23 @@ private struct BundleLocalizationsTests {
         return result
     }
 
-    @Test(arguments: developmentRegionInsertionCases)
-    func cfDevelopmentRegionInsertion(_ testCase: DevelopmentRegionInsertionCase) throws {
-        // With a Base.lproj, the development region is inserted the same way as for the plain list
-        let withBase = try cfLocalizations(of: testCase, lprojs: ["Base"] + testCase.lprojs, behavior: .onlyIfContainsBaseProj)
-        #expect(withBase.contains(testCase.developmentRegion) == testCase.shouldHaveDevelopmentRegion, "with Base: \(withBase)")
+    @Test
+    func cfDevelopmentRegionInsertion() throws {
+        for testCase in developmentRegionInsertionCases {
+            // With a Base.lproj, the development region is inserted the same way as for the plain list
+            let withBase = try cfLocalizations(of: testCase, lprojs: ["Base"] + testCase.lprojs, behavior: .onlyIfContainsBaseProj)
+            #expect(withBase.contains(testCase.developmentRegion) == testCase.shouldHaveDevelopmentRegion, "with Base: \(withBase) (\(testCase))")
 
-        // Without a Base.lproj, the development region is only in the list if it is one of the lprojs
-        let withoutBase = try cfLocalizations(of: testCase, lprojs: testCase.lprojs, behavior: .onlyIfContainsBaseProj)
-        #expect(withoutBase.contains(testCase.developmentRegion) == testCase.lprojs.contains(testCase.developmentRegion), "without Base: \(withoutBase)")
+            // Without a Base.lproj, the development region is only in the list if it is one of the lprojs
+            let withoutBase = try cfLocalizations(of: testCase, lprojs: testCase.lprojs, behavior: .onlyIfContainsBaseProj)
+            #expect(withoutBase.contains(testCase.developmentRegion) == testCase.lprojs.contains(testCase.developmentRegion), "without Base: \(withoutBase) (\(testCase))")
 
-        // The default behavior is the behavior of CFBundleCopyBundleLocalizations
-        for lprojs in [["Base"] + testCase.lprojs, testCase.lprojs] {
-            let byDefault = try cfLocalizations(of: testCase, lprojs: lprojs, behavior: .default)
-            let plain = try cfLocalizations(of: testCase, lprojs: lprojs, behavior: nil)
-            #expect(byDefault == plain, "lprojs \(lprojs)")
+            // The default behavior is the behavior of CFBundleCopyBundleLocalizations
+            for lprojs in [["Base"] + testCase.lprojs, testCase.lprojs] {
+                let byDefault = try cfLocalizations(of: testCase, lprojs: lprojs, behavior: .default)
+                let plain = try cfLocalizations(of: testCase, lprojs: lprojs, behavior: nil)
+                #expect(byDefault == plain, "lprojs \(lprojs) (\(testCase))")
+            }
         }
     }
 
@@ -449,30 +469,32 @@ private struct BundleLocalizationsTests {
         }
     }
 
-    @Test(arguments: bundleLocalizationsListCases)
-    func copyBundleLocalizations(_ testCase: BundleLocalizationsListCase) throws {
-        for layout in BundleTestLayout.supported {
-            try BundleBuilder(layout: layout, infoPlist: testCase.plist) {
-                LProj("en_IN") {
-                    PlainTextFile("foo.txt", contents: "en_IN")
+    @Test
+    func copyBundleLocalizations() throws {
+        for testCase in bundleLocalizationsListCases {
+            for layout in BundleTestLayout.supported {
+                try BundleBuilder(layout: layout, infoPlist: testCase.plist) {
+                    LProj("en_IN") {
+                        PlainTextFile("foo.txt", contents: "en_IN")
+                    }
+                    LProj("en_GB") {
+                        PlainTextFile("only_en_GB.txt", contents: "en_GB")
+                        PlainTextFile("foo.txt", contents: "en_GB")
+                    }
+                    LProj("es") {
+                        PlainTextFile("foo.txt", contents: "es")
+                    }
+                    LProj("en") {
+                        PlainTextFile("only_en_GB.txt", contents: "en")
+                        PlainTextFile("foo.txt", contents: "en")
+                    }
+                    LProj("Base") {
+                        PlainTextFile("base.txt", contents: "base")
+                        PlainTextFile("foo.txt", contents: "base")
+                    }
+                }.test(folderName: layout.bundleName) { bundle in
+                    #expect(Set(bundle.localizations) == testCase.expected, "\(testCase), layout: \(layout)")
                 }
-                LProj("en_GB") {
-                    PlainTextFile("only_en_GB.txt", contents: "en_GB")
-                    PlainTextFile("foo.txt", contents: "en_GB")
-                }
-                LProj("es") {
-                    PlainTextFile("foo.txt", contents: "es")
-                }
-                LProj("en") {
-                    PlainTextFile("only_en_GB.txt", contents: "en")
-                    PlainTextFile("foo.txt", contents: "en")
-                }
-                LProj("Base") {
-                    PlainTextFile("base.txt", contents: "base")
-                    PlainTextFile("foo.txt", contents: "base")
-                }
-            }.test(folderName: layout.bundleName) { bundle in
-                #expect(Set(bundle.localizations) == testCase.expected)
             }
         }
     }
@@ -665,10 +687,12 @@ private struct BundleLocalizationsTests {
         }
     }
 
-    @Test(arguments: ["en", "es"])
-    func simpleResource(localization: String) throws {
-        for layout in BundleTestLayout.supported {
-            try simpleResource(inLocalization: localization, layout: layout)
+    @Test
+    func simpleResource() throws {
+        for localization in ["en", "es"] {
+            for layout in BundleTestLayout.supported {
+                try simpleResource(inLocalization: localization, layout: layout)
+            }
         }
     }
 
@@ -693,8 +717,15 @@ private struct BundleLocalizationsTests {
                 PlainTextFile("ASubDir/baz.strings", contents: "baz")
             }
         }.test(folderName: layout.bundleName) { bundle in
-            let file = try #require(bundle.url(forResource: "foo", withExtension: "txt", subdirectory: nil, localization: localization))
-            #expect(try localizedFileText(at: file) == localization)
+            guard let file = bundle.url(forResource: "foo", withExtension: "txt", subdirectory: nil, localization: localization) else {
+                Issue.record("\(localization), layout: \(layout)")
+                return
+            }
+            do {
+                #expect(try localizedFileText(at: file) == localization, "\(localization), layout: \(layout)")
+            } catch {
+                Issue.record(error, "\(localization), layout: \(layout)")
+            }
         }
     }
 
@@ -839,51 +870,55 @@ private struct BundleUserLanguagesTests {
     /// Strings and stringsdict content of the same language are merged, with the stringsdict first. Across languages, the more specific language of the user's list wins. The same content is checked as `.strings` and `.stringsdict` files and as a loctable.
     ///
     /// The bundle also has French content for every key, and French is its development region. With the user's languages `["pt-PT", "pt"]` the Portuguese content must win, and with `["fr"]` the French content must win, so the result depends on the user's languages. The competing language is not English, because other bundles follow the language of the main bundle, and the main bundle of the test runner is in English.
-    @Test(arguments: precedenceCases, [false, true])
-    func stringsDictPrecedence(_ testCase: StringsDictPrecedenceCase, asLocTable: Bool) async throws {
-        try await usingCurrentInternationalizationPreferences {
-            let french = Dictionary(uniqueKeysWithValues: testCase.expected.keys.map { ($0, "French \($0)") })
-            var strings = testCase.strings
-            strings["fr"] = french
-            let languages = Set(strings.keys).union(testCase.stringsDict.keys)
-            var components = [BundleResourcesBuilder.ResourcesComponent]()
-            if asLocTable {
-                var contents = [String : [String : Any]]()
-                for language in languages {
-                    var table = [String : Any]()
-                    table.merge(strings[language] ?? [:]) { $1 }
-                    for (key, format) in testCase.stringsDict[language] ?? [:] {
-                        table[key] = ["NSStringLocalizedFormatKey" : format]
+    @Test
+    func stringsDictPrecedence() async throws {
+        for testCase in Self.precedenceCases {
+            for asLocTable in [false, true] {
+                try await usingCurrentInternationalizationPreferences {
+                    let french = Dictionary(uniqueKeysWithValues: testCase.expected.keys.map { ($0, "French \($0)") })
+                    var strings = testCase.strings
+                    strings["fr"] = french
+                    let languages = Set(strings.keys).union(testCase.stringsDict.keys)
+                    var components = [BundleResourcesBuilder.ResourcesComponent]()
+                    if asLocTable {
+                        var contents = [String : [String : Any]]()
+                        for language in languages {
+                            var table = [String : Any]()
+                            table.merge(strings[language] ?? [:]) { $1 }
+                            for (key, format) in testCase.stringsDict[language] ?? [:] {
+                                table[key] = ["NSStringLocalizedFormatKey" : format]
+                            }
+                            contents[language] = table
+                        }
+                        components.append(.loctable(LocTable("Localizable", contents: contents)))
+                        // The bundle's localizations come from its .lproj directories, so the loctable needs an empty one per language
+                        for language in languages.sorted() {
+                            components.append(.lproj(LProj(language, components: [])))
+                        }
+                    } else {
+                        for language in languages.sorted() {
+                            var inner = [BundleResourcesBuilder.ResourcesComponent]()
+                            if let strings = strings[language] {
+                                inner.append(.stringsTable(StringsTable("Localizable", contents: strings)))
+                            }
+                            if let dict = testCase.stringsDict[language] {
+                                inner.append(.stringsDictTable(StringsDictTable("Localizable", contents: dict.mapValues { ["NSStringLocalizedFormatKey" : $0] })))
+                            }
+                            components.append(.lproj(LProj(language, components: inner)))
+                        }
                     }
-                    contents[language] = table
-                }
-                components.append(.loctable(LocTable("Localizable", contents: contents)))
-                // The bundle's localizations come from its .lproj directories, so the loctable needs an empty one per language
-                for language in languages.sorted() {
-                    components.append(.lproj(LProj(language, components: [])))
-                }
-            } else {
-                for language in languages.sorted() {
-                    var inner = [BundleResourcesBuilder.ResourcesComponent]()
-                    if let strings = strings[language] {
-                        inner.append(.stringsTable(StringsTable("Localizable", contents: strings)))
-                    }
-                    if let dict = testCase.stringsDict[language] {
-                        inner.append(.stringsDictTable(StringsDictTable("Localizable", contents: dict.mapValues { ["NSStringLocalizedFormatKey" : $0] })))
-                    }
-                    components.append(.lproj(LProj(language, components: inner)))
-                }
-            }
 
-            for (userLanguages, expected) in [(["pt-PT", "pt"], testCase.expected), (["fr"], french)] {
-                // A new bundle for each list of languages, so that a localization chosen for one list does not stay for the other
-                try BundleBuilder {
-                    InfoPlist(style: .contents, contents: ["CFBundleIdentifier" : "com.example.stringsdict.\(UUID().uuidString)", "CFBundleDevelopmentRegion" : "fr"])
-                    Resources(components: components)
-                }.test(unique: true) { bundle in
-                    BundleCache.cache.withBundleUserLanguages(userLanguages) {
-                        for (key, value) in expected {
-                            #expect(bundle.localizedString(forKey: key, value: "Fallback", table: "Localizable") == value, "key \(key) with user languages \(userLanguages)")
+                    for (userLanguages, expected) in [(["pt-PT", "pt"], testCase.expected), (["fr"], french)] {
+                        // A new bundle for each list of languages, so that a localization chosen for one list does not stay for the other
+                        try BundleBuilder {
+                            InfoPlist(style: .contents, contents: ["CFBundleIdentifier" : "com.example.stringsdict.\(UUID().uuidString)", "CFBundleDevelopmentRegion" : "fr"])
+                            Resources(components: components)
+                        }.test(unique: true) { bundle in
+                            BundleCache.cache.withBundleUserLanguages(userLanguages) {
+                                for (key, value) in expected {
+                                    #expect(bundle.localizedString(forKey: key, value: "Fallback", table: "Localizable") == value, "key \(key) with user languages \(userLanguages) (\(testCase), asLocTable: \(asLocTable))")
+                                }
+                            }
                         }
                     }
                 }
