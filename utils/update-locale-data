@@ -43,18 +43,21 @@ trap 'rm -rf "${bindir}"' EXIT
 
 generate() {
   local table="$1" schema="$2" impl="$3"
+  # Any further arguments are extra source files for the tool.
+  shift 3
   echo "${table}.json:" 1>&2
   swiftc -parse-as-library \
       "${utilsDir}/${schema}" \
       "${utilsDir}/cldr-locale-fallback.swift" \
       "${utilsDir}/cldr-xml.swift" \
+      "${@/#/${utilsDir}/}" \
       "${utilsDir}/${impl}" \
       -o "${bindir}/${table}"
   "${bindir}/${table}" > "${bindir}/${table}.json"
 }
 
 generate DateFormatData date-format-data-schema.swift update-date-format-data-impl.swift
-generate LocaleNumberData locale-number-data-schema.swift update-locale-number-data-impl.swift
+generate LocaleNumberData locale-number-data-schema.swift update-locale-number-data-impl.swift number-pattern.swift
 
 echo "ListFormatData.json:" 1>&2
 swiftc -parse-as-library \

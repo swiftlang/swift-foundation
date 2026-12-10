@@ -256,6 +256,9 @@ extension Decimal {
         /// - Parameter value: The decimal value to format.
         /// - Returns: A string representation of `value` formatted according to the style's configuration.
         public func format(_ value: Decimal) -> String {
+            if foundation_number_format_feature_enabled() {
+                return NumberPatternFormatter.cachedFormatter(for: collection, localeIdentifier: locale.identifierCapturingPreferences).format(value, recordsAttributes: false).string
+            }
             if let f = ICUNumberFormatter.create(for: self), let res = f.format(value) {
                 return res
             }
@@ -618,6 +621,9 @@ extension Decimal.FormatStyle {
         public func format(_ value: Decimal) -> AttributedString {
             switch style {
             case .decimal(let formatStyle):
+                if foundation_number_format_feature_enabled() {
+                    return NumberPatternFormatter.cachedFormatter(for: formatStyle.collection, localeIdentifier: formatStyle.locale.identifierCapturingPreferences).format(value, recordsAttributes: true).attributedString!
+                }
                 if let formatter = ICUNumberFormatter.create(for: formatStyle) {
                     return formatter.attributedFormat(.decimal(value))
                 }
