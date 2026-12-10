@@ -180,14 +180,14 @@ extension NotificationCenter {
         subject: AnyObject?,
         observer: @escaping @Sendable (Message) async -> Void
     ) -> ObservationToken {
-        ObservationToken(center: self, token: _addObserver(Message.name, object: subject) { payload in
+        _addMessageObserver(Message.name, object: subject) { payload in
             guard
                 let payload: Message = NotificationCenter._messageFromNotification(payload)
             else { return }
             self.asyncObserverQueue.enqueue {
                 await observer(payload)
             }
-        })
+        }
     }
     
     internal static func _messageFromNotification<Message: NotificationCenter.AsyncMessage>(_ notification: Notification) -> Message? {

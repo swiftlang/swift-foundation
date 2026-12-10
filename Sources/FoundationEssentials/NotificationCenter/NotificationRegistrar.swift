@@ -374,14 +374,6 @@ internal final class NotificationRegistrar: Sendable {
         }
     }
     
-    func convertToToken(_ block: BlockObserver) -> Token {
-        _ = state.withLock {
-            $0.convertToToken(block.token)
-        }
-        
-        return block.token
-    }
-    
     // For testing only
     internal var _observerCount: Int {
         state.withLock { $0.registrations.count }
@@ -495,19 +487,6 @@ internal final class NotificationRegistrar: Sendable {
             if retireEmptyEntry && observers[entry].registrations.isEmpty {
                 observers.remove(entry)
             }
-            return blockObserver
-        }
-        
-        // Foundation routes token-only, subclassed addObserver calls through the BlockObserver methods to avoid breaking subclasses. This method converts them back to token-only as intended.
-        mutating func convertToToken(_ token: Token) -> BlockObserver? {
-            guard registrations.contains(token) else { return nil }
-            
-            let registration = registrations[index: token.index]
-            
-            let blockObserver = unlinkFromObserver(registration)
-            
-            registrations[index: token.index].observerEntry = .noEntry
-            
             return blockObserver
         }
         
