@@ -59,8 +59,8 @@ import stdlib_h
 internal import unistd
 
 fileprivate let _pageSize: Int = Int(getpagesize())
-#elseif canImport(_FoundationEmbeddedExtras)
-import _FoundationEmbeddedExtras
+#elseif canImport(SystemC)
+import SystemC.unistd
 fileprivate let _pageSize: Int = Int(getpagesize())
 #elseif canImport(stdlib_h)
 import stdlib_h
@@ -615,10 +615,6 @@ extension Platform {
     static let memset = _FoundationDarwinExtras.memset
     static let memcpy = _FoundationDarwinExtras.memcpy
     static let memcmp = _FoundationDarwinExtras.memcmp
-#elseif canImport(_FoundationEmbeddedExtras)
-    static let calloc = _FoundationEmbeddedExtras.calloc
-    static let malloc = _FoundationEmbeddedExtras.malloc
-    static let memcmp = _FoundationEmbeddedExtras.memcmp
 #elseif !NO_CSHIMS
     // Fall back to the imported C headers
     static let calloc = _FoundationCShims.calloc
