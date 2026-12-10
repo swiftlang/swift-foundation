@@ -12,6 +12,7 @@ This directory has the scripts that generate data for the Foundation sources.
 | `LocaleNumberData.swift` | Each locale's numbering systems, the digits of each numbering system, and number symbols |
 | `LocaleIDData.swift` | The locale IDs, redirects, and fallback locale that the date and number tables share |
 | `ListFormatData.swift` | List patterns, such as "{0}, {1}" and "{0} and {1}" |
+| `LikelySubtagsData.swift` | The likely script and region of each language, such as `en` → `en_Latn_US` |
 
 The tables come from CLDR XML in two stages. Each stage has one script that handles all the tables.
 
@@ -19,10 +20,10 @@ The tables come from CLDR XML in two stages. Each stage has one script that hand
 CLDR XML
    │  update-locale-data
    ▼
-DateFormatData.json, LocaleNumberData.json, ListFormatData.json
+DateFormatData.json, LocaleNumberData.json, ListFormatData.json, LikelySubtagsData.json
    │  build-locale-data
    ▼
-DateFormatData.swift, LocaleNumberData.swift, LocaleIDData.swift, ListFormatData.swift
+DateFormatData.swift, LocaleNumberData.swift, LocaleIDData.swift, ListFormatData.swift, LikelySubtagsData.swift
 ```
 
 Both the JSON files and the Swift files are in the repository, so you only run these scripts to change the data.
@@ -35,7 +36,7 @@ Run `update-locale-data` when you move to new CLDR data. Set `CLDR_PATH` to the 
 CLDR_PATH=/path/to/cldr utils/update-locale-data
 ```
 
-The script writes `DateFormatData.json`, `LocaleNumberData.json`, and `ListFormatData.json` in `Sources/_FoundationInternationalizationData`. It replaces the files only if all of them succeed.
+The script writes `DateFormatData.json`, `LocaleNumberData.json`, `ListFormatData.json`, and `LikelySubtagsData.json` in `Sources/_FoundationInternationalizationData`. It replaces the files only if all of them succeed.
 
 Use the same CLDR data that the committed JSON came from, unless you mean to update the data. A different copy of CLDR, even of the same version, can change existing names.
 
@@ -57,6 +58,8 @@ The script writes all of the data tables in `Sources/_FoundationInternationaliza
 
 All the tables share the same locales and fallback.
 
+`LikelySubtagsData.swift` always has every language. It doesn't use `--locales` or `--fallback`.
+
 Each generated file has a header that shows how it was built:
 
 ```
@@ -76,6 +79,7 @@ Each kind of data has a schema, an update tool (CLDR XML to JSON), a build tool 
 | Numbering systems and number symbols | `locale-number-data-schema.swift`, `update-locale-number-data-impl.swift`, `build-locale-number-data-impl.swift`, `LocaleNumberLookup.swift` |
 | List patterns | `list-format-data-schema.swift`, `update-list-format-data-impl.swift`, `build-list-format-data-impl.swift`, `ListFormatLookup.swift` |
 | Locale IDs and redirects | `build-locale-id-data-impl.swift`, `LocaleIDLookup.swift` |
+| Likely subtags | `likely-subtags-data-schema.swift`, `update-likely-subtags-data-impl.swift`, `build-likely-subtags-data-impl.swift`, `LikelySubtagsLookup.swift` |
 
 To add a new kind of data, add the same four files. Then add the new table to `update-locale-data`, `build-locale-data`, `CMakeLists.txt`, and `Package.swift`. If the table holds data for each locale, add it to `build-locale-id-data-impl.swift` too.
 

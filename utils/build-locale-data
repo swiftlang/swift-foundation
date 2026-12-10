@@ -11,7 +11,7 @@
 ##
 ##===----------------------------------------------------------------------===##
 
-# Builds DateFormatData.swift, LocaleNumberData.swift, LocaleIDData.swift, and ListFormatData.swift, the `static let` constant tables of the _FoundationInternationalizationData library, from DateFormatData.json, LocaleNumberData.json, and ListFormatData.json. LocaleIDData.swift holds the locale IDs and redirects that the date and number tables share.
+# Builds DateFormatData.swift, LocaleNumberData.swift, LocaleIDData.swift, ListFormatData.swift, and LikelySubtagsData.swift, the `static let` constant tables of the _FoundationInternationalizationData library, from DateFormatData.json, LocaleNumberData.json, ListFormatData.json, and LikelySubtagsData.json. LocaleIDData.swift holds the locale IDs and redirects that the date and number tables share.
 #
 # Usage:
 #   build-locale-data [--locales=en,es,...] [--fallback=en_001] [--output-dir=path]
@@ -50,7 +50,7 @@ for arg in "$@"; do
   esac
 done
 
-for table in DateFormatData LocaleNumberData ListFormatData; do
+for table in DateFormatData LocaleNumberData ListFormatData LikelySubtagsData; do
   if [[ ! -f "${dataDir}/${table}.json" ]]; then
     echo "error: input JSON not found at ${dataDir}/${table}.json" 1>&2
     echo "Run utils/update-locale-data first to generate it from CLDR XML." 1>&2
@@ -106,9 +106,20 @@ swiftc -parse-as-library \
 env LOCALES="${LOCALES}" FALLBACK="${FALLBACK:-root}" INPUT="${dataDir}/ListFormatData.json" OUTPUT_SWIFT="${bindir}/ListFormatData.swift" \
   "${bindir}/ListFormatData"
 
+# The likely subtags table always has every language, so the tool ignores --locales and --fallback.
+echo "LikelySubtagsData:" 1>&2
+swiftc -parse-as-library \
+    "${utilsDir}/likely-subtags-data-schema.swift" \
+    "${utilsDir}/cldr-locale-fallback.swift" \
+    "${utilsDir}/cldr-data-tables.swift" \
+    "${utilsDir}/build-likely-subtags-data-impl.swift" \
+    -o "${bindir}/LikelySubtagsData"
+env INPUT="${dataDir}" OUTPUT_SWIFT="${bindir}/LikelySubtagsData.swift" \
+  "${bindir}/LikelySubtagsData"
+
 # Move the tables only after all the tools succeed. The date and number tables index into the locale ID table, so a failed run must not leave a mix of old and new tables.
 mkdir -p "${OUTPUT_DIR}"
-for table in DateFormatData LocaleNumberData LocaleIDData ListFormatData; do
+for table in DateFormatData LocaleNumberData LocaleIDData ListFormatData LikelySubtagsData; do
   mv "${bindir}/${table}.swift" "${OUTPUT_DIR}/${table}.swift"
 done
 

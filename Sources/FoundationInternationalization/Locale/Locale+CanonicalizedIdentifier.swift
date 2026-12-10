@@ -94,7 +94,8 @@ extension Locale {
         }
 
         /// Creates the canonical form of `string`, with the byte ranges of its parts. The identifier is "" if `string` is empty, too long, or not ASCII.
-        package init(canonicalizing source: String) {
+        /// If `stripsDefaultScripts` is `false`, keep a default script, for example "Cyrl" in `sr-Cyrl_ME`.
+        package init(canonicalizing source: String, stripsDefaultScripts: Bool = true) {
             let utf8 = source.utf8
             guard utf8.count > 0, utf8.count < Self._maxIdentifierLength, (source.utf8Span.isKnownASCII || utf8.allSatisfy({ $0 < 0x80 })) else {
                 self = Self(identifier: "", componentRanges: (nil, nil, nil, nil), keywordRanges: [])
@@ -103,12 +104,12 @@ extension Locale {
             // Split at the first "@", where the key-value section starts
             let span = source.utf8Span.span
             let atIndex = span.firstIndex(of: ._at) ?? span.count
-            self.init(baseIdentifier: span.extracting(0..<atIndex), keywords: KeywordList(normalizing: span.extracting(atIndex...)))
+            self.init(baseIdentifier: span.extracting(0..<atIndex), keywords: KeywordList(normalizing: span.extracting(atIndex...)), stripsDefaultScripts: stripsDefaultScripts)
         }
 
         /// Creates the canonical form of `base`, followed by `keywords`, with the byte ranges of its parts.
         /// `base` should contain no key-value strings. `keywords` are the normalized key-value pairs.
-        init(baseIdentifier base: Span<UInt8>, keywords: borrowing KeywordList) {
+        init(baseIdentifier base: Span<UInt8>, keywords: borrowing KeywordList, stripsDefaultScripts: Bool) {
             // First check if input string matches an old-style Apple string that has a replacement (do this before case normalization)
             if let canonical = Locale.oldAppleLocaleToCanonical(base) {
                 // Append any key-value strings, now canonical
@@ -125,27 +126,29 @@ extension Locale {
                 var source = Bytes(capacity: base.count - prefixMatch.keyLength + replacement.utf8.count)
                 source.append(copying: replacement.utf8Span.span.bytes)
                 source.append(copying: base.extracting(prefixMatch.keyLength...).bytes)
-                self.init(updatingCodesIn: source.span, keywords: keywords)
+                self.init(updatingCodesIn: source.span, keywords: keywords, stripsDefaultScripts: stripsDefaultScripts)
             } else {
-                self.init(updatingCodesIn: base, keywords: keywords)
+                self.init(updatingCodesIn: base, keywords: keywords, stripsDefaultScripts: stripsDefaultScripts)
             }
         }
 
         /// Creates the canonical form of `source`, followed by `keywords`. `source` is an identifier without key-value strings, with its language prefix already replaced.
-        private init(updatingCodesIn source: Span<UInt8>, keywords: borrowing KeywordList) {
+        private init(updatingCodesIn source: Span<UInt8>, keywords: borrowing KeywordList, stripsDefaultScripts: Bool) {
             self = withTemporaryAllocation(of: UInt8.self, capacity: source.count) { output in
                 let underscoreRegionRange = Self.normalizeCodes(source, into: &output)
 
-                // Strip the default script of the region, for example "-Hans" from "zh-Hans_CN", assuming the region is at the end of the identifier.
-                if let underscoreRegionRange, underscoreRegionRange.upperBound == output.span.count, let script = Self.defaultScriptToRemove(forRegion: output.span.extracting(underscoreRegionRange)) {
-                    Self.removeFirst(script, from: &output)
-                }
+                if stripsDefaultScripts {
+                    // Strip the default script of the region, for example "-Hans" from "zh-Hans_CN", assuming the region is at the end of the identifier.
+                    if let underscoreRegionRange, underscoreRegionRange.upperBound == output.span.count, let script = Self.defaultScriptToRemove(forRegion: output.span.extracting(underscoreRegionRange)) {
+                        Self.removeFirst(script, from: &output)
+                    }
 
-                // Strip the default codes of the language, for example "-Latn" from "en-Latn_US" as implied by "en".
-                if let codes = Self.defaultCodesToRemove(forLanguageOf: output.span) {
-                    Self.removeFirst(codes.first, from: &output)
-                    if let second = codes.second {
-                        Self.removeFirst(second, from: &output)
+                    // Strip the default codes of the language, for example "-Latn" from "en-Latn_US" as implied by "en".
+                    if let codes = Self.defaultCodesToRemove(forLanguageOf: output.span) {
+                        Self.removeFirst(codes.first, from: &output)
+                        if let second = codes.second {
+                            Self.removeFirst(second, from: &output)
+                        }
                     }
                 }
 
@@ -157,8 +160,9 @@ extension Locale {
         /// Creates the canonical form of a BCP 47 language tag (which may have an extension or private use).
         /// For example, `en-US-u-ca-chinese` becomes `en_US@calendar=chinese`.
         /// Returns `nil` if there is nothing to convert or if it does not follow BCP 47 form.
+        /// If `stripsDefaultScripts` is `false`, keep a default script, for example "Cyrl" in `sr-Cyrl-ME-u-nu-latn`.
         // TODO: Replace a legacy or redundant tag with its preferred tag.
-        init?(languageTag string: String) {
+        init?(languageTag string: String, stripsDefaultScripts: Bool = true) {
             let source = string.utf8Span.span
             guard source.count < Self._maxIdentifierLength else {
                 return nil
@@ -272,7 +276,7 @@ extension Locale {
                 return nil
             }
 
-            self.init(baseIdentifier: result.span, keywords: keywords)
+            self.init(baseIdentifier: result.span, keywords: keywords, stripsDefaultScripts: stripsDefaultScripts)
         }
 
         /// The language code, for example "en".

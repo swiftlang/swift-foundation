@@ -408,8 +408,14 @@ struct LocaleCache : Sendable, ~Copyable {
         if let existing {
             return existing
         }
-        
-        let result = Locale.localeIdentifierWithLikelySubtags(localeID)
+
+        let result: String
+        if foundation_swift_locale() {
+            result = Locale.CanonicalizedIdentifier.icuIdentifierWithLikelySubtags(for: localeID)
+        } else {
+            result = Locale.localeIdentifierWithLikelySubtags(localeID)
+        }
+
         if cacheResult {
             lock.withLock {
                 $0.identifiersWithLikelySubtags[localeID] = result
