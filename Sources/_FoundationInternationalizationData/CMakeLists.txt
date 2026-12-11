@@ -17,6 +17,8 @@ add_library(_FoundationInternationalizationData STATIC
     DataString.swift
     DateFormatData.swift
     DateFormatLookup.swift
+    LikelySubtagsData.swift
+    LikelySubtagsLookup.swift
     ListFormatData.swift
     ListFormatLookup.swift
     LocaleIDData.swift

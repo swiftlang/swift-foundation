@@ -17,6 +17,7 @@ target_sources(FoundationInternationalization PRIVATE
     Locale+CanonicalizedIdentifier.swift
     Locale+Components_ICU.swift
     Locale+KeywordList.swift
+    Locale+LikelySubtags.swift
     Locale_Bridge.swift
     Locale_CanonicalIdentifierTables.swift
     Locale_ICU.swift
