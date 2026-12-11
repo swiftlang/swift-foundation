@@ -33,7 +33,7 @@ internal func foundation_number_format_feature_enabled() -> Bool {
 
 /// Formats numbers with the locale's CLDR symbols and decimal pattern.
 // TODO: Currently only standard and scientific notation. For compact notation, the whole output is `compactName_NOTATION_IS_UNSUPPORTED`.
-final class NumberPatternFormatter : Sendable {
+struct NumberPatternFormatter {
     typealias Configuration = NumberFormatStyleConfiguration
 
     let localeNumbers: LocaleNumbers
@@ -62,7 +62,18 @@ final class NumberPatternFormatter : Sendable {
     let notation: Configuration.Notation.Option
 
     init(collection: Configuration.Collection, localeIdentifier: String) {
-        localeNumbers = LocaleNumbers(DataLocaleIdentifier(localeIdentifier))
+        if let cached = Self.localeNumbersCache.withLock({ $0[localeIdentifier] }) {
+            localeNumbers = cached
+        } else {
+            let resolved = LocaleNumbers(DataLocaleIdentifier(localeIdentifier))
+            Self.localeNumbersCache.withLock {
+                if $0.count > 100 {
+                    $0.removeAll()
+                }
+                $0[localeIdentifier] = resolved
+            }
+            localeNumbers = resolved
+        }
         if collection.group?.option == .hidden {
             primaryGroupingSize = 0
             secondaryGroupingSize = 0
@@ -141,31 +152,7 @@ final class NumberPatternFormatter : Sendable {
         
     }
 
-    fileprivate struct Key : Hashable {
-        let collection: Configuration.Collection
-        let localeIdentifier: String
-    }
-
-    // TODO: Revisit whether the formatter needs this cache. Creating a formatter now only reads the locale's data and resolves the style's settings.
-    fileprivate static let cache = Mutex<[Key: NumberPatternFormatter]>([:])
-
-    static func cachedFormatter(for collection: Configuration.Collection, localeIdentifier: String) -> NumberPatternFormatter {
-        let key = Key(collection: collection, localeIdentifier: localeIdentifier)
-        if let existing = cache.withLock({ $0[key] }) {
-            return existing
-        }
-        let formatter = NumberPatternFormatter(collection: collection, localeIdentifier: localeIdentifier)
-        return cache.withLock {
-            if let existing = $0[key] {
-                return existing
-            }
-            if $0.count > 100 {
-                $0.removeAll()
-            }
-            $0[key] = formatter
-            return formatter
-        }
-    }
+    private static let localeNumbersCache = Mutex<[String: LocaleNumbers]>([:])
 
     struct AttributedRuns {
         var runs: [(count: Int, attributes: AttributeContainer)] = []
@@ -277,7 +264,7 @@ final class NumberPatternFormatter : Sendable {
             }
         case .compactName:
             return compactPlaceholder(recordsAttributes: recordsAttributes)
-        case .automatic, .compactName:
+        case .automatic:
             round(&number)
             exponent = nil
             if !number.isZero {

@@ -511,7 +511,7 @@ extension IntegerFormatStyle : FormatStyle {
     @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
     public func format(_ value: Value) -> String {
         if foundation_number_format_feature_enabled() {
-            return NumberPatternFormatter.cachedFormatter(for: collection, localeIdentifier: locale.identifierCapturingPreferences).format(value, recordsAttributes: false).string
+            return NumberPatternFormatter(collection: collection, localeIdentifier: locale.identifierCapturingPreferences).format(value, recordsAttributes: false).string
         }
         if let nf = ICUNumberFormatter.create(for: self) {
             let str: String?
@@ -962,7 +962,7 @@ extension IntegerFormatStyle {
             switch style {
             case .integer(let formatStyle):
                 if foundation_number_format_feature_enabled() {
-                    return NumberPatternFormatter.cachedFormatter(for: formatStyle.collection, localeIdentifier: formatStyle.locale.identifierCapturingPreferences).format(value, recordsAttributes: true).attributedString!
+                    return NumberPatternFormatter(collection: formatStyle.collection, localeIdentifier: formatStyle.locale.identifierCapturingPreferences).format(value, recordsAttributes: true).attributedString!
                 }
                 if let formatter = ICUNumberFormatter.create(for: formatStyle) {
                     return formatter.attributedFormat(numberValue)
