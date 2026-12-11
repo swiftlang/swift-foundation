@@ -171,7 +171,7 @@ internal struct BuiltInUnicodeScalarSet {
                 // There is no plane that covers all values || Plane 14 has language tags
                 return true
             } else {
-                return bitmapPtrForPlane(Int(plane)) != nil
+                return hasBitmap(forPlane: Int(plane))
             }
         } else if charset == .whitespace || charset == .whitespaceAndNewline || charset == .newline {
             return plane == 0 || isInverted
@@ -186,11 +186,7 @@ internal struct BuiltInUnicodeScalarSet {
                 // There is no plane that covers all values
                 return true
             } else {
-                if let _ = bitmapPtrForPlane(Int(plane)) {
-                    return true
-                } else {
-                    return false
-                }
+                return hasBitmap(forPlane: Int(plane))
             }
         }
     }
@@ -217,13 +213,12 @@ internal struct BuiltInUnicodeScalarSet {
                     return charInPlane > 0xFFFD
                 } else {
                     // fix for fetching ptr to legal
-                    guard let (dataSpan, shouldInvert) = _bitmapPtrForPlane(Int(planeNo)) else {
+                    guard let isLegal = bitmapContains(scalar) else {
                         return true
                     }
 
                     if planeNo < _numberOfPlanes {
-                        let isMember = _isMemberOfBitmap(scalar, dataSpan)
-                        return shouldInvert ? !isMember : isMember
+                        return !isLegal
                     }
                 }
             } else if charset == .controlAndFormatter {
@@ -232,21 +227,21 @@ internal struct BuiltInUnicodeScalarSet {
                     return ((charInPlane == 0x01) || ((charInPlane > 0x1F) && (charInPlane < 0x80))) ? true : false
                 } else {
                     // dataPtr will be nil for illegal case, causing the check to fail; the C implementation returns legal pointer for dataPtr
-                    guard let dataSpan = bitmapPtrForPlane(Int(planeNo)) else {
+                    guard let isMember = bitmapContains(scalar) else {
                         return false
                     }
 
                     if planeNo < _numberOfPlanes {
-                        return _isMemberOfBitmap(scalar, dataSpan)
+                        return isMember
                     }
                 }
             } else {
                 // dataPtr will be nil for illegal case, causing the check to fail; the C implementation returns legal pointer for dataPtr
-                guard let dataSpan = bitmapPtrForPlane(Int(planeNo)) else {
+                guard let isMember = bitmapContains(scalar) else {
                     return false
                 }
                 if planeNo < _numberOfPlanes {
-                    return _isMemberOfBitmap(scalar, dataSpan)
+                    return isMember
                 }
             }
             return false
@@ -263,19 +258,30 @@ internal struct BuiltInUnicodeScalarSet {
         let result = (UInt32(position) & bitMask) != 0
         return result
     }
-    
-    // CFUniCharGetBitmapPtrForPlane
-    // Returns nil for whitespace, whitespaceAndNewline, newline.
-    // For callers that only need to check plane membership (not inversion), use this wrapper.
-    @_lifetime(immortal)
-    internal func bitmapPtrForPlane(_ plane: Int) -> Span<UInt8>? {
-        _bitmapPtrForPlane(plane)?.span
+
+    // Returns nil when the set has no bitmap for the plane of `scalar`.
+    func bitmapContains(_ scalar: Unicode.Scalar) -> Bool? {
+        let plane = Int(scalar.value >> 16)
+        if plane == 0 {
+            guard let span = bitmapPtrForPlane(0) else {
+                return nil
+            }
+            return _isMemberOfBitmap(scalar, span)
+        }
+        guard let pages = pagesForPlane(plane) else {
+            return nil
+        }
+        let theChar = UInt16(truncatingIfNeeded: scalar.value) // intentionally truncated
+        let byteIndex = Int(theChar >> Self.bitShiftForByte)
+        return Self.page(at: pages[byteIndex / _CharacterSet.__kCFCompactBitmapPageSize])[byteIndex % _CharacterSet.__kCFCompactBitmapPageSize] & (1 << (theChar & Self.bitShiftForMask)) != 0
     }
 
-    // Full version used internally; the `shouldInvert` flag indicates that the stored bitmap
-    // is the LEGAL set (for illegal charset) and callers must invert membership results.
-    @_lifetime(immortal)
-    internal func _bitmapPtrForPlane(_ plane: Int) -> (span: Span<UInt8>, shouldInvert: Bool)? {
+    internal func hasBitmap(forPlane plane: Int) -> Bool {
+        plane == 0 ? bitmapPtrForPlane(0) != nil : pagesForPlane(plane) != nil
+    }
+
+    // The bitmap data of the set. Returns nil for whitespace, whitespaceAndNewline, newline.
+    private var bitmapData: __CFUniCharBitmapData? {
         switch charset {
         case .whitespace, .whitespaceAndNewline, .newline:
             return nil
@@ -287,18 +293,90 @@ internal struct BuiltInUnicodeScalarSet {
             guard tableIndex < __CFUniCharNumberOfBitmaps else {
                 return nil
             }
-            
-            let data = Self.bitmapData(at: tableIndex)
 
-            guard plane < data._numPlanes, let planePtr = data._planes[plane] else {
+            return Self.bitmapData(at: tableIndex)
+        }
+    }
+
+    // Planes other than plane 0 are stored as the indexes of their pages, and equal pages are stored once.
+    @_lifetime(immortal)
+    private func pagesForPlane(_ plane: Int) -> Span<UInt16>? {
+        guard plane > 0, let data = bitmapData, plane < data._numPlanes, let pages = data._planes[plane] else {
+            return nil
+        }
+        return Self.immortalSpan(pages, count: _CharacterSet.__kCFCompactBitmapNumPages)
+    }
+
+    @_lifetime(immortal)
+    private static func page(at index: UInt16) -> Span<UInt8> {
+        immortalSpan(bitmapPages().advanced(by: Int(index) * _CharacterSet.__kCFCompactBitmapPageSize), count: _CharacterSet.__kCFCompactBitmapPageSize)
+    }
+
+    // The number of planes a table can have.
+    private static let planeCount = 17
+
+    // The address of each assembled plane, or 0 if the plane is not assembled yet, at `tableIndex * planeCount + plane`. The count is the 22 tables times `planeCount`. A plane is assembled once, so `bitmap(forPlane:)` can return it as `Data` without a copy.
+    private static let assembledPlanes: InlineArray<374, Atomic<UInt>> = InlineArray { _ in Atomic(0) }
+
+    @_lifetime(immortal)
+    private static func assembledPlane(_ pages: Span<UInt16>, tableIndex: Int, plane: Int) -> Span<UInt8> {
+        let slot = tableIndex * planeCount + plane
+        var address = assembledPlanes[slot].load(ordering: .acquiring)
+        if address == 0 {
+            let assembled = UnsafeMutableRawBufferPointer.allocate(byteCount: Self.byteCount, alignment: MemoryLayout<UInt8>.alignment)
+            for pageNumber in 0..<pages.count {
+                page(at: pages[pageNumber]).withUnsafeBytes { page in
+                    UnsafeMutableRawBufferPointer(rebasing: assembled[pageNumber * page.count..<(pageNumber + 1) * page.count]).copyMemory(from: page)
+                }
+            }
+            // Another thread can assemble the same plane at the same time. Keep the plane that is stored first.
+            let (exchanged, stored) = assembledPlanes[slot].compareExchange(expected: 0, desired: UInt(bitPattern: assembled.baseAddress), ordering: .acquiringAndReleasing)
+            if exchanged {
+                address = UInt(bitPattern: assembled.baseAddress)
+            } else {
+                assembled.deallocate()
+                address = stored
+            }
+        }
+        guard let start = UnsafePointer<UInt8>(bitPattern: address) else {
+            preconditionFailure("An assembled plane must have a non-zero address")
+        }
+        return immortalSpan(start, count: Self.byteCount)
+    }
+
+    // Use only for memory that is never freed: the static bitmap data and the assembled planes.
+    @_lifetime(immortal)
+    private static func immortalSpan<Element>(_ start: UnsafePointer<Element>, count: Int) -> Span<Element> {
+        let temp = Span(_unsafeStart: start, count: count)
+        return unsafe _overrideLifetime(temp, copying: ())
+    }
+
+    // CFUniCharGetBitmapPtrForPlane
+    // Returns nil for whitespace, whitespaceAndNewline, newline.
+    // For callers that don't need to know whether to invert the result.
+    @_lifetime(immortal)
+    internal func bitmapPtrForPlane(_ plane: Int) -> Span<UInt8>? {
+        _bitmapPtrForPlane(plane)?.span
+    }
+
+    // Full version used internally; the `shouldInvert` flag indicates that the stored bitmap
+    // is the LEGAL set (for illegal charset) and callers must invert membership results.
+    @_lifetime(immortal)
+    internal func _bitmapPtrForPlane(_ plane: Int) -> (span: Span<UInt8>, shouldInvert: Bool)? {
+        // For .illegal, the bitmap encodes LEGAL scalars, so membership must be inverted
+        let shouldInvert = charset == .illegal
+        if plane != 0 {
+            guard let pages = pagesForPlane(plane), let tableIndex = _bitmapTableIndex else {
                 return nil
             }
-
-            let temp = Span(_unsafeStart: planePtr, count: Self.byteCount)
-            let span = unsafe _overrideLifetime(temp, copying: ())
-            // For .illegal, the bitmap encodes LEGAL scalars, so membership must be inverted
-            return (span, shouldInvert: charset == .illegal)
+            return (Self.assembledPlane(pages, tableIndex: tableIndex, plane: plane), shouldInvert: shouldInvert)
         }
+
+        guard let data = bitmapData, let planePtr = data._plane0 else {
+            return nil
+        }
+
+        return (Self.immortalSpan(planePtr, count: Self.byteCount), shouldInvert: shouldInvert)
     }
     
     // CFUniCharGetBitmapForPlane
@@ -309,7 +387,7 @@ internal struct BuiltInUnicodeScalarSet {
             
             // Fast path: for non-inverted, initialize Data using the pointer to avoid allocation
             if !shouldInvert {
-                // Not actually unsafe because lifetime of src is immortal
+                // Not actually unsafe because plane 0 is static data and an assembled plane is never freed
                 let data = src.withUnsafeBufferPointer { buffer in
                     Data(
                         bytesNoCopy: UnsafeMutableRawPointer(mutating: buffer.baseAddress!),
@@ -336,7 +414,7 @@ internal struct BuiltInUnicodeScalarSet {
     }
 
     internal func bitmapResult(forPlane plane: Int, isInverted: Bool) -> BitmapResult {
-        if bitmapPtrForPlane(plane) != nil {
+        if hasBitmap(forPlane: plane) {
             return .bitmapFilled
         }
         switch charset {
@@ -424,10 +502,15 @@ internal struct BuiltInUnicodeScalarSet {
         }
     }
     
-    // Read the C tables only here, and do not inline this function. The tables are `static` in a C header, so every source file that reads them, directly or through inlined code, can get its own copy in the binary.
+    // Read the C tables only here, and do not inline these functions. The tables are `static` in a C header, so every source file that reads them, directly or through inlined code, can get its own copy in the binary.
     @inline(never)
     private static func bitmapData(at tableIndex: Int) -> __CFUniCharBitmapData {
         getCFUniCharBitmapDataArray().advanced(by: tableIndex).pointee
+    }
+
+    @inline(never)
+    private static func bitmapPages() -> UnsafePointer<UInt8> {
+        getCFUniCharBitmapPages()
     }
 
     // MARK: Helper methods
