@@ -287,30 +287,6 @@ private struct NotificationRegistrarTests {
         #expect(registrar.isEmpty())
     }
     
-    // Converting a handle to a token stops retaining the handle but keeps the registration
-    @Test func convertToTokenReleasesHandleAndKeepsRegistration() {
-        nonisolated(unsafe) var fired = 0
-        weak var weakHandle: BlockObserver?
-        let token: Token
-        
-        let registrar = NotificationRegistrar()
-        
-        do {
-            let handle = registrar.addObserver(nameHash: 1, name: "n", object: nil, queue: nil) { _ in fired += 1 }
-            weakHandle = handle
-            token = registrar.convertToToken(handle)
-        }
-        
-        #expect(weakHandle == nil)
-        registrar.post(nameHash: 1, name: "n", object: nil) { makeNotification("n") }
-        #expect(fired == 1)
-        
-        registrar.removeObserver(token)
-        registrar.post(nameHash: 1, name: "n", object: nil) { makeNotification("n") }
-        #expect(fired == 1)
-        #expect(registrar.isEmpty())
-    }
-    
     @Test func registrarDeinitReleasesBlockObservers() {
         weak var weakHandle: BlockObserver?
         
@@ -491,6 +467,16 @@ private struct SlotMapTests {
         #expect(new != old)
         #expect(!map.contains(old)) // the stale token should not match
         #expect(map.contains(new) && map[index: new.index] == 2)
+    }
+    
+    @Test func removeIgnoresGenerationZeroToken() {
+        var map = SlotMap(vacant: 0)
+        let token = map.insert(1)
+        map.remove(token)
+        
+        // An empty slot's generation is zero, so a token with generation zero must not match it
+        #expect(map.remove(Token(index: token.index, generation: 0)) == nil)
+        #expect(map.isEmpty)
     }
     
     @Test func forEachVisitsOccupiedSlots() {

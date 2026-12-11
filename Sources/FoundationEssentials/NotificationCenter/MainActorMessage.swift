@@ -182,14 +182,14 @@ extension NotificationCenter {
         observer: @escaping @MainActor (Message) -> Void
     ) -> ObservationToken {
         nonisolated(unsafe) let observer = observer
-        return ObservationToken(center: self, token: _addObserver(Message.name, object: subject) { notification in
+        return _addMessageObserver(Message.name, object: subject) { notification in
             nonisolated(unsafe) let notification = notification
             MainActor.assumeIsolated {
                 if let message: Message = NotificationCenter._messageFromNotification(notification) {
                     observer(message)
                 }
             }
-        })
+        }
     }
 
     @MainActor
