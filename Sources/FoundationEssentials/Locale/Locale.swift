@@ -858,6 +858,13 @@ public struct Locale : Hashable, Equatable, Sendable {
 #endif // FOUNDATION_FRAMEWORK
     }
 
+    // TODO: Make this `internal` if the benchmarks can measure the matching through public API. It is SPI so that the benchmarks, which are a separate package and can't use `@testable`, can call it. `Bundle.preferredLocalizations(from:forPreferences:)` uses the same matching, but it adds Bundle's fallbacks, so its benchmark would measure more than the matching.
+    // Given a list of localizations (e.g., provided as argument to API, or present as .lproj directories), return an  array of localizations in preferred order. Returns `nil` if nothing is found.
+    @_spi(Localization)
+    public static func fallbackLocalizations(forAvailableLocalizations availableLocalizations: [String], preferredLocalizations: [String]) -> [String]? {
+        _fallbackLocalizations(forAvailableLocalizations: availableLocalizations, preferredLocalizations: preferredLocalizations)
+    }
+
     // MARK: -
 
     /// Returns `true` if the locale is one of the "special" languages that requires special handling during case mapping.
@@ -1000,5 +1007,17 @@ extension Locale : Codable {
     public func encode(to encoder: Encoder) throws {
         try _encode(to: encoder, currentIsSentinel: true)
     }
+}
+#endif
+
+#if FOUNDATION_FRAMEWORK || hasFeature(Embedded)
+// Here, `Locale.localizationsToUse(forAvailableLocalizations:preferredLocalizations:)` is in the same module.
+internal func _fallbackLocalizations(forAvailableLocalizations availableLocalizations: [String], preferredLocalizations: [String]) -> [String]? {
+    Locale.localizationsToUse(forAvailableLocalizations: availableLocalizations, preferredLocalizations: preferredLocalizations)
+}
+#else
+dynamic package func _fallbackLocalizations(forAvailableLocalizations availableLocalizations: [String], preferredLocalizations: [String]) -> [String]? {
+    // FoundationInternationalization replaces this function. Without it, nothing matches.
+    nil
 }
 #endif

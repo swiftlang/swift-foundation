@@ -14,10 +14,14 @@ import Benchmark
 import func Benchmark.blackHole
 
 #if os(macOS) && USE_PACKAGE
-import FoundationEssentials
+@_spi(Localization) import FoundationEssentials
 import FoundationInternationalization
 #else
-import Foundation
+@_spi(Localization) import Foundation
+#if canImport(FoundationEssentials)
+// SPI isn't visible through Foundation's re-export of FoundationEssentials.
+@_spi(Localization) import FoundationEssentials
+#endif
 #endif
 
 #if FOUNDATION_FRAMEWORK
@@ -182,5 +186,30 @@ func localeBenchmarks() {
             let k = Locale.canonicalIdentifier(from: identifier)
             blackHole(k)
         }
+    }
+
+    Benchmark("FallbackLocalizationsSimple", configuration: .init(scalingFactor: .one)) { benchmark in
+        let k = Locale.fallbackLocalizations(forAvailableLocalizations: ["fr-FR", "en-US", "en-GB"], preferredLocalizations: ["fr-CH"])
+        blackHole(k)
+    }
+
+    Benchmark("FallbackLocalizationsComplex", configuration: .init(scalingFactor: .one)) { benchmark in
+        var k = Locale.fallbackLocalizations(forAvailableLocalizations: ["ar", "bg", "cs", "en-AU", "en-GB", "en-IN", "hi", "ja", "pt", "zh-Hans", "zh-Hant"], preferredLocalizations: ["en", "en-GB", "en-AU", "en-IN", "zh-Hans", "zh-Hant", "zh-HK", "ja", "es", "es-419", "fr", "fr-CA", "de", "ru", "pt-BR", "pt-PT", "it", "ko", "tr", "nl", "ar", "th", "sv", "da", "vi", "nb", "pl", "fi", "id", "he", "el", "ro", "hu", "cs", "ca", "sk", "uk", "hr", "ms", "hi", "kk-Cyrl", "bg"])
+        blackHole(k)
+
+        k = Locale.fallbackLocalizations(forAvailableLocalizations: ["nl_NL", "es_MX", "fr_FR", "zh_TW", "it_IT", "vi_VN", "fr_CH", "es_CL", "en_ZA", "ko_KR", "ca_ES", "ro_RO", "en_PH", "en_CA", "en_SG", "en_IN", "en_NZ", "it_CH", "fr_CA", "da_DK", "de_AT", "pt_BR", "yue_CN", "zh_CN", "sv_SE", "es_ES", "ar_SA", "hu_HU", "fr_BE", "en_GB", "ja_JP", "zh_HK", "fi_FI", "tr_TR", "nb_NO", "en_ID", "en_SA", "pl_PL", "ms_MY", "cs_CZ", "el_GR", "id_ID", "hr_HR", "en_AE", "he_IL", "ru_RU", "wuu_CN", "de_DE", "de_CH", "en_AU", "nl_BE", "th_TH", "pt_PT", "sk_SK", "en_US", "en_IE", "es_CO", "uk_UA", "es_US"], preferredLocalizations: ["yue-CN", "zh-CN"])
+        blackHole(k)
+
+        k = Locale.fallbackLocalizations(forAvailableLocalizations: ["de-DE", "en-AU", "es-ES", "fr-FR", "hi-IN", "pt-BR", "zh-HK", "zh-TW"], preferredLocalizations: ["fr-ES", "en-AU"])
+        blackHole(k)
+
+        k = Locale.fallbackLocalizations(forAvailableLocalizations: ["en", "pt-PT", "pt-BR"], preferredLocalizations: ["pt", "en"])
+        blackHole(k)
+    }
+
+    // An older bundle, with legacy language names such as `English.lproj` among modern identifiers.
+    Benchmark("FallbackLocalizationsLegacyNames", configuration: .init(scalingFactor: .one)) { benchmark in
+        let k = Locale.fallbackLocalizations(forAvailableLocalizations: ["English", "French", "German", "Japanese", "Spanish", "Italian", "Dutch", "ko", "pt", "zh_CN", "zh_TW"], preferredLocalizations: ["en-US", "fr-CA"])
+        blackHole(k)
     }
 }
