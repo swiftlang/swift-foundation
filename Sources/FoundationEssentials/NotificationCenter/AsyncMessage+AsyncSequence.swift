@@ -132,10 +132,10 @@ extension NotificationCenter {
                 self?.observationCallback(message)
             }
 
-            let token = center._addObserver(Message.name, object: object, using: observerBlock)
+            let observer = center._addMessageObserver(Message.name, object: object, using: observerBlock)
 
             self.state.withLock { _state in
-                _state.observer = ObservationToken(center: center, token: token)
+                _state.observer = observer
             }
         }
         

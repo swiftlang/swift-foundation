@@ -734,9 +734,9 @@ private struct NotificationCenterMessageTests {
         class override_removeObserver: NotificationCenter, @unchecked Sendable {
             var removeObserverHook: (() -> Void)?
             
-            override func _removeObserver(_ token: UInt64) {
+            override func removeObserver(_ observer: Any) {
                 removeObserverHook?()
-                super._removeObserver(token)
+                super.removeObserver(observer)
             }
         }
 
