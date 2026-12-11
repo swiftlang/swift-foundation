@@ -557,7 +557,7 @@ extension String {
             result.startIndex
         }
         let hasDotDot = result[postNetStart...]._hasDotDotComponent()
-        if hasDotDot, let resolved = result._resolvingSymlinksInPath() {
+        if hasDotDot, let resolved = result._resolvingSymlinksInPath(keepingUnresolvedSuffix: true) {
             result = resolved
         }
 
@@ -571,8 +571,12 @@ extension String {
                 let isExcluded = String._automountExclusionList.contains {
                     newPath._hasPathPrefix($0)
                 }
-                if !isExcluded && FileManager.default.fileExists(atPath: String(newPath)) {
-                    result = String(newPath)
+                if !isExcluded {
+                    let endOfFirstComponent = newPath.utf8.dropFirst().firstIndex(of: UInt8(ascii: "/")) ?? newPath.endIndex
+                    let firstComponent = String(newPath.prefix(upTo: endOfFirstComponent))
+                    if FileManager.default.fileExists(atPath: firstComponent) {
+                        result = String(newPath)
+                    }
                 }
                 break
             }
@@ -638,7 +642,8 @@ extension String {
         #endif // canImport(Darwin)
     }
     
-    package func _resolvingSymlinksInPath() -> String? {
+    /// Pass `keepingUnresolvedSuffix: true` to stop at the first component that does not exist and return the resolved prefix followed by the rest of the path, instead of returning `nil`.
+    package func _resolvingSymlinksInPath(keepingUnresolvedSuffix: Bool = false) -> String? {
         guard !isEmpty else { return nil }
         #if os(Windows)
         return try? self.withNTPathRepresentation {
@@ -696,7 +701,9 @@ extension String {
                         scanLoc.pointee = 0
                         var statBuf = stat()
                         if lstat(buffer.baseAddress!, &statBuf) < 0 {
-                            return nil
+                            guard keepingUnresolvedSuffix else { return nil }
+                            scanLoc.pointee = slash
+                            break
                         }
                         if mode_t(statBuf.st_mode) & S_IFMT == S_IFLNK {
                             /* Examples:
