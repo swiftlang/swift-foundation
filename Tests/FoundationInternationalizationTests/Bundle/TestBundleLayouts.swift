@@ -69,7 +69,7 @@ private func localizedResources() -> [BundleResourcesBuilder.ResourcesComponent]
 
 private let rootFileNames = [
     "“x”的副本 4.xiff", "“x”的副本 5.xiff", "createFiles.pl", "ii.jjeg", "k", "oo.jjeg",
-    "p.txt", "p~ipad.txt", "p~iphone.txt", "p~ipod.txt", "qq",
+    "p.txt", "p~appletv.txt", "p~applevision.txt", "p~applewatch.txt", "p~ipad.txt", "p~iphone.txt", "p~ipod.txt", "qq",
     "s-iphoneos.txt", "s-linux.txt", "s-macos.txt", "s-windows.txt", "s.txt", "sx.txt",
     "t-iphoneos.jjeg", "t-macos.jjeg", "t-windows.jjeg", "t.jjeg", "t.png.txt.jjeg", "t.txt.jjeg",
     "u", "u-iphoneos", "u-linux", "u-macos", "u-macos~iphone", "u-windows",
@@ -160,7 +160,7 @@ private let playgroundFilePaths: [String] = {
 
 // MARK: - Expected Lists
 
-private let rootTextNames = ["p.txt", "p~ipad.txt", "p~iphone.txt", "p~ipod.txt", "s-iphoneos.txt", "s-linux.txt", "s-macos.txt", "s-windows.txt", "s.txt", "sx.txt"]
+private let rootTextNames = ["p.txt", "p~appletv.txt", "p~applevision.txt", "p~applewatch.txt", "p~ipad.txt", "p~iphone.txt", "p~ipod.txt", "s-iphoneos.txt", "s-linux.txt", "s-macos.txt", "s-windows.txt", "s.txt", "sx.txt"]
 
 private let rootJjegNames = [
     "ii.jjeg", "oo.jjeg", "t-iphoneos.jjeg", "t-macos.jjeg", "t-windows.jjeg", "t.jjeg", "t.png.txt.jjeg", "t.txt.jjeg",
