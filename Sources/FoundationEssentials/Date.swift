@@ -26,8 +26,6 @@ import WinSDK
 @preconcurrency import EmscriptenLibc
 #elseif canImport(time_h)
 import time_h
-#elseif canImport(_FoundationEmbeddedExtras)
-import _FoundationEmbeddedExtras
 #endif
 
 #if !FOUNDATION_FRAMEWORK
