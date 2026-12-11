@@ -16,58 +16,120 @@ import FoundationEssentials
 
 #if !FOUNDATION_FRAMEWORK
 
-/// The Swift implementation of a bundle, for platforms without NSBundle.
-///
-/// Foundation.framework implements `Bundle` as the ObjC class `NSBundle` (see `Bundle_ObjC.swift`). Everywhere else this class stands in for it inside swift-foundation, and a client such as swift-corelibs-foundation builds its public `Bundle` on top of it.
-///
-/// The members follow the public API of `Bundle` on Apple platforms: the same names, argument labels, types and optionality. Only the access level differs. `BundleCache` uniques the bundles by path, so a `Bundle` is a handle to the one `BundleInner` of its path. Two handles of the same bundle are equal, but they are not the same object.
-package final class Bundle : Hashable, Sendable {
+/// A representation of the code and resources stored in a bundle directory on disk.
+open class Bundle : Hashable, @unchecked Sendable, CustomStringConvertible {
     let inner: BundleInner
 
     init(inner: BundleInner) {
         self.inner = inner
     }
 
+    private convenience init(_cached bundle: Bundle) {
+#if hasFeature(Embedded)
+        // Embedded Swift cannot call the protocol initializer that replaces `self`, so there every call gets a new object that shares the cached bundle's data: it is `==` to the cached bundle, but not `===`.
+        self.init(inner: bundle.inner)
+#else
+        if Self.self == Bundle.self {
+            self.init(existing: bundle as! Self)
+        } else {
+            self.init(inner: bundle.inner)
+        }
+#endif
+    }
+
     // MARK: - Hashable
 
-    package static func == (lhs: Bundle, rhs: Bundle) -> Bool {
+    public static func == (lhs: Bundle, rhs: Bundle) -> Bool {
         lhs.inner === rhs.inner
     }
 
-    package func hash(into hasher: inout Hasher) {
+    public func hash(into hasher: inout Hasher) {
         hasher.combine(ObjectIdentifier(inner))
+    }
+
+    // MARK: - CustomStringConvertible
+
+    open var description: String {
+        "\(bundlePath) (\(isLoaded ? "loaded" : "not yet loaded"))"
     }
 
     // MARK: - Initializers
 
-    /// Returns `nil` if there is no bundle at `path`. Bundles are uniqued by path, so a bundle that exists already is shared.
-    package init?(path: String) {
+    /// Returns `nil` if there is no bundle at `path`. Bundles are uniqued by path, so a bundle that exists already is returned.
+    public convenience init?(path: String) {
         guard let bundle = try? BundleCache.cache.bundle(at: path, mode: .normal, options: [.resolvingSymlinks], filteredInfoKeyPaths: nil) else {
             return nil
         }
-        inner = bundle.inner
+        self.init(_cached: bundle)
     }
 
-    package convenience init?(url: URL) {
+    public convenience init?(url: URL) {
         self.init(path: url.fileSystemPath())
     }
 
     /// Returns `nil` if no bundle with `identifier` has been created yet.
-    package init?(identifier: String) {
+    public convenience init?(identifier: String) {
         guard let bundle = BundleCache.cache.bundle(forIdentifier: identifier, hint: nil) else {
             return nil
         }
-        inner = bundle.inner
+        self.init(_cached: bundle)
+    }
+
+#if !hasFeature(Embedded)
+    /// The bundle of the image that contains `aClass`. The main bundle if the image is not found, for example on WASI, which has no dynamic loader.
+    public convenience init(for aClass: AnyClass) {
+        let bundle = Self.imageAddress(of: aClass).flatMap { BundleCache.cache.bundle(forImageContaining: $0) } ?? Bundle.main
+        self.init(_cached: bundle)
+    }
+
+    /// An address inside the image that defines `aClass`. The type context descriptor is always in the image, even when the class metadata is created at run time.
+    private static func imageAddress(of aClass: AnyClass) -> UnsafeRawPointer? {
+        _bundleTypeContextDescriptor(unsafeBitCast(aClass, to: UnsafeRawPointer.self))
+    }
+#endif
+
+    /// The bundle of the image that contains `_dsoHandle`, the address of `#dsohandle` in that image. Used by the `#bundle` macro.
+    public convenience init?(_dsoHandle: UnsafeRawPointer) {
+        guard let bundle = BundleCache.cache.bundle(forImageContaining: _dsoHandle) else {
+            return nil
+        }
+        self.init(_cached: bundle)
     }
 
     /// A new bundle that is not shared with any other caller and is not in the cache. For tests.
-    static func uniqueBundle(url: URL) -> Bundle? {
-        try? BundleCache.cache.bundle(at: url.fileSystemPath(), mode: .unique, options: [], filteredInfoKeyPaths: nil)
+    convenience init?(_uniqueURL url: URL) {
+        guard let bundle = try? BundleCache.cache.bundle(at: url.fileSystemPath(), mode: .unique, options: [.resolvingSymlinks], filteredInfoKeyPaths: nil) else {
+            return nil
+        }
+        self.init(_cached: bundle)
+    }
+
+    /// The bundle that the layout puts around the executable at `_executableURL`. Unlike the lookup for a loaded image, this does not check that the bundle names the file as its executable, so it also finds a flat bundle without an Info.plist.
+    @_spi(SwiftCorelibsFoundation)
+    public convenience init?(_executableURL: URL) {
+        guard let bundlePath = _executableURL.fileSystemPath().bundlePathForExecutablePath else {
+            return nil
+        }
+        self.init(path: bundlePath)
+    }
+
+    // MARK: - Platform Layouts
+
+    /// Whether bundles can be installed in the FHS layout: resources in `<prefix>/share/<name>.resources`, and the executable in the `bin`, `sbin` or `lib` directory of the prefix.
+    @_spi(SwiftCorelibsFoundation)
+    public static var _supportsFHSBundles: Bool {
+        BundlePlatformLayout.current.supportsFHSBundles
+    }
+
+    /// Whether bundles can have a layout other than the one of a Mach-O bundle, for example an executable with a `<name>.resources` directory next to it.
+    @_spi(SwiftCorelibsFoundation)
+    public static var _supportsFreestandingBundles: Bool {
+        BundlePlatformLayout.current.supportsFreestandingBundles
     }
 
     // MARK: - Main and Other Bundles
 
-    package static var main: Bundle {
+    open class var main: Bundle {
         guard let main = BundleCache.cache.main else {
             // We cannot tolerate a nil main bundle. This happens only if even the fallback main bundle at / cannot be created; the log has the reason.
             fatalError("Unable to create main bundle or the fallback main bundle at /")
@@ -75,18 +137,21 @@ package final class Bundle : Hashable, Sendable {
         return main
     }
 
-    /// The main bundle and the bundles that are not frameworks
-    package static var allBundles: [Bundle] {
-        BundleCache.cache.allBundles
+    /// The main bundle and the bundles that are not frameworks. Off Apple platforms, a bundle whose executable is a shared library is a framework.
+    open class var allBundles: [Bundle] {
+        BundleCache.cache.allBundles.filter { !$0.executableIsSharedLibrary }
     }
 
-    package static var allFrameworks: [Bundle] {
-        BundleCache.cache.allFrameworks
+    /// The frameworks, including every framework that is loaded in the process. Off Apple platforms, a bundle whose executable is a shared library is a framework.
+    open class var allFrameworks: [Bundle] {
+        // `allFrameworks` creates the bundles of the loaded images first, so it has to run before `allBundles`.
+        let frameworks = BundleCache.cache.allFrameworks
+        return frameworks + BundleCache.cache.allBundles.filter { $0.executableIsSharedLibrary }
     }
 
     // MARK: - Loading
 
-    package func load() -> Bool {
+    open func load() -> Bool {
         do {
             try loadAndReturnError()
             return true
@@ -95,20 +160,20 @@ package final class Bundle : Hashable, Sendable {
         }
     }
 
-    package var isLoaded: Bool {
+    open var isLoaded: Bool {
         inner.executableIsLoaded
     }
 
-    package func unload() -> Bool {
+    open func unload() -> Bool {
         // Returns false when this bundle did not load the code, which stays loaded
         inner.unload(currentlyUnloadingPlugins: false)
     }
 
-    package func preflight() throws {
+    open func preflight() throws {
         try inner.preflight()
     }
 
-    package func loadAndReturnError() throws {
+    open func loadAndReturnError() throws {
         try inner.load(global: true, blocking: true, setUpClasses: true)
     }
 
@@ -116,88 +181,88 @@ package final class Bundle : Hashable, Sendable {
 
 #if !hasFeature(Embedded)
     // Embedded Swift cannot convert the `any Sendable` values of the Info.plist to `Any`
-    package var infoDictionary: [String : Any]? {
+    open var infoDictionary: [String : Any]? {
         inner.infoDictionaryContents
     }
 
-    package var localizedInfoDictionary: [String : Any]? {
+    open var localizedInfoDictionary: [String : Any]? {
         inner.localizedInfoDictionaryContents
     }
 #endif
 
-    package var bundleIdentifier: String? {
+    open var bundleIdentifier: String? {
         inner.bundleIdentifier
     }
 
-    package func object(forInfoDictionaryKey key: String) -> Any? {
+    open func object(forInfoDictionaryKey key: String) -> Any? {
         inner.object(forInfoDictionaryKey: key)
     }
 
     // MARK: - Interior URLs
 
-    package var bundleURL: URL {
+    open var bundleURL: URL {
         inner.url
     }
 
-    package var resourceURL: URL? {
+    open var resourceURL: URL? {
         inner.resourcesDirectoryURL
     }
 
-    package var executableURL: URL? {
+    open var executableURL: URL? {
         inner.executableURL
     }
 
-    package func url(forAuxiliaryExecutable executableName: String) -> URL? {
+    open func url(forAuxiliaryExecutable executableName: String) -> URL? {
         inner.url(forAuxiliaryExecutable: executableName)
     }
 
-    package var privateFrameworksURL: URL? {
+    open var privateFrameworksURL: URL? {
         inner.privateFrameworksURL
     }
 
-    package var sharedFrameworksURL: URL? {
+    open var sharedFrameworksURL: URL? {
         inner.sharedFrameworksURL
     }
 
-    package var sharedSupportURL: URL? {
+    open var sharedSupportURL: URL? {
         inner.sharedSupportURL
     }
 
-    package var builtInPlugInsURL: URL? {
+    open var builtInPlugInsURL: URL? {
         inner.builtInPlugInsURL
     }
 
     // MARK: - Interior Paths
 
-    package var bundlePath: String {
+    open var bundlePath: String {
         inner.path
     }
 
-    package var resourcePath: String? {
+    open var resourcePath: String? {
         inner.resourcesDirectoryURL?.fileSystemPath()
     }
 
-    package var executablePath: String? {
+    open var executablePath: String? {
         inner.executableURL?.fileSystemPath()
     }
 
-    package func path(forAuxiliaryExecutable executableName: String) -> String? {
+    open func path(forAuxiliaryExecutable executableName: String) -> String? {
         inner.url(forAuxiliaryExecutable: executableName)?.fileSystemPath()
     }
 
-    package var privateFrameworksPath: String? {
+    open var privateFrameworksPath: String? {
         inner.privateFrameworksURL?.fileSystemPath()
     }
 
-    package var sharedFrameworksPath: String? {
+    open var sharedFrameworksPath: String? {
         inner.sharedFrameworksURL?.fileSystemPath()
     }
 
-    package var sharedSupportPath: String? {
+    open var sharedSupportPath: String? {
         inner.sharedSupportURL?.fileSystemPath()
     }
 
-    package var builtInPlugInsPath: String? {
+    open var builtInPlugInsPath: String? {
         inner.builtInPlugInsURL?.fileSystemPath()
     }
 
@@ -205,7 +270,7 @@ package final class Bundle : Hashable, Sendable {
 
     // The lookup of a nil or empty name with a type gives the first resource of that type. A lookup with neither a name nor a type finds nothing.
 
-    package static func url(forResource name: String?, withExtension ext: String?, subdirectory subpath: String?, in bundleURL: URL) -> URL? {
+    open class func url(forResource name: String?, withExtension ext: String?, subdirectory subpath: String?, in bundleURL: URL) -> URL? {
         if name?.isEmpty ?? true && ext?.isEmpty ?? true {
             return nil
         }
@@ -219,15 +284,15 @@ package final class Bundle : Hashable, Sendable {
         }
     }
 
-    package static func urls(forResourcesWithExtension ext: String?, subdirectory subpath: String?, in bundleURL: URL) -> [URL]? {
+    open class func urls(forResourcesWithExtension ext: String?, subdirectory subpath: String?, in bundleURL: URL) -> [URL]? {
         BundleInner.urls(forResourcesOfType: ext, subdirectory: subpath, at: bundleURL)
     }
 
-    package func url(forResource name: String?, withExtension ext: String?) -> URL? {
+    open func url(forResource name: String?, withExtension ext: String?) -> URL? {
         url(forResource: name, withExtension: ext, subdirectory: nil)
     }
 
-    package func url(forResource name: String?, withExtension ext: String?, subdirectory subpath: String?) -> URL? {
+    open func url(forResource name: String?, withExtension ext: String?, subdirectory subpath: String?) -> URL? {
         // This asks for "no localization", which is different than "empty localization list", or nil.
         if name?.isEmpty ?? true && ext?.isEmpty ?? true {
             return nil
@@ -243,7 +308,7 @@ package final class Bundle : Hashable, Sendable {
     }
 
     /// A `nil` or empty localization searches only the resources that are not localized.
-    package func url(forResource name: String?, withExtension ext: String?, subdirectory subpath: String?, localization localizationName: String?) -> URL? {
+    open func url(forResource name: String?, withExtension ext: String?, subdirectory subpath: String?, localization localizationName: String?) -> URL? {
         if name?.isEmpty ?? true && ext?.isEmpty ?? true {
             return nil
         }
@@ -259,11 +324,11 @@ package final class Bundle : Hashable, Sendable {
     }
 
     /// Each URL is relative to the directory that has the file in it.
-    package func urls(forResourcesWithExtension ext: String?, subdirectory subpath: String?) -> [URL]? {
+    open func urls(forResourcesWithExtension ext: String?, subdirectory subpath: String?) -> [URL]? {
         inner.urls(forResourcesOfType: ext, subdirectory: subpath, languageSearchList: .inBundle)
     }
 
-    package func urls(forResourcesWithExtension ext: String?, subdirectory subpath: String?, localization localizationName: String?) -> [URL]? {
+    open func urls(forResourcesWithExtension ext: String?, subdirectory subpath: String?, localization localizationName: String?) -> [URL]? {
         inner.urls(forResourcesOfType: ext, subdirectory: subpath, languageSearchList: languageSearchList(forLocalization: localizationName))
     }
 
@@ -277,7 +342,7 @@ package final class Bundle : Hashable, Sendable {
 
     // MARK: - Path Based Resources
 
-    package static func path(forResource name: String?, ofType ext: String?, inDirectory bundlePath: String) -> String? {
+    open class func path(forResource name: String?, ofType ext: String?, inDirectory bundlePath: String) -> String? {
         if name?.isEmpty ?? true && ext?.isEmpty ?? true {
             return nil
         }
@@ -287,7 +352,7 @@ package final class Bundle : Hashable, Sendable {
         return url(forResource: name, withExtension: ext, subdirectory: nil, in: bundleURL)?.fileSystemPath()
     }
 
-    package static func paths(forResourcesOfType ext: String?, inDirectory bundlePath: String) -> [String] {
+    open class func paths(forResourcesOfType ext: String?, inDirectory bundlePath: String) -> [String] {
         let bundleURL = URL(filePath: bundlePath, directoryHint: .isDirectory)
         guard let urls = BundleInner.urls(forResourcesOfType: ext, subdirectory: nil, at: bundleURL) else {
             return []
@@ -296,11 +361,11 @@ package final class Bundle : Hashable, Sendable {
         return urls.map { $0.fileSystemPath() }
     }
 
-    package func path(forResource name: String?, ofType ext: String?) -> String? {
+    open func path(forResource name: String?, ofType ext: String?) -> String? {
         path(forResource: name, ofType: ext, inDirectory: nil)
     }
 
-    package func path(forResource name: String?, ofType ext: String?, inDirectory subpath: String?) -> String? {
+    open func path(forResource name: String?, ofType ext: String?, inDirectory subpath: String?) -> String? {
         if name?.isEmpty ?? true && ext?.isEmpty ?? true {
             return nil
         }
@@ -314,7 +379,7 @@ package final class Bundle : Hashable, Sendable {
         }
     }
 
-    package func path(forResource name: String?, ofType ext: String?, inDirectory subpath: String?, forLocalization localizationName: String?) -> String? {
+    open func path(forResource name: String?, ofType ext: String?, inDirectory subpath: String?, forLocalization localizationName: String?) -> String? {
         if name?.isEmpty ?? true && ext?.isEmpty ?? true {
             return nil
         }
@@ -329,23 +394,24 @@ package final class Bundle : Hashable, Sendable {
         }
     }
 
-    package func paths(forResourcesOfType ext: String?, inDirectory subpath: String?) -> [String] {
+    open func paths(forResourcesOfType ext: String?, inDirectory subpath: String?) -> [String] {
         inner.paths(forResourcesOfType: ext, subdirectory: subpath, languageSearchList: .inBundle)
     }
 
-    package func paths(forResourcesOfType ext: String?, inDirectory subpath: String?, forLocalization localizationName: String?) -> [String] {
+    open func paths(forResourcesOfType ext: String?, inDirectory subpath: String?, forLocalization localizationName: String?) -> [String] {
         inner.paths(forResourcesOfType: ext, subdirectory: subpath, languageSearchList: languageSearchList(forLocalization: localizationName))
     }
 
     // MARK: - Localized Strings
 
-    package func localizedString(forKey key: String, value: String?, table tableName: String?) -> String {
+    open func localizedString(forKey key: String, value: String?, table tableName: String?) -> String {
         // This does not perform bundle matching on the argument
         inner.localizedString(forKey: key, defaultValue: value, tableName: tableName, localization: nil)
     }
 
     /// Looks up a localized string for the best match of `localizations` among the localizations of the bundle.
-    package func localizedString(forKey key: String, value: String?, table tableName: String?, localizations: [Locale.Language]) -> String {
+    @available(macOS 15.4, iOS 18.4, tvOS 18.4, watchOS 11.4, visionOS 2.4, *)
+    open func localizedString(forKey key: String, value: String?, table tableName: String?, localizations: [Locale.Language]) -> String {
 #if ICU
         let localizationStrings = localizations.map { $0.minimalIdentifier }
 #else
@@ -356,37 +422,81 @@ package final class Bundle : Hashable, Sendable {
     }
 
     /// Looks up a localized string in exactly `localization`, with no bundle localization matching. A `nil` localization uses the bundle's default lookup.
-    package func localizedString(forKey key: String, value: String?, table tableName: String?, localization: String?) -> String {
+    open func localizedString(forKey key: String, value: String?, table tableName: String?, localization: String?) -> String {
         inner.localizedString(forKey: key, defaultValue: value, tableName: tableName, localization: localization)
     }
 
     /// All the strings of a table in exactly `localization`, with no bundle localization matching.
-    package func localizedStrings(forTable tableName: String?, localization: String?) -> [String : String] {
+    open func localizedStrings(forTable tableName: String?, localization: String?) -> [String : String] {
         inner.localizedStrings(forTable: tableName, localization: localization)
     }
 
     // MARK: - Localizations
 
-    package var localizations: [String] {
+    open var localizations: [String] {
         inner.bundleLocalizations
     }
 
-    package var developmentLocalization: String? {
+    open var developmentLocalization: String? {
         inner.developmentRegion
     }
 
     /// A subset of this bundle's localizations, re-ordered into the preferred order for this process's current execution environment.
-    package var preferredLocalizations: [String] {
+    open var preferredLocalizations: [String] {
         Self.preferredLocalizations(from: inner.bundleLocalizations)
     }
 
-    package static func preferredLocalizations(from localizationsArray: [String]) -> [String] {
+    open class func preferredLocalizations(from localizationsArray: [String]) -> [String] {
         BundleLocale.preferredLocalizations(from: localizationsArray)
     }
 
-    package static func preferredLocalizations(from localizationsArray: [String], forPreferences preferencesArray: [String]?) -> [String] {
+    open class func preferredLocalizations(from localizationsArray: [String], forPreferences preferencesArray: [String]?) -> [String] {
         BundleLocale.localizationsForPreferences(localizationsArray, preferredLocalizations: preferencesArray)
     }
+
+    // MARK: - Classes
+
+#if !hasFeature(Embedded)
+    /// Loads the bundle, then returns the class named `className` if this bundle's image defines it. `className` is a fully qualified Swift name, such as `MyModule.MyClass`.
+    open func classNamed(_ className: String) -> AnyClass? {
+        // A failed load does not stop the lookup: the class can be in an image that is already loaded
+        _ = load()
+        guard let cls = _typeByName(className) as? AnyClass else {
+            return nil
+        }
+        // A class with this name from another image does not belong to this bundle
+        return Bundle(for: cls) == self ? cls : nil
+    }
+
+    /// Loads the bundle, then returns the class that its Info.plist names with `NSPrincipalClass`.
+    open var principalClass: AnyClass? {
+        // A failed load does not stop the lookup
+        _ = load()
+        if let principalClass = inner.principalClass {
+            return principalClass
+        }
+        guard let name = inner.object(forInfoDictionaryKey: "NSPrincipalClass") as? String, let cls = classNamed(name) else {
+            return nil
+        }
+        inner.setPrincipalClass(cls)
+        return cls
+    }
+#endif
+
+    // MARK: - Executable
+
+    /// The CPU types the executable is built for, as `NSBundleExecutableArchitecture` values. `nil` if there is no executable or its format is not recognized.
+    @_spi(SwiftCorelibsFoundation)
+    public var _executableArchitectures: [Int]? {
+        inner.executableArchitectures?.map { Int($0) }
+    }
+
+#if canImport(Darwin)
+    /// The location of the App Store receipt for this bundle. Only Apple platforms have App Store receipts.
+    open var appStoreReceiptURL: URL? {
+        inner.appStoreReceiptURL
+    }
+#endif
 
     // MARK: - Compatibility
 
@@ -394,6 +504,59 @@ package final class Bundle : Hashable, Sendable {
 
     static var compatibility1: Bool { false }
     static var compatibility2: Bool { false }
+}
+
+#if !hasFeature(Embedded)
+/// Lets an initializer of `Bundle` become an existing object.
+private protocol _BundleOverwritingInit {
+    init(existing: Self)
+}
+
+extension _BundleOverwritingInit {
+    init(existing: Self) {
+        self = existing
+    }
+}
+
+extension Bundle : _BundleOverwritingInit {}
+
+/// Returns the type context descriptor of a type, which is in the image that defines the type.
+@_silgen_name("swift_getTypeContextDescriptor")
+private func _bundleTypeContextDescriptor(_ metadata: UnsafeRawPointer) -> UnsafeRawPointer?
+#endif
+
+extension Bundle {
+    /// Whether the executable of this bundle is a shared library, which is `lib….so` or `lib….so.2.3.4` on Linux and BSD, and `….dll` on Windows. Apple platforms use the `.framework` extension of the bundle instead.
+    fileprivate var executableIsSharedLibrary: Bool {
+#if canImport(Darwin)
+        false
+#else
+        guard let name = inner.executableURL?.lastPathComponent else {
+            return false
+        }
+#if os(Windows)
+        return name.lowercased().hasSuffix(".dll")
+#else
+        guard name.hasPrefix("lib") else {
+            return false
+        }
+        if name.hasSuffix(".so") {
+            return true
+        }
+        // Look for ".so." in the UTF-8 bytes, because Embedded Swift cannot search a String for a String. This finds the versioned names, such as `libExample.so.2.3.4`.
+        let utf8 = name.utf8
+        let bytes = utf8.span
+        var index = 0
+        while index + 3 < bytes.count {
+            if bytes[index] == UInt8(ascii: ".") && bytes[index + 1] == UInt8(ascii: "s") && bytes[index + 2] == UInt8(ascii: "o") && bytes[index + 3] == UInt8(ascii: ".") {
+                return true
+            }
+            index += 1
+        }
+        return false
+#endif
+#endif
+    }
 }
 
 #endif // !FOUNDATION_FRAMEWORK

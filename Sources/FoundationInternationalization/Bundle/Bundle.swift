@@ -271,4 +271,10 @@ extension Bundle {
 @freestanding(expression)
 public macro bundle() -> Bundle = #externalMacro(module: "FoundationMacros", type: "BundleMacro")
 
+#else
+
+/// Returns the bundle that contains the module where the macro is used: the module's resource bundle if it has one, and otherwise the bundle of the image that contains the module.
+@freestanding(expression)
+public macro bundle() -> Bundle = #externalMacro(module: "FoundationMacros", type: "BundleMacro")
+
 #endif // FOUNDATION_FRAMEWORK

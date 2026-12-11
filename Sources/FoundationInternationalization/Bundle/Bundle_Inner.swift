@@ -1364,9 +1364,15 @@ final class BundleInner : Sendable, Hashable, CustomDebugStringConvertible {
     // CFBundleCopyExecutableArchitectures
     // historically this returns nil instead of an empty array in case of failure
     var executableArchitectures: [Int32]? {
-#if targetEnvironment(exclaveKit) || !canImport(Darwin)
-        // ExclaveKit does not inspect the Mach-O header of the executable. Other platforms have no Mach-O files.
+#if targetEnvironment(exclaveKit)
+        // ExclaveKit does not inspect the Mach-O header of the executable
         return nil
+#elseif !canImport(Darwin)
+        // Read the ELF or PE header. Mapping avoids reading the whole executable where the platform supports it.
+        guard let executableURL, let data = try? Data(contentsOf: executableURL, options: .alwaysMapped) else {
+            return nil
+        }
+        return Self.executableArchitectures(fromHeader: data.span)
 #else
         guard let executableURL else {
             return nil
@@ -1385,6 +1391,79 @@ final class BundleInner : Sendable, Hashable, CustomDebugStringConvertible {
 #endif
     }
     
+    /// Whether `header` starts like a file that a dynamic loader can open on platforms other than the Apple platforms: an ELF file, or a PE file (which starts with an MS-DOS header).
+    static func isLoadableBinaryHeader(_ header: Span<UInt8>) -> Bool {
+        startsLikeELF(header) || startsLikePE(header)
+    }
+
+    /// Whether `bytes` starts with the ELF magic number, "\x7FELF".
+    private static func startsLikeELF(_ bytes: Span<UInt8>) -> Bool {
+        bytes.count >= 4 && bytes[0] == 0x7F && bytes[1] == 0x45 && bytes[2] == 0x4C && bytes[3] == 0x46
+    }
+
+    /// Whether `bytes` starts with the MS-DOS magic number, "MZ", which every PE file starts with.
+    private static func startsLikePE(_ bytes: Span<UInt8>) -> Bool {
+        bytes.count >= 2 && bytes[0] == 0x4D && bytes[1] == 0x5A
+    }
+
+    /// The CPU type of an ELF or PE executable, as an `NSBundleExecutableArchitecture` value (the Mach-O CPU type). `nil` if `header` is neither format, or the machine has no such value. Only the first 4096 bytes of `header` are read.
+    static func executableArchitectures(fromHeader header: Span<UInt8>) -> [Int32]? {
+        let bytes = header.extracting(0 ..< min(header.count, 4096))
+
+        // NSBundleExecutableArchitecture values
+        let i386: Int32 = 0x00000007
+        let x86_64: Int32 = 0x01000007
+        let arm: Int32 = 0x0000000c
+        let arm64: Int32 = 0x0100000c
+        let ppc: Int32 = 0x00000012
+        let ppc64: Int32 = 0x01000012
+
+        if startsLikeELF(bytes) {
+            // ELF: e_ident[EI_DATA] is 2 for big-endian, and e_machine is the 16 bits at offset 18
+            guard bytes.count >= 20 else {
+                return nil
+            }
+            let rawMachine = bytes.bytes.unsafeLoadUnaligned(fromByteOffset: 18, as: UInt16.self)
+            let machine = bytes[5] == 2 ? UInt16(bigEndian: rawMachine) : UInt16(littleEndian: rawMachine)
+            switch machine {
+            case 3: return [i386]       // EM_386
+            case 62: return [x86_64]    // EM_X86_64
+            case 40: return [arm]       // EM_ARM
+            case 183: return [arm64]    // EM_AARCH64
+            case 20: return [ppc]       // EM_PPC
+            case 21: return [ppc64]     // EM_PPC64
+            default: return nil
+            }
+        }
+
+        if startsLikePE(bytes) {
+            // PE: the offset of the "PE\0\0" signature is the 32 bits at 0x3C, and the machine follows the signature. All values are little-endian.
+            guard bytes.count >= 0x40 else {
+                return nil
+            }
+            // Compare before converting: Int is 32 bits on some platforms
+            let rawOffset = UInt32(littleEndian: bytes.bytes.unsafeLoadUnaligned(fromByteOffset: 0x3C, as: UInt32.self))
+            guard rawOffset < UInt32(bytes.count) else {
+                return nil
+            }
+            let peOffset = Int(rawOffset)
+            guard peOffset + 6 <= bytes.count,
+                  bytes[peOffset] == 0x50, bytes[peOffset + 1] == 0x45, bytes[peOffset + 2] == 0, bytes[peOffset + 3] == 0 else {
+                return nil
+            }
+            let machine = UInt16(littleEndian: bytes.bytes.unsafeLoadUnaligned(fromByteOffset: peOffset + 4, as: UInt16.self))
+            switch machine {
+            case 0x014C: return [i386]      // IMAGE_FILE_MACHINE_I386
+            case 0x8664: return [x86_64]    // IMAGE_FILE_MACHINE_AMD64
+            case 0x01C4: return [arm]       // IMAGE_FILE_MACHINE_ARMNT
+            case 0xAA64: return [arm64]     // IMAGE_FILE_MACHINE_ARM64
+            default: return nil
+            }
+        }
+
+        return nil
+    }
+
     var effectiveLayoutVersion: BundleVersion {
         // Only do this dance for 'old style' resources bundle, and no Info.plist
         guard version == .oldStyleResources else {
@@ -1752,8 +1831,11 @@ final class BundleInner : Sendable, Hashable, CustomDebugStringConvertible {
 #endif
 #if os(Windows)
         case .DLLBinary:
-            // nothing to do
-            break
+            // There is no preflight function on Windows, so check the start of the file, as on the other platforms
+            guard let executableURL else {
+                throw error(for: .notFound, executableURL: nil)
+            }
+            try preflightHeader(of: executableURL)
 #endif
         default:
             // including .noBinary, .CFMBinary, and any cases not handled on this platform
@@ -1783,6 +1865,17 @@ final class BundleInner : Sendable, Hashable, CustomDebugStringConvertible {
             $0.principalClass
         }
     }
+
+#if !FOUNDATION_FRAMEWORK
+    /// Records the principal class found from the Info.plist. A class that is already recorded is kept.
+    func setPrincipalClass(_ cls: AnyClass) {
+        mutableState.withLock {
+            if $0.principalClass == nil {
+                $0.principalClass = cls
+            }
+        }
+    }
+#endif
     
     // CFBundleGetFunctionPointerForName
     func functionPointer(forName functionName: String, globalSearch: Bool) -> UnsafeMutableRawPointer? {

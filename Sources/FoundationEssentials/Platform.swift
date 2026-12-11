@@ -387,6 +387,39 @@ extension Platform {
 #endif
     }
     
+#if os(Windows)
+    /// The path of the file that `module` was loaded from, or the path of the executable of the process if `module` is `nil`. `nil` if the path cannot be read.
+    package static func moduleFileName(_ module: HMODULE?) -> String? {
+        // A path can be longer than MAX_PATH. When the buffer is too small, the result is cut off and the return value is the size of the buffer, so try again with a larger buffer.
+        // With long paths enabled, a Windows path can have up to 32,767 UTF-16 characters, plus the null terminator
+        let maximumCapacity = 32768
+        var capacity = Int(MAX_PATH)
+        while true {
+            let result: String?? = withUnsafeTemporaryAllocation(of: WCHAR.self, capacity: capacity) { lpBuffer in
+                let actualLength = GetModuleFileNameW(module, lpBuffer.baseAddress!, DWORD(lpBuffer.count))
+                // Windows Documentation:
+                // If the function fails, the return value is 0 (zero).
+                // To get extended error information, call GetLastError.
+                guard actualLength > 0 else {
+                    return .some(nil)
+                }
+                guard Int(actualLength) < lpBuffer.count else {
+                    // The path was cut off
+                    return nil
+                }
+                return String(decodingCString: lpBuffer.baseAddress!, as: UTF16.self)
+            }
+            if let result {
+                return result
+            }
+            guard capacity < maximumCapacity else {
+                return nil
+            }
+            capacity = min(capacity * 2, maximumCapacity)
+        }
+    }
+#endif
+
     private static func _getFullExecutablePath() -> String? {
 #if FOUNDATION_FRAMEWORK && !NO_FILESYSTEM
         guard let cPath = _CFProcessPath() else {
@@ -426,33 +459,7 @@ extension Platform {
         return try? FileManager.default.destinationOfSymbolicLink(
             atPath: "/proc/self/exe")
 #elseif os(Windows)
-        // A path can be longer than MAX_PATH. When the buffer is too small, the result is cut off and the return value is the size of the buffer, so try again with a larger buffer.
-        // With long paths enabled, a Windows path can have up to 32,767 UTF-16 characters, plus the null terminator
-        let maximumCapacity = 32768
-        var capacity = Int(MAX_PATH)
-        while true {
-            let result: String?? = withUnsafeTemporaryAllocation(of: WCHAR.self, capacity: capacity) { lpBuffer in
-                let actualLength = GetModuleFileNameW(nil, lpBuffer.baseAddress!, DWORD(lpBuffer.count))
-                // Windows Documentation:
-                // If the function fails, the return value is 0 (zero).
-                // To get extended error information, call GetLastError.
-                guard actualLength > 0 else {
-                    return .some(nil)
-                }
-                guard Int(actualLength) < lpBuffer.count else {
-                    // The path was cut off
-                    return nil
-                }
-                return String(decodingCString: lpBuffer.baseAddress!, as: UTF16.self)
-            }
-            if let result {
-                return result
-            }
-            guard capacity < maximumCapacity else {
-                return nil
-            }
-            capacity = min(capacity * 2, maximumCapacity)
-        }
+        return moduleFileName(nil)
 #elseif os(FreeBSD) || os(OpenBSD)
         return bsdExecutablePath()
 #elseif !NO_FILESYSTEM && !hasFeature(Embedded)

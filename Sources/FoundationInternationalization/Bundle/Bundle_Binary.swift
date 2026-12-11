@@ -157,7 +157,7 @@ extension BundleInner {
         }
 
 #if !canImport(Darwin) && !targetEnvironment(exclaveKit)
-        // There is no preflight function on this platform. A missing file is the only problem we can detect without loading.
+        try preflightHeader(of: executableURL)
         return
 #else
         let result = executableURL.withUnsafeFileSystemRepresentation {
@@ -200,6 +200,15 @@ extension BundleInner {
         // historical note: This function used to check for the presence of ObjC info, but given that nearly every executable will have that in modern times, it was not deemed worthy to keep the extra checking.
         throw error(for: .loadError, executableURL: executableURL, debugString: dlerror)
 #endif
+    }
+#endif
+
+#if !canImport(Darwin) && !targetEnvironment(exclaveKit)
+    /// There is no preflight function on this platform. Without loading, this checks that the file is in a format that a loader opens: ELF or PE. An empty file or a script is not.
+    func preflightHeader(of executableURL: URL) throws {
+        guard let header = try? Data(contentsOf: executableURL, options: .alwaysMapped), BundleInner.isLoadableBinaryHeader(header.span) else {
+            throw error(for: .notLoadable, executableURL: executableURL)
+        }
     }
 #endif
 }
