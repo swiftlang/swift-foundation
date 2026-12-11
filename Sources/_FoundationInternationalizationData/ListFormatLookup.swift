@@ -135,19 +135,19 @@ private func _searchLocaleTable<Entry>(
 
 /// Lexicographic byte comparison of `target` with pooled locale `index`:
 /// negative if `target` sorts first, zero if equal, positive if it sorts after.
-/// Reads the pool by subscript, since passing a static `InlineArray`'s `.span` to a call that isn't inlined copies the whole table to the stack.
 private func _compareLocale(_ target: Span<UInt8>, _ index: Int) -> Int {
     let start = Int(_ListFormatData.localeOffsets[index])
     let count = Int(_ListFormatData.localeOffsets[index &+ 1]) &- start
     let n = min(target.count, count)
-    var i = 0
-    while i < n {
-        let byte = _ListFormatData.localeBytes[start &+ i]
-        if target[i] != byte { return target[i] < byte ? -1 : 1 }
-        i &+= 1
+    return _withUTF8(of: _ListFormatData.localeBytes, in: start ..< start &+ count) { locale in
+        var i = 0
+        while i < n {
+            if target[i] != locale[i] { return target[i] < locale[i] ? -1 : 1 }
+            i &+= 1
+        }
+        if target.count == count { return 0 }
+        return target.count < count ? -1 : 1
     }
-    if target.count == count { return 0 }
-    return target.count < count ? -1 : 1
 }
 
 /// Materialize a `ListFormatPatterns` row by indexing into the row table and the
@@ -164,23 +164,31 @@ private func _row(at index: UInt16) -> ListFormatPatterns {
 }
 
 private func _pattern(at index: UInt16) -> String {
-    _poolString(Int(index), offsets: { _ListFormatData.patternOffsets[$0] }, bytes: { _ListFormatData.patternBytes[$0] })
+    _poolString(Int(index), offsets: { _ListFormatData.patternOffsets[$0] }, pool: _ListFormatData.patternBytes)
 }
 
 private func _locale(at index: UInt16) -> String {
-    _poolString(Int(index), offsets: { _ListFormatData.localeOffsets[$0] }, bytes: { _ListFormatData.localeBytes[$0] })
+    _poolString(Int(index), offsets: { _ListFormatData.localeOffsets[$0] }, pool: _ListFormatData.localeBytes)
 }
 
 /// String `index` of a pool of UTF-8 bytes and offsets.
-private func _poolString(_ index: Int, offsets: (Int) -> UInt16, bytes: (Int) -> UInt8) -> String {
+private func _poolString(_ index: Int, offsets: (Int) -> UInt16, pool: StaticString) -> String {
     let start = Int(offsets(index))
     let end = Int(offsets(index &+ 1))
-    var utf8: [UInt8] = []
-    utf8.reserveCapacity(end &- start)
-    for i in start ..< end {
-        utf8.append(bytes(i))
+    return _withUTF8(of: pool, in: start ..< end) { text in
+        String(utf8Capacity: text.count) { output in
+            for i in text.indices {
+                output.append(text[i])
+            }
+        }
     }
-    return String(decoding: utf8, as: UTF8.self)
+}
+
+/// Calls `body` with the UTF-8 bytes of `pool` in `range`.
+private func _withUTF8<R>(of pool: StaticString, in range: Range<Int>, _ body: (Span<UInt8>) -> R) -> R {
+    pool.withUTF8Buffer { utf8 in
+        body(utf8.span.extracting(range))
+    }
 }
 
 #endif // !FOUNDATION_LIST_FORMAT_ICU

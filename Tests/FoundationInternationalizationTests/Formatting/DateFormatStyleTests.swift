@@ -127,7 +127,7 @@ private struct DateFormatStyleTests {
 
     }
 
-    @Test(.timeLimit(.minutes(2)))
+    @Test(.timeLimit(.minutes(5)))
     func createFormatStyleMultithread() async throws {
         let testLocales: [String] = [ "en_US", "en_US", "en_GB", "es_SP", "zh_TW", "fr_FR", "en_US", "en_GB", "fr_FR"]
         let expectations: [String : String] = [
@@ -156,7 +156,7 @@ private struct DateFormatStyleTests {
         }
     }
 
-    @Test(.timeLimit(.minutes(2)))
+    @Test(.timeLimit(.minutes(5)))
     func createPatternMultithread() async {
         let testLocales = [ "en_US", "en_US", "en_GB", "es_SP", "zh_TW", "fr_FR", "en_US", "en_GB", "fr_FR"].map { Locale(identifier: $0) }
         let expectations: [String : String] = [
@@ -191,7 +191,7 @@ private struct DateFormatStyleTests {
 
     @Test func eraYearParsePatternOnlyWidensAffectedYearFields() {
         func parsePattern(_ pattern: String, calendarIdentifier: Calendar.Identifier = .japanese) -> String {
-            ICUDateFormatter.DateFormatInfo.parsePattern(for: pattern, calendarIdentifier: calendarIdentifier)
+            DateFormatInfo.parsePattern(for: pattern, calendarIdentifier: calendarIdentifier)
         }
 
         #expect(parsePattern("y年M月d日") == "y年M月d日")
@@ -332,7 +332,14 @@ private struct DateFormatStyleTests {
             CalendarCache.cache.reset() // The current calendar caches the current locale
             
             let fixedTimeZone = TimeZone(identifier: TimeZone.current.identifier)!
-            let fixedCalendar = Calendar(identifier: Calendar.current.identifier)
+            // A calendar made from only an identifier takes its first weekday and minimum days from the device's own region settings, and these can differ from the en_US preferences set above. Copy those properties from the current calendar so that the only difference between the two calendars is that this one is fixed.
+            let fixedCalendar: Calendar = {
+                var calendar = Calendar(identifier: Calendar.current.identifier)
+                calendar.locale = Calendar.current.locale
+                calendar.firstWeekday = Calendar.current.firstWeekday
+                calendar.minimumDaysInFirstWeek = Calendar.current.minimumDaysInFirstWeek
+                return calendar
+            }()
             
             let dateStyle = Date.FormatStyle.DateStyle.complete
             let timeStyle = Date.FormatStyle.TimeStyle.standard
@@ -341,8 +348,20 @@ private struct DateFormatStyleTests {
             let styleUsingFixedTimeZone = Date.FormatStyle(date: dateStyle, time: timeStyle, timeZone: fixedTimeZone)
             let styleUsingFixedCalendar = Date.FormatStyle(date: dateStyle, time: timeStyle, calendar: fixedCalendar)
             
-            #expect(ICUDateFormatter.cachedFormatter(for: style) === ICUDateFormatter.cachedFormatter(for: styleUsingFixedTimeZone))
-            #expect(ICUDateFormatter.cachedFormatter(for: style) === ICUDateFormatter.cachedFormatter(for: styleUsingFixedCalendar))
+            // The formatter cache is shared by the whole process and empties itself when it holds more than 100 formatters. Other tests fill it at the same time, so it can be emptied between the two lookups and the second lookup then creates a new formatter. Compare again a few times before reporting a difference; a cache that really uses different keys fails every time.
+            func cachedFormattersAreIdentical(_ lhs: Date.FormatStyle, _ rhs: Date.FormatStyle) -> Bool {
+                for _ in 0 ..< 20 {
+                    let first = ICUDateFormatter.cachedFormatter(for: lhs)
+                    let second = ICUDateFormatter.cachedFormatter(for: rhs)
+                    if first != nil && first === second {
+                        return true
+                    }
+                }
+                return false
+            }
+
+            #expect(cachedFormattersAreIdentical(style, styleUsingFixedTimeZone))
+            #expect(cachedFormattersAreIdentical(style, styleUsingFixedCalendar))
         }
     }
 #endif

@@ -16,7 +16,7 @@
 /// A filter that restricts the events emitted by a `ParseEventSource`.
 /// This filter design mimicks the filtering capability provided by CFPropertyList, where key paths are combined into requested keys or indexes at each collection depth level.
 /// The `IterativeParsingDriver` will hand a `FilterView` for the appropriate depth level to the source whenever it is decoding a container's contents. The source is obligated to refer to the `FilterView` to discover what events it is allowed to emit from its source data.
-protocol ParseEventFilter: ~Copyable {
+package protocol ParseEventFilter: ~Copyable {
     associatedtype View: FilterView & ~Copyable & ~Escapable
 
     /// The root filter level (typically 0), or `nil` when nothing is filtered at any depth.
@@ -34,14 +34,14 @@ protocol ParseEventFilter: ~Copyable {
 
 extension ParseEventFilter where Self: ~Copyable {
     @inline(__always)
-    borrowing func recordMatch(into count: inout Int) {
+    package borrowing func recordMatch(into count: inout Int) {
         count &+= 1
     }
 }
 
 // MARK: - FilterKeyEncoding
 
-enum FilterKeyEncoding {
+package enum FilterKeyEncoding {
     // Currently limited to just the encodings that we care about during our deserialization implementations.
     case ascii
     case utf8
@@ -51,7 +51,7 @@ enum FilterKeyEncoding {
 // MARK: - FilterState
 
 /// What the source should do next in the container currently at the top.
-enum FilterState {
+package enum FilterState {
     /// Every key/index at this level matches. Process the next child in source order.
     case matchesAll
     /// Every accepted key/index has been emitted for this container. Advance to the end of the collection, if necessary.
@@ -63,7 +63,7 @@ enum FilterState {
 // MARK: - FilterView protocol
 
 /// `ParseEventSource` types interact with this filter to identify the next value that should be processed.
-protocol FilterView: ~Copyable, ~Escapable {
+package protocol FilterView: ~Copyable, ~Escapable {
     /// Read the source loop's dispatch discriminator. Sources switch on this before doing anything else.
     var state: FilterState { get }
 
@@ -72,32 +72,33 @@ protocol FilterView: ~Copyable, ~Escapable {
     borrowing func matchesKey(_ bytes: borrowing Span<UInt8>, encoding: FilterKeyEncoding) -> Bool
 
     /// Only meaningful when `state == .unsatisfied` for array containers.
-    /// Returns the next array index the filter wants. The source should seek to and process the value for that index.
-    borrowing func nextArrayIndex() -> Int
+    /// Returns the next array index the filter wants, or nil if it wants no more. The source should seek to and process the value for that index. Indices are non-negative and strictly increasing.
+    borrowing func nextArrayIndex() -> Int?
 }
 
 // MARK: - NullFilter
 
 // A non-filtering filter.
-struct NullFilterView: FilterView, ~Copyable, ~Escapable {
-    @inline(__always) var state: FilterState { .matchesAll }
-    @inline(__always) borrowing func matchesKey(_ bytes: borrowing Span<UInt8>, encoding: FilterKeyEncoding) -> Bool { true }
-    @inline(__always) borrowing func nextArrayIndex() -> Int { -1 }
+package struct NullFilterView: FilterView, ~Copyable, ~Escapable {
+    @inline(__always) package var state: FilterState { .matchesAll }
+    @inline(__always) package borrowing func matchesKey(_ bytes: borrowing Span<UInt8>, encoding: FilterKeyEncoding) -> Bool { true }
+    @inline(__always) package borrowing func nextArrayIndex() -> Int? { nil }
 }
 
-struct NullFilter: ParseEventFilter, ~Copyable {
-    typealias View = NullFilterView
-    @inline(__always) var rootLevel: Int? { nil }
-    @inline(__always) borrowing func nextLevel(after parentLevel: Int?) -> Int? { nil }
+package struct NullFilter: ParseEventFilter, ~Copyable {
+    package init() {}
+    package typealias View = NullFilterView
+    @inline(__always) package var rootLevel: Int? { nil }
+    @inline(__always) package borrowing func nextLevel(after parentLevel: Int?) -> Int? { nil }
 
     @inline(__always)
-    borrowing func withFilterView<R: ~Copyable, E>(atLevel level: Int?, matchedCount: Int, isKeyed: Bool, _ body: (borrowing NullFilterView) throws(E) -> R) throws(E) -> R {
+    package borrowing func withFilterView<R: ~Copyable, E>(atLevel level: Int?, matchedCount: Int, isKeyed: Bool, _ body: (borrowing NullFilterView) throws(E) -> R) throws(E) -> R {
         let view = NullFilterView()
         return try body(view)
     }
 
     @inline(__always)
-    borrowing func recordMatch(into count: inout Int) {
+    package borrowing func recordMatch(into count: inout Int) {
         // no-op
     }
 }

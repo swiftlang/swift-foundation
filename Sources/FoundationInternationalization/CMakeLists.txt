@@ -22,6 +22,7 @@ add_library(FoundationInternationalization
     URL+UnicodeLookalikeTable.swift
     URLParser+ICU.swift)
 
+add_subdirectory(Bundle)
 add_subdirectory(Calendar)
 add_subdirectory(Formatting)
 add_subdirectory(ICU)

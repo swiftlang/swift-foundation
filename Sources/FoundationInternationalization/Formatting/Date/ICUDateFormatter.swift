@@ -230,39 +230,6 @@ final class ICUDateFormatter : @unchecked Sendable {
 
     // -- Caching support
 
-    // A Date.VerbatimFormatStyle, Date.FormatStyle and Date.ParseStrategy might be able to share an ICUDateFormatter
-    struct DateFormatInfo: Hashable {
-        // Use the bare identifier for locale, time zone and calendar instead of instances of their type so that `.current` and `.autoupdatingCurrent` special instances behaves the same as normal "fixed" ones.
-        var localeIdentifier: String
-        var timeZoneIdentifier: String
-        var calendarIdentifier: Calendar.Identifier
-        var firstWeekday: Int
-        var minimumDaysInFirstWeek: Int
-        var capitalizationContext: FormatStyleCapitalizationContext
-        var pattern: String // a fixed date format including literals, such as "yyyy-MM-dd". It's different from "skeleton", which is used as a hint to fetch the localized pattern
-
-        var parseLenient: Bool
-        var parseTwoDigitStartDate: Date
-
-        init(localeIdentifier: String?, timeZoneIdentifier: String, calendarIdentifier: Calendar.Identifier, firstWeekday: Int, minimumDaysInFirstWeek: Int, capitalizationContext: FormatStyleCapitalizationContext, pattern: String, parseLenient: Bool = true, parseTwoDigitStartDate: Date = Date(timeIntervalSince1970: 0)) {
-            if let localeIdentifier {
-                self.localeIdentifier = localeIdentifier
-            } else {
-                self.localeIdentifier = ""
-            }
-            self.timeZoneIdentifier = timeZoneIdentifier
-            self.calendarIdentifier = calendarIdentifier
-            self.firstWeekday = firstWeekday
-            self.minimumDaysInFirstWeek = minimumDaysInFirstWeek
-            self.capitalizationContext = capitalizationContext
-            self.pattern = pattern
-
-            // Always set a default value even though this is only relevant for parsing -- We might be able to reuse an existing ICUDateFormatter when parsing
-            self.parseLenient = parseLenient
-            self.parseTwoDigitStartDate = parseTwoDigitStartDate
-        }
-    }
-
     static let formatterCache = FormatterCache<DateFormatInfo, ICUDateFormatter?>()
     static let patternCache = Mutex<[PatternCacheKey : String]>([:])
 
@@ -297,7 +264,7 @@ final class ICUDateFormatter : @unchecked Sendable {
     }
 }
 
-extension ICUDateFormatter.DateFormatInfo {
+extension DateFormatInfo {
     init(_ format: Date.FormatStyle, forParsing: Bool = false) {
         let calendarIdentifier = format.calendar.identifier
         let datePatternOverride: String?
@@ -345,10 +312,6 @@ extension ICUDateFormatter.DateFormatInfo {
         }
 
         self.init(localeIdentifier: format.locale.identifier, timeZoneIdentifier: format.timeZone.identifier, calendarIdentifier: calendarIdentifier, firstWeekday: firstWeekday, minimumDaysInFirstWeek: format.calendar.minimumDaysInFirstWeek, capitalizationContext: format.capitalizationContext, pattern: dateFormatPattern, parseLenient: format.parseLenient)
-    }
-
-    init(_ format: Date.VerbatimFormatStyle) {
-        self.init(localeIdentifier: format.locale?.identifier, timeZoneIdentifier: format.timeZone.identifier, calendarIdentifier: format.calendar.identifier, firstWeekday: format.calendar.firstWeekday, minimumDaysInFirstWeek: format.calendar.minimumDaysInFirstWeek, capitalizationContext: .unknown, pattern: format.formatPattern)
     }
 
     // Returns the info for as formatter to retrieve localized calendar symbols
@@ -418,7 +381,7 @@ extension ICUDateFormatter.DateFormatInfo {
     }
 }
 
-extension ICUDateFormatter.DateFormatInfo {
+extension DateFormatInfo {
     enum UpdateSchedule {
         /// Update every `10^magnitude` nanoseconds starting from zero.
         case nanoseconds(magnitude: Int)
@@ -552,7 +515,7 @@ extension ICUDateFormatter.DateFormatInfo {
 }
 
 extension Date.FormatStyle.DateFieldCollection {
-    var updateSchedule: ICUDateFormatter.DateFormatInfo.UpdateSchedule {
+    var updateSchedule: DateFormatInfo.UpdateSchedule {
         if let magnitude = secondFraction.map({
             switch $0 {
             case let .fractional(length):
@@ -566,7 +529,7 @@ extension Date.FormatStyle.DateFieldCollection {
             return .components(.second)
         }
 
-        var schedule = ICUDateFormatter.DateFormatInfo.UpdateSchedule()
+        var schedule = DateFormatInfo.UpdateSchedule()
 
         if era != nil {
             schedule.reduce(with: .components(.era))
@@ -612,7 +575,7 @@ extension Date.FormatStyle.DateFieldCollection {
 
 extension String {
     /// Calculate the update schedule for an ICU date format pattern string.
-    fileprivate var updateSchedule: ICUDateFormatter.DateFormatInfo.UpdateSchedule {
+    fileprivate var updateSchedule: DateFormatInfo.UpdateSchedule {
         // udat_toCalendarDateField may fail if the date format field doesn't
         // have a calendar equivalent, but there is explicitly no stable error
         // code, so we have to check at runtime what value corresponds to `nil`
@@ -631,7 +594,7 @@ extension String {
                     result.append([next])
                 }
             }
-            .reduce(into: ICUDateFormatter.DateFormatInfo.UpdateSchedule()) { schedule, fields in
+            .reduce(into: DateFormatInfo.UpdateSchedule()) { schedule, fields in
                 guard let field = fields.first else {
                     return
                 }

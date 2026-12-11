@@ -140,7 +140,7 @@ Write in-line and PR comments, DocC, commit messages, and PR descriptions in [si
 
 **Use `swift-benchmark` to measure performance.** Add benchmark entries under [`Benchmarks/`](https://github.com/swiftlang/swift-foundation/tree/main/Benchmarks). Keep setup code outside the measured scope, or use explicit start/stop measuring functions.
 
-**Parameterize test probes.** Pass test inputs as arguments rather than hardcoding them. See [parameterized testing](https://developer.apple.com/documentation/testing/parameterizedtesting) for the Swift Testing API.
+**Parameterize test probes.** Do not use `@Test(arguments:)` for enumerating many slightly different values for a test case. Do use it for meaningfully different versions of the test that deserve to be called out as individual failures. See [parameterized testing](https://developer.apple.com/documentation/testing/parameterizedtesting) for the Swift Testing API.
 
 **Add exit tests when adding preconditions.** If you add a `precondition`, `preconditionFailure`, or `fatalError` to enforce a programmer contract, use `#expect(processExitsWith:)` to verify that the process terminates under the invalid input. Read more about [exit testing here](https://developer.apple.com/documentation/testing/exit-testing).
 

@@ -54,7 +54,7 @@ extension NotificationCenter {
 
 extension NotificationCenter {
 #if !FOUNDATION_FRAMEWORK
-    internal typealias _NSNotificationObserverToken = _NotificationObserverToken
+    internal typealias _NSNotificationObserverToken = UInt64
 #endif
     
     /// A unique token representing a single observer registration in a notification center.
@@ -72,6 +72,12 @@ extension NotificationCenter {
             self.tokenWrapper = _NSNotificationObserverTokenWrapper(center: center, token: token)
         }
         
+#if FOUNDATION_FRAMEWORK
+        internal init(center: NotificationCenter, observer: AnyObject) {
+            self.tokenWrapper = _NSNotificationObserverTokenWrapper(center: center, observer: observer)
+        }
+        
+#endif
         internal func remove() {
             self.tokenWrapper.remove()
         }
@@ -85,7 +91,24 @@ extension NotificationCenter {
                 self.center = center
             }
             
+#if FOUNDATION_FRAMEWORK
+            // Return value of a subclass's addObserver(), to be later handed to its removeObserver()
+            internal var observer: AnyObject?
+            
+            init(center: NotificationCenter, observer: AnyObject) {
+                self.observer = observer
+                self.center = center
+            }
+            
+#endif
             func remove() {
+#if FOUNDATION_FRAMEWORK
+                if let observer {
+                    self.center?.removeObserver(observer)
+                    self.observer = nil
+                    return
+                }
+#endif
                 if let value = token {
                     self.center?._removeObserver(value)
                     token = nil
@@ -97,11 +120,17 @@ extension NotificationCenter {
             }
 
             static func == (lhs: ObservationToken._NSNotificationObserverTokenWrapper, rhs: ObservationToken._NSNotificationObserverTokenWrapper) -> Bool {
+#if FOUNDATION_FRAMEWORK
+                guard lhs.observer === rhs.observer else { return false }
+#endif
                 return lhs.token == rhs.token
             }
 
             func hash(into hasher: inout Hasher) {
                 hasher.combine(token)
+#if FOUNDATION_FRAMEWORK
+                hasher.combine(observer.map { ObjectIdentifier($0) })
+#endif
             }
         }
     }
@@ -145,6 +174,22 @@ extension NotificationCenter {
         self._getActorQueueManager()
 #endif
     }
+}
+
+extension NotificationCenter {
+#if FOUNDATION_FRAMEWORK
+    internal func _addMessageObserver(_ name: Notification.Name, object: AnyObject?, using block: @escaping @Sendable (Notification) -> Void) -> ObservationToken {
+        // Subclasses go through the public addObserver and removeObserver as they aren't expected to override the faster, internal _addObserver
+        if Self.self != NotificationCenter.self {
+            return ObservationToken(center: self, observer: addObserver(forName: name, object: object, queue: nil, using: block))
+        }
+        return ObservationToken(center: self, token: _addObserver(name, object: object, using: block))
+    }
+#else
+    internal func _addMessageObserver(_ name: String, object: AnyObject?, using block: @escaping @Sendable (Notification) -> Void) -> ObservationToken {
+        ObservationToken(center: self, token: _addObserver(name, object: object, using: block))
+    }
+#endif
 }
 
 #endif // !hasFeature(Embedded)

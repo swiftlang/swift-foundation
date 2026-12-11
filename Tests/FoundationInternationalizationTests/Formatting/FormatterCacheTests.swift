@@ -76,7 +76,8 @@ private struct FormatterCacheTests {
         #expect(cache[1000] == item)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    // The time limit only catches a hang. It also counts the time the test waits for a thread while other tests use all the cores, so it is generous.
+    @Test(.timeLimit(.minutes(5)))
     func synchronouslyClearingCache() async {
         final class CacheRef : Sendable {
             let cache = FormatterCache<Int, TestCacheItem>()

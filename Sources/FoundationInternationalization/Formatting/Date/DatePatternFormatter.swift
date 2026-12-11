@@ -10,8 +10,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-#if ICU
-
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #endif
@@ -42,7 +40,7 @@ final class DatePatternFormatter : Sendable {
     /// The whole output for a calendar the data has no names for, such as `japanese_CALENDAR_IS_UNSUPPORTED`.
     let unsupportedCalendar: String?
 
-    init(_ info: ICUDateFormatter.DateFormatInfo) {
+    init(_ info: DateFormatInfo) {
         // FIXME: Support the other calendars before the Swift path becomes the default.
         // ISO 8601 uses the Gregorian names.
         let isSupported = info.calendarIdentifier == .gregorian || info.calendarIdentifier == .iso8601
@@ -112,10 +110,10 @@ final class DatePatternFormatter : Sendable {
     }
 
     // TODO: Look into restructuring the code so it doesn't need this cache.
-    private static let cache = Mutex<[ICUDateFormatter.DateFormatInfo: DatePatternFormatter]>([:])
+    private static let cache = Mutex<[DateFormatInfo: DatePatternFormatter]>([:])
 
     /// A formatter for `info`, reused across calls.
-    static func cachedFormatter(for info: ICUDateFormatter.DateFormatInfo) -> DatePatternFormatter {
+    static func cachedFormatter(for info: DateFormatInfo) -> DatePatternFormatter {
         if let existing = cache.withLock({ $0[info] }) {
             return existing
         }
@@ -143,7 +141,7 @@ final class DatePatternFormatter : Sendable {
         guard fill(date, into: &output), !output.bytes.isEmpty else {
             return nil
         }
-        return String(decoding: output.bytes, as: UTF8.self)
+        return String(_capacity: output.bytes.count) { $0._append(copying: output.bytes.span) }
     }
 
     func attributedFormat(_ date: Date) -> AttributedString? {
@@ -167,20 +165,19 @@ final class DatePatternFormatter : Sendable {
             position = field.range.upperBound
         }
         runs.append((output.bytes.count - position, AttributeContainer()))
-        return AttributedString(String(decoding: output.bytes, as: UTF8.self), utf8Runs: runs)
+        return AttributedString(String(_capacity: output.bytes.count) { $0._append(copying: output.bytes.span) }, utf8Runs: runs)
     }
 
     // MARK: - Pattern walk
 
-    struct Output {
-        var bytes: [UInt8] = []
+    struct Output : ~Copyable {
+        // Enough for most formatted dates, so most calls allocate once.
+        var bytes = Bytes(capacity: 64)
         var fields: [(letter: UInt8, range: Range<Int>)] = []
         let recordsFields: Bool
 
         init(recordsFields: Bool) {
             self.recordsFields = recordsFields
-            // Enough for most formatted dates, so most calls allocate once.
-            bytes.reserveCapacity(64)
         }
     }
 
@@ -282,8 +279,8 @@ final class DatePatternFormatter : Sendable {
 
     /// Titlecases the letter at `start` if it's lowercase, leaving the rest unchanged. Returns the change in length.
     @discardableResult
-    private func titlecaseFirstLetter(_ bytes: inout [UInt8], from start: Int) -> Int {
-        guard let first = Self.scalar(in: bytes, at: start), first.properties.generalCategory == .lowercaseLetter else { return 0 }
+    private func titlecaseFirstLetter(_ bytes: inout Bytes, from start: Int) -> Int {
+        guard let first = Self.scalar(in: bytes.span, at: start), first.properties.generalCategory == .lowercaseLetter else { return 0 }
         var title: String
         switch (caseLanguage, first) {
         case (.turkic, "i"): title = "\u{130}"
@@ -291,25 +288,23 @@ final class DatePatternFormatter : Sendable {
         default: title = first.properties.titlecaseMapping
         }
         var end = start + UTF8.width(first)
-        if caseLanguage == .dutch, let (ij, ijEnd) = Self.dutchIJ(after: title, in: bytes, at: end) {
+        if caseLanguage == .dutch, let (ij, ijEnd) = Self.dutchIJ(after: title, in: bytes.span, at: end) {
             title += ij
             end = ijEnd
         }
-        bytes.replaceSubrange(start ..< end, with: title.utf8)
+        bytes.replaceSubrange(start ..< end, copying: title.utf8Span.span.bytes)
         return title.utf8.count - (end - start)
     }
 
     /// The scalar whose UTF-8 starts at `index`, or nil at the end.
-    private static func scalar(in bytes: [UInt8], at index: Int) -> Unicode.Scalar? {
-        guard index < bytes.count else { return nil }
-        var iterator = bytes[index...].makeIterator()
-        var decoder = UTF8()
-        guard case .scalarValue(let scalar) = decoder.decode(&iterator) else { return nil }
-        return scalar
+    private static func scalar(in bytes: Span<UInt8>, at index: Int) -> Unicode.Scalar? {
+        guard index < bytes.count, let utf8 = try? UTF8Span(validating: bytes.extracting(index...)) else { return nil }
+        var scalars = utf8.makeUnicodeScalarIterator()
+        return scalars.next()
     }
 
     /// The rest of a Dutch "IJ" after its titlecased "I" or "Í", and where the text after it starts in `bytes`. Returns nil where the text at `start` doesn't continue an "ij".
-    private static func dutchIJ(after title: String, in bytes: [UInt8], at start: Int) -> (String, Int)? {
+    private static func dutchIJ(after title: String, in bytes: Span<UInt8>, at start: Int) -> (String, Int)? {
         let acute: Unicode.Scalar = "\u{301}"
         var position = start
         var text = ""
@@ -359,10 +354,10 @@ final class DatePatternFormatter : Sendable {
     /// Appends one field, a run of `count` copies of `letter`.
     ///
     /// Returns whether the field gets a position, or nil where ICU would fail.
-    private func appendField(_ letter: UInt8, count: Int, _ date: Date, _ components: Components, to bytes: inout [UInt8]) -> Bool? {
+    private func appendField(_ letter: UInt8, count: Int, _ date: Date, _ components: Components, to bytes: inout Bytes) -> Bool? {
         guard Self.isSupported(letter, count: count) else {
-            bytes.append(contentsOf: repeatElement(letter, count: count))
-            bytes.append(contentsOf: "_IS_UNSUPPORTED".utf8)
+            bytes.append(addingCount: count) { $0.append(repeating: letter, count: count, as: UInt8.self) }
+            bytes.append(copying: "_IS_UNSUPPORTED".utf8Span.span.bytes)
             return true
         }
         switch letter {
@@ -511,21 +506,23 @@ final class DatePatternFormatter : Sendable {
     }
 
     /// Appends the time zone's identifier, writing an offset zone such as "GMT+0530" as ICU does, "GMT+05:30".
-    private func appendZoneID(to bytes: inout [UInt8]) {
-        let identifier = calendar.timeZone.identifier.utf8
+    private func appendZoneID(to bytes: inout Bytes) {
+        let identifierString = calendar.timeZone.identifier
+        let identifier = identifierString.utf8
         let isOffset = identifier.count == 8 && identifier.starts(with: "GMT".utf8)
             && (identifier.dropFirst(3).first == UInt8(ascii: "+") || identifier.dropFirst(3).first == UInt8(ascii: "-"))
             && identifier.dropFirst(4).allSatisfy { $0 >= UInt8(ascii: "0") && $0 <= UInt8(ascii: "9") }
+        let utf8 = identifierString.utf8Span.span
         if isOffset {
-            bytes.append(contentsOf: identifier.prefix(6))
+            bytes.append(copying: utf8.extracting(..<6).bytes)
             bytes.append(UInt8(ascii: ":"))
-            bytes.append(contentsOf: identifier.dropFirst(6))
+            bytes.append(copying: utf8.extracting(6...).bytes)
         } else {
-            bytes.append(contentsOf: identifier)
+            bytes.append(copying: utf8.bytes)
         }
     }
 
-    private func appendYear(_ year: Int, count: Int, to bytes: inout [UInt8]) {
+    private func appendYear(_ year: Int, count: Int, to bytes: inout Bytes) {
         if count == 2 {
             appendNumber(year, minimumDigits: 2, maximumDigits: 2, to: &bytes)
         } else {
@@ -534,7 +531,7 @@ final class DatePatternFormatter : Sendable {
     }
 
     /// Appends `value` in the locale's digits, zero-padded to `minimumDigits`, keeping at most the low `maximumDigits` digits.
-    private func appendNumber(_ value: Int, minimumDigits: Int, maximumDigits: Int = 10, to bytes: inout [UInt8]) {
+    private func appendNumber(_ value: Int, minimumDigits: Int, maximumDigits: Int = 10, to bytes: inout Bytes) {
         if value < 0 {
             minusSign.append(to: &bytes)
         }
@@ -555,17 +552,17 @@ final class DatePatternFormatter : Sendable {
         }
     }
 
-    private func appendDigit(_ digit: Int, to bytes: inout [UInt8]) {
+    private func appendDigit(_ digit: Int, to bytes: inout Bytes) {
         if asciiDigits {
             bytes.append(UInt8(ascii: "0") + UInt8(digit))
         } else {
-            digits.appendDigit(digit, to: &bytes)
+            bytes.append(addingCount: digits.utf8Count(ofDigit: digit)) { digits.appendDigit(digit, to: &$0) }
         }
     }
 
     // TODO: Share the sign and digit writing with `DateComponents.ISO8601FormatStyle` once both write to the same buffer type.
     /// Appends an ISO 8601 offset. Returns nil for offsets of a day or more.
-    private func appendISOOffset(_ offset: Int, basic: Bool, utcIndicator: Bool, short: Bool, ignoresSeconds: Bool, to bytes: inout [UInt8]) -> Bool? {
+    private func appendISOOffset(_ offset: Int, basic: Bool, utcIndicator: Bool, short: Bool, ignoresSeconds: Bool, to bytes: inout Bytes) -> Bool? {
         let magnitude = offset.magnitude
         if utcIndicator && (magnitude == 0 || (ignoresSeconds && magnitude < 60)) {
             bytes.append(UInt8(ascii: "Z"))
@@ -596,7 +593,7 @@ final class DatePatternFormatter : Sendable {
     /// Appends a localized GMT offset such as "GMT-07:00". Returns nil for offsets of a day or more.
     ///
     /// The short form drops zero minutes and pads hours to one digit, not two.
-    private func appendLocalizedGMT(_ offset: Int, short: Bool, to bytes: inout [UInt8]) -> Bool? {
+    private func appendLocalizedGMT(_ offset: Int, short: Bool, to bytes: inout Bytes) -> Bool? {
         // A zero offset is written like any other, as ICU 78 does (ICU-23157). ICU 76 writes the locale's zero format, such as "GMT".
         let magnitude = offset.magnitude
         guard magnitude < 86_400, let localizedGMT, let patterns = offset < 0 ? localizedGMT.negative : localizedGMT.positive else {
@@ -615,7 +612,7 @@ final class DatePatternFormatter : Sendable {
         }
         let pattern = patternString.utf8Span.span
 
-        bytes.append(contentsOf: localizedGMT.prefix.utf8)
+        bytes.append(copying: localizedGMT.prefix.utf8Span.span.bytes)
         var inQuote = false
         var i = 0
         while i < pattern.count {
@@ -645,7 +642,7 @@ final class DatePatternFormatter : Sendable {
             bytes.append(byte)
             i += 1
         }
-        bytes.append(contentsOf: localizedGMT.suffix.utf8)
+        bytes.append(copying: localizedGMT.suffix.utf8Span.span.bytes)
         return true
     }
 
@@ -665,53 +662,78 @@ final class DatePatternFormatter : Sendable {
         let positive: Patterns?, negative: Patterns?
 
         init?(_ locale: DateFormatLocale) {
-            var gmtFormat: [UInt8] = []
-            locale.gmtFormat.append(to: &gmtFormat)
-            var hourFormat: [UInt8] = []
-            locale.hourFormat.append(to: &hourFormat)
+            let gmtFormat = locale.gmtFormat.string.utf8
+            let hourFormat = locale.hourFormat.string.utf8
             // The hour format is the positive pattern, a semicolon, and the negative pattern.
-            guard let argument = gmtFormat[...].firstRange(of: Array("{0}".utf8)), let semicolon = hourFormat.firstIndex(of: UInt8(ascii: ";")) else {
+            guard let argument = Self.firstRange(of: "{0}", in: gmtFormat[...]), let semicolon = hourFormat.firstIndex(of: UInt8(ascii: ";")) else {
                 return nil
             }
-            var prefix: [UInt8] = [], suffix: [UInt8] = []
-            DatePatternFormatter.appendUnquoted(gmtFormat[..<argument.lowerBound], to: &prefix)
-            DatePatternFormatter.appendUnquoted(gmtFormat[argument.upperBound...], to: &suffix)
-            self.prefix = String(decoding: prefix, as: UTF8.self)
-            self.suffix = String(decoding: suffix, as: UTF8.self)
+            prefix = DatePatternFormatter.unquoted(gmtFormat[..<argument.lowerBound])
+            suffix = DatePatternFormatter.unquoted(gmtFormat[argument.upperBound...])
             positive = Self.patterns(hourFormat[..<semicolon])
-            negative = Self.patterns(hourFormat[(semicolon + 1)...])
+            negative = Self.patterns(hourFormat[hourFormat.index(after: semicolon)...])
+        }
+
+        /// Returns the range of the first `text` in `utf8`, or nil.
+        private static func firstRange(of text: String, in utf8: Substring.UTF8View) -> Range<String.Index>? {
+            var index = utf8.startIndex
+            while index != utf8.endIndex {
+                if utf8[index...].starts(with: text.utf8) {
+                    return index ..< utf8.index(index, offsetBy: text.utf8.count)
+                }
+                utf8.formIndex(after: &index)
+            }
+            return nil
         }
 
         /// Makes the hours-only and hours-minutes-seconds patterns from the hours-minutes one, as ICU does.
-        private static func patterns(_ pattern: ArraySlice<UInt8>) -> Patterns? {
-            guard let minuteField = pattern.firstRange(of: Array("mm".utf8)) else {
+        private static func patterns(_ pattern: Substring.UTF8View) -> Patterns? {
+            guard let minuteField = firstRange(of: "mm", in: pattern) else {
                 return nil
             }
-            let separatorStart = pattern[..<minuteField.lowerBound].lastIndex(of: UInt8(ascii: "H")).map { $0 + 1 } ?? minuteField.lowerBound
-            var withSeconds = Array(pattern[..<minuteField.upperBound])
-            withSeconds += pattern[separatorStart ..< minuteField.lowerBound]
-            withSeconds += "ss".utf8
-            withSeconds += pattern[minuteField.upperBound...]
             let beforeMinutes = pattern[..<minuteField.lowerBound]
-            let hourEnd = beforeMinutes.lastRange(of: Array("HH".utf8))?.upperBound ?? beforeMinutes.lastIndex(of: UInt8(ascii: "H")).map { $0 + 1 }
-            return Patterns(hoursMinutes: String(decoding: pattern, as: UTF8.self), hours: hourEnd.map { String(decoding: pattern[..<$0], as: UTF8.self) }, hoursMinutesSeconds: String(decoding: withSeconds, as: UTF8.self))
+            let lastHourEnd = beforeMinutes.lastIndex(of: UInt8(ascii: "H")).map { pattern.index(after: $0) }
+            var withSeconds = String(decoding: pattern[..<minuteField.upperBound], as: UTF8.self)
+            withSeconds += String(decoding: pattern[(lastHourEnd ?? minuteField.lowerBound) ..< minuteField.lowerBound], as: UTF8.self)
+            withSeconds += "ss"
+            withSeconds += String(decoding: pattern[minuteField.upperBound...], as: UTF8.self)
+            // Prefer the end of the last "HH" to the end of the last "H".
+            var hourEnd = lastHourEnd
+            var previousWasHour = false
+            for index in beforeMinutes.indices {
+                let isHour = beforeMinutes[index] == UInt8(ascii: "H")
+                if isHour && previousWasHour {
+                    hourEnd = pattern.index(after: index)
+                }
+                previousWasHour = isHour
+            }
+            return Patterns(hoursMinutes: String(decoding: pattern, as: UTF8.self), hours: hourEnd.map { String(decoding: pattern[..<$0], as: UTF8.self) }, hoursMinutesSeconds: withSeconds)
         }
     }
 
-    /// Appends text with ICU pattern quoting removed.
-    private static func appendUnquoted(_ text: ArraySlice<UInt8>, to bytes: inout [UInt8]) {
-        var previousWasQuote = false
-        for byte in text {
-            if byte == UInt8(ascii: "'") {
-                if previousWasQuote {
-                    bytes.append(byte)
+    /// Returns text with ICU pattern quoting removed.
+    private static func unquoted(_ text: Substring.UTF8View) -> String {
+        String(_capacity: text.count) { output in
+            var previousWasQuote = false
+            for byte in text {
+                if byte == UInt8(ascii: "'") {
+                    if previousWasQuote {
+                        output.append(byte)
+                    }
+                    previousWasQuote.toggle()
+                } else {
+                    previousWasQuote = false
+                    output.append(byte)
                 }
-                previousWasQuote.toggle()
-            } else {
-                previousWasQuote = false
-                bytes.append(byte)
             }
         }
+    }
+}
+
+extension DataString {
+    /// Appends the string's UTF-8 to `bytes`.
+    fileprivate func append(to bytes: inout Bytes) {
+        bytes.append(addingCount: utf8Count) { append(to: &$0) }
     }
 }
 
@@ -824,4 +846,3 @@ extension AttributeScopes.FoundationAttributes.DateFieldAttribute.Field {
     }
 }
 
-#endif // ICU

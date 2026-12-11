@@ -118,18 +118,27 @@ extension LocaleNumbers {
             }
         }
 
-        /// `digit` is 0 through 9.
-        package func appendDigit(_ digit: Int, to bytes: inout [UInt8]) {
+        /// Returns the number of bytes in the UTF-8 of `digit`, which is 0 through 9.
+        package func utf8Count(ofDigit digit: Int) -> Int {
+            digitLength != 0 ? digitLength : irregularDigit(digit).utf8Count
+        }
+
+        private func irregularDigit(_ digit: Int) -> DataString<_LocaleNumberData> {
+            DataString(entry: _LocaleNumberData.irregularDigits[Int(zero) * 10 + digit])
+        }
+
+        /// Appends `digit`, which is 0 through 9, to `output`, which needs `utf8Count(ofDigit:)` bytes of free capacity.
+        package func appendDigit(_ digit: Int, to output: inout OutputRawSpan) {
             guard digitLength != 0 else {
-                DataString<_LocaleNumberData>(entry: _LocaleNumberData.irregularDigits[Int(zero) * 10 + digit]).append(to: &bytes)
+                irregularDigit(digit).append(to: &output)
                 return
             }
             // Unroll the loop and use wrapping arithmetic, because a loop with overflow checks is slower.
             let utf8 = zero &+ UInt32(truncatingIfNeeded: digit) &<< (UInt32(truncatingIfNeeded: digitLength &- 1) &* 8)
-            bytes.append(UInt8(truncatingIfNeeded: utf8))
-            if digitLength > 1 { bytes.append(UInt8(truncatingIfNeeded: utf8 &>> 8)) }
-            if digitLength > 2 { bytes.append(UInt8(truncatingIfNeeded: utf8 &>> 16)) }
-            if digitLength > 3 { bytes.append(UInt8(truncatingIfNeeded: utf8 &>> 24)) }
+            output.append(UInt8(truncatingIfNeeded: utf8))
+            if digitLength > 1 { output.append(UInt8(truncatingIfNeeded: utf8 &>> 8)) }
+            if digitLength > 2 { output.append(UInt8(truncatingIfNeeded: utf8 &>> 16)) }
+            if digitLength > 3 { output.append(UInt8(truncatingIfNeeded: utf8 &>> 24)) }
         }
 
         package var hasASCIIDigits: Bool {

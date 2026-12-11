@@ -10,7 +10,8 @@
 //
 //===----------------------------------------------------------------------===//
 
-#if FOUNDATION_FRAMEWORK
+// This type supports `NotificationRegistrar`, which is not yet available in embedded mode.
+#if !hasFeature(Embedded)
 
 // MARK: - SlotMap
 
@@ -76,7 +77,7 @@ internal struct SlotMap<E> {
     @discardableResult
     mutating func remove(_ token: Token) -> E? {
         let i = Int(token.index.rawValue)
-        guard i < generations.count, generations[i] == token.generation else { return nil }
+        guard token.generation != 0, i < generations.count, generations[i] == token.generation else { return nil }
         
         var removed = vacant
         swap(&removed, &elements[i])
