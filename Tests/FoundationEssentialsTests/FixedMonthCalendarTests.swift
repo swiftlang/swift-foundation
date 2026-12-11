@@ -267,7 +267,7 @@ private struct FixedMonthCalendarTests {
     }
 
 #if !FOUNDATION_FRAMEWORK
-    // In the package build, Calendar(identifier:) uses this class for these identifiers. The framework build leaves the routing off for now.
+    // In the package build, Calendar(identifier:) uses this class for these identifiers. In the framework build the calendar feature flag decides.
     @Test(arguments: [Calendar.Identifier.coptic, .ethiopicAmeteMihret, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic])
     func identifierUsesTheClass(_ identifier: Calendar.Identifier) throws {
         let type = try #require(_calendarClass(identifier: identifier))

@@ -67,24 +67,9 @@ func _calendarClass(identifier: Calendar.Identifier) -> _CalendarProtocol.Type? 
         case .vietnamese:
             return _CalendarChinese.self
 #endif
-<<<<<<< HEAD
-                default:
-                    break
-                }
-            }
-            if foundation_swift_islamic_calendars_feature_enabled() {
-                switch identifier {
-                case .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic:
-                    return _CalendarFixedMonth.self
-                default:
-                    break
-                }
-            }
-=======
-        case .islamicCivil, .islamicTabular, .islamicUmmAlQura:
+        case .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic:
             return _CalendarFixedMonth.self
         default:
->>>>>>> upstream/release/6.5.x
             return _calendarICUClass()
         }
     }
