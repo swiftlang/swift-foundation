@@ -649,20 +649,20 @@ extension URL {
 
         // Path always exists
         let path = span.extracting(impl.pointee.pathRange)
+        if useModernParsing && flags.isDisjoint(with: [.hasScheme, .hasHost]) {
+            // A relative-ref should not contain ":" before the first "/", but for compatibility, a "[", "]", or "@" before the first ":" is treated as a relative-ref so URLs like "[::1]:443" don't return nil.
+            for i in path.indices {
+                let v = path[i]
+                if v == UInt8(ascii: "/") || v == UInt8(ascii: "[") || v == UInt8(ascii: "]") || v == UInt8(ascii: "@") {
+                    break
+                } else if v == UInt8(ascii: ":") {
+                    return false
+                }
+            }
+        }
         if !validate(span: path, component: .rfc3986Path) {
             if useModernParsing {
                 guard allowEncoding else { return false }
-                if flags.isDisjoint(with: [.hasScheme, .hasHost]) {
-                    // A relative-ref must not contain ":" before the first "/", but for compatibility, a "[", "]", or "@" before the first ":" is treated as a relative-ref so URLs like "[::1]:443" don't return nil.
-                    for i in path.indices {
-                        let v = path[i]
-                        if v == UInt8(ascii: "/") || v == UInt8(ascii: "[") || v == UInt8(ascii: "]") || v == UInt8(ascii: "@") {
-                            break
-                        } else if v == UInt8(ascii: ":") {
-                            return false
-                        }
-                    }
-                }
             } else if !validate(span: path, component: .laxPath) {
                 guard allowEncoding else { return false }
             }
