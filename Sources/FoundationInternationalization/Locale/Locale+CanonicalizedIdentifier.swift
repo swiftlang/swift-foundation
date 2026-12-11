@@ -94,7 +94,7 @@ extension Locale {
         }
 
         /// Creates the canonical form of `string`, with the byte ranges of its parts. The identifier is "" if `string` is empty, too long, or not ASCII.
-        /// `forLocalizationMatching` gives the base name that `uloc_getBaseName` returns, which localization matching compares: default codes implied by the language or region, such as `Latn` in `en_Latn_US` and `Hans` in `zh_Hans_CN`, are kept; old Apple identifiers and obsolete region codes are not replaced; and only the 3-letter language codes that ICU replaces are, so `iw` and `alb` stay as they are.
+        /// `forLocalizationMatching` gives the base name that localization matching compares: default codes implied by the language or region, such as `Latn` in `en_Latn_US` and `Hans` in `zh_Hans_CN`, are kept; old Apple identifiers and obsolete region codes are not replaced; and the only language codes replaced are the 3-letter codes in `iso639ThreeLetterCodeToTwoLetterCode`, so `iw` and `alb` stay as they are.
         package init(canonicalizing source: String, forLocalizationMatching: Bool = false) {
             guard Self.canCanonicalize(source) else {
                 self = Self(identifier: "", componentRanges: (nil, nil, nil, nil), keywordRanges: [])
@@ -122,11 +122,11 @@ extension Locale {
         }
 
         /// Canonicalizes `base`, an identifier without key-value strings, and calls `body` with the canonical bytes and the ranges of their parts.
-        private static func withCanonicalBase<R>(of base: Span<UInt8>, forLocalizationMatching: Bool, _ body: (Span<UInt8>, ComponentRanges) -> R) -> R {
+        private static func withCanonicalBase<R: ~Copyable>(of base: Span<UInt8>, forLocalizationMatching: Bool, _ body: (Span<UInt8>, ComponentRanges) throws -> R) rethrows -> R {
             // First check if input string matches an old-style Apple string that has a replacement (do this before case normalization)
             if !forLocalizationMatching, let canonical = Locale.oldAppleLocaleToCanonical(base) {
                 // TODO: Make `oldAppleLocaleToCanonical` return bytes, so that `canonical` does not need a `String`.
-                return body(canonical.utf8.span, Self.componentRanges(of: canonical.utf8.span))
+                return try body(canonical.utf8.span, Self.componentRanges(of: canonical.utf8.span))
             }
 
             // No match with an old-style string, use input string but update codes, normalize case, etc.:
@@ -134,24 +134,26 @@ extension Locale {
             // The replacement can be a different length than the prefix it replaces (e.g. "art-lojban" -> "jbo").
             if let prefixMatch = Self.canonicalizeLanguagePrefix(base, forLocalizationMatching: forLocalizationMatching) {
                 let replacement = prefixMatch.result.utf8Span.span
-                var source = Bytes(capacity: base.count - prefixMatch.keyLength + replacement.count)
-                if replacement.firstIndex(of: ._underscore) != nil {
-                    Self.appendAlias(replacement, combinedWith: base, into: &source)
-                } else {
-                    source.append(copying: replacement.bytes)
-                    source.append(copying: base.extracting(prefixMatch.keyLength...).bytes)
+                // This capacity is enough for an alias too: every key whose replacement has a "_" is a single language subtag, so `appendAlias` keeps only parts of `base` that come after the key.
+                return try withTemporaryAllocation(of: UInt8.self, capacity: base.count - prefixMatch.keyLength + replacement.count) { source in
+                    if replacement.firstIndex(of: ._underscore) != nil {
+                        Self.appendAlias(replacement, combinedWith: base, into: &source)
+                    } else {
+                        source._append(copying: replacement)
+                        source._append(copying: base.extracting(prefixMatch.keyLength...))
+                    }
+                    return try Self.withUpdatedCodes(in: source.span, forLocalizationMatching: forLocalizationMatching, body)
                 }
-                return Self.withUpdatedCodes(in: source.span, forLocalizationMatching: forLocalizationMatching, body)
             }
-            return Self.withUpdatedCodes(in: base, forLocalizationMatching: forLocalizationMatching, body)
+            return try Self.withUpdatedCodes(in: base, forLocalizationMatching: forLocalizationMatching, body)
         }
 
         /// Updates the codes in `source`, an identifier without key-value strings, with its language prefix already replaced, and calls `body` with the result and the ranges of its parts.
-        private static func withUpdatedCodes<R>(in source: Span<UInt8>, forLocalizationMatching: Bool, _ body: (Span<UInt8>, ComponentRanges) -> R) -> R {
-            withTemporaryAllocation(of: UInt8.self, capacity: source.count) { output in
+        private static func withUpdatedCodes<R: ~Copyable>(in source: Span<UInt8>, forLocalizationMatching: Bool, _ body: (Span<UInt8>, ComponentRanges) throws -> R) rethrows -> R {
+            try withTemporaryAllocation(of: UInt8.self, capacity: source.count) { output in
                 let underscoreRegionRange = Self.normalizeCodes(source, into: &output, forLocalizationMatching: forLocalizationMatching)
 
-                // Localization matching keeps the default codes, as `uloc_getBaseName` does.
+                // Localization matching keeps the default codes.
                 if !forLocalizationMatching {
                     // Strip the default script of the region, for example "-Hans" from "zh-Hans_CN", assuming the region is at the end of the identifier.
                     if let underscoreRegionRange, underscoreRegionRange.upperBound == output.span.count, let script = Self.defaultScriptToRemove(forRegion: output.span.extracting(underscoreRegionRange)) {
@@ -167,7 +169,7 @@ extension Locale {
                     }
                 }
 
-                return body(output.span, Self.componentRanges(of: output.span))
+                return try body(output.span, Self.componentRanges(of: output.span))
             }
         }
 
@@ -342,8 +344,8 @@ extension Locale {
             icuString(includingKeywords: false)
         }
 
-        /// Appends to `buffer` the two forms of `source` that localization matching compares, without making strings: its base name, which is `icuBaseName` of `CanonicalizedIdentifier(canonicalizing: source, forLocalizationMatching: true)`, and the base name with the aliases that `ualoc_localizationsToUse` applies, if one applies. Returns the ranges of the two forms in `buffer`, which are the same if no alias applies, and the ranges of the parts of the second form, from its start.
-        static func appendLocalizationMatchingForms(of source: String, to buffer: inout [UInt8]) -> (baseName: Range<Int>, normalized: Range<Int>, normalizedParts: ComponentRanges) {
+        /// Appends to `buffer` the two forms of `source` that localization matching compares, without making strings: its base name, which is `icuBaseName` of `CanonicalizedIdentifier(canonicalizing: source, forLocalizationMatching: true)`, and the base name with the alias from `withLocalizationAlias(of:componentRanges:_:)`, if one applies. Returns the ranges of the two forms in `buffer`, which are the same if no alias applies, and the ranges of the parts of the second form, from its start.
+        static func appendLocalizationMatchingForms(of source: String, to buffer: inout OutputSpan<UInt8>) -> (baseName: Range<Int>, normalized: Range<Int>, normalizedParts: ComponentRanges) {
             guard canCanonicalize(source) else {
                 return (buffer.count..<buffer.count, buffer.count..<buffer.count, (nil, nil, nil, nil))
             }
@@ -358,7 +360,13 @@ extension Locale {
             }
         }
 
-        /// The end of the base of `identifier` for localization matching, which leaves out what ICU's base name leaves out: the first "@" and everything after it, or, if there is no "@", the delimiter before the first one-character subtag and everything after it, which is a BCP 47 extension or private use, such as "-u-ca-chinese" in "en-US-u-ca-chinese". A one-character first subtag, as in "i-klingon" or "x-foo", is part of the language.
+        /// The most bytes that `appendLocalizationMatchingForms(of:to:)` appends for `source`. Canonicalization for localization matching doesn't make an identifier longer, and the base name of an identifier adds at most one byte to it, so the base name has at most one byte more than `source`. The alias form is at most one byte more than the longest alias of a whole identifier, or than `source` with its language replaced by the longest language alias.
+        static func maxLocalizationMatchingFormsCount(of source: String) -> Int {
+            let count = source.utf8.count
+            return (count + 1) + max(Locale._maxLocalizationAliasLength, count + Locale._maxOtherLocaleStringPrefixReplacementLength) + 1
+        }
+
+        /// The end of the base of `identifier` for localization matching, which leaves out what isn't part of the base name: the first "@" and everything after it, or, if there is no "@", the delimiter before the first one-character subtag and everything after it, which is a BCP 47 extension or private use, such as "-u-ca-chinese" in "en-US-u-ca-chinese". A one-character first subtag, as in "i-klingon" or "x-foo", is part of the language.
         // TODO: Convert a BCP 47 language tag the way `Locale` does, which tries `init?(languageTag:)` before `init(canonicalizing:)`. Split `init?(languageTag:)` into a core that gives the converted base identifier to `withCanonicalBase(of:forLocalizationMatching:_:)`, as `init(baseIdentifier:keywords:forLocalizationMatching:)` does, and use it here, so that the rules for extended languages ("zh-cmn" to "cmn"), "und" and "va-posix" apply too.
         private static func localizationMatchingBaseEnd(of identifier: Span<UInt8>) -> Int {
             if let atIndex = identifier.firstIndex(of: ._at) {
@@ -375,23 +383,21 @@ extension Locale {
         }
 
         /// Appends the ICU base name of `identifier`, whose parts are at `componentRanges`, to `buffer`. Returns its range in `buffer`.
-        private static func appendICUBaseName(of identifier: Span<UInt8>, componentRanges: ComponentRanges, to buffer: inout [UInt8]) -> Range<Int> {
+        private static func appendICUBaseName(of identifier: Span<UInt8>, componentRanges: ComponentRanges, to buffer: inout OutputSpan<UInt8>) -> Range<Int> {
             let start = buffer.count
-            buffer.append(addingCapacity: identifier.count + 1) { output in
-                writeICUBaseName(of: identifier, componentRanges: componentRanges, into: &output)
-            }
+            writeICUBaseName(of: identifier, componentRanges: componentRanges, into: &buffer)
             return start..<buffer.count
         }
 
-        /// Calls `body` with `base`, a canonical identifier for localization matching without key-value strings whose parts are at `componentRanges`, with the aliases that `ualoc_localizationsToUse` applies to a base name, and with the ranges of its parts. Returns `nil` without calling `body` if no alias applies.
-        /// First comes an alias of the whole base name, as in ICU's `appleAliasMap`: one from `localizationAlias(forBaseName:)`, such as "zh_CN" to "zh-Hans_CN", or a legacy language name from `oldAppleLocaleToCanonical`, matched regardless of case, such as "english" to "en". Otherwise, the language gets the canonicalizer's alias, except that "no" stays "no", as in ICU. As in `ualoc_normalize`, an alias with no script or region keeps the script, region and variant of the identifier, as "mo_MD" becomes "ro_MD"; an alias that ends in a script keeps only the region, if there is no variant, as "sh_RS" becomes "sr-Latn_RS"; and an alias with a region keeps nothing, as "prs_IR" becomes "fa_AF".
-        private static func withLocalizationAlias<R>(of base: Span<UInt8>, componentRanges: ComponentRanges, _ body: (Span<UInt8>, ComponentRanges) -> R) -> R? {
+        /// Calls `body` with `base`, a canonical identifier for localization matching without key-value strings whose parts are at `componentRanges`, with the alias that localization matching applies to a base name, and with the ranges of its parts. Returns `nil` without calling `body` if no alias applies.
+        /// First comes an alias of the whole base name: one from `localizationAlias(forBaseName:)`, such as "zh_CN" to "zh-Hans_CN", or a legacy language name from `oldAppleLocaleToCanonical`, matched regardless of case, such as "english" to "en". Otherwise, the language gets the canonicalizer's alias, except that "no" stays "no". An alias with no script or region keeps the script, region and variant of the identifier, as "mo_MD" becomes "ro_MD"; an alias that ends in a script keeps only the region, if there is no variant, as "sh_RS" becomes "sr-Latn_RS"; and an alias with a region keeps nothing, as "prs_IR" becomes "fa_AF".
+        private static func withLocalizationAlias<R: ~Copyable>(of base: Span<UInt8>, componentRanges: ComponentRanges, _ body: (Span<UInt8>, ComponentRanges) throws -> R) rethrows -> R? {
             if let alias = Locale.localizationAlias(forBaseName: base) {
-                return body(alias.utf8Span.span, Self.componentRanges(of: alias.utf8Span.span))
+                return try body(alias.utf8Span.span, Self.componentRanges(of: alias.utf8Span.span))
             }
             // A legacy language name, such as "english" for "English.lproj". Only an identifier of 4 or more letters can be one, so the others skip the long `switch`.
             if base.count >= 4, Self.scanSegment(base, fromIndex: 0).letterCount == base.count, let canonical = Locale.oldAppleLocaleToCanonical(base, caseInsensitive: true) {
-                return body(canonical.utf8Span.span, Self.componentRanges(of: canonical.utf8Span.span))
+                return try body(canonical.utf8Span.span, Self.componentRanges(of: canonical.utf8Span.span))
             }
             guard let language = componentRanges.language else { return nil }
             let languageCode = base.extracting(language)
@@ -400,7 +406,7 @@ extension Locale {
             let replacementBytes = replacement.utf8Span.span
             let replacementRanges = Self.componentRanges(of: replacementBytes)
             let region = (componentRanges.variant == nil) ? componentRanges.region : nil
-            return withTemporaryAllocation(of: UInt8.self, capacity: replacementBytes.count + base.count) { output in
+            return try withTemporaryAllocation(of: UInt8.self, capacity: replacementBytes.count + base.count) { output in
                 if let replacementLanguage = replacementRanges.language, let script = replacementRanges.script {
                     output._append(copying: replacementBytes.extracting(replacementLanguage))
                     output.append(._minus)
@@ -415,7 +421,7 @@ extension Locale {
                         output._append(copying: base.extracting(language.upperBound...))
                     }
                 }
-                return body(output.span, Self.componentRanges(of: output.span))
+                return try body(output.span, Self.componentRanges(of: output.span))
             }
         }
 
@@ -741,8 +747,8 @@ extension Locale {
                     continue
                 }
                 let candidate = lowered.span.extracting(0..<length)
-                // Localization matching only replaces the codes that `uloc_getBaseName` replaces.
-                if let result = (forLocalizationMatching ? Locale.icuLanguageCodeToCanonical(candidate) : Locale.localeStringPrefixToCanonical(candidate)) {
+                // Localization matching only replaces the 3-letter codes in `iso639ThreeLetterCodeToTwoLetterCode`.
+                if let result = (forLocalizationMatching ? Locale.iso639ThreeLetterCodeToTwoLetterCode(candidate) : Locale.localeStringPrefixToCanonical(candidate)) {
                     return (length, result)
                 }
             }
@@ -750,27 +756,27 @@ extension Locale {
         }
 
         /// Appends `alias`, a language alias with a script or a region, such as "sr_Latn" or "fa_AF", combined with the rest of `identifier`, as CLDR's rules for language aliases do: the script and region of `identifier` take precedence over those of `alias`, and the variants of `identifier` are kept. For example, with the alias "sr_Latn", "sh_RS" becomes "sr_Latn_RS" and "sh_Cyrl_RS" becomes "sr_Cyrl_RS"; with the alias "fa_AF", "prs" becomes "fa_AF" and "prs_IR" becomes "fa_IR".
-        private static func appendAlias(_ alias: Span<UInt8>, combinedWith identifier: Span<UInt8>, into output: inout Bytes) {
+        private static func appendAlias(_ alias: Span<UInt8>, combinedWith identifier: Span<UInt8>, into output: inout OutputSpan<UInt8>) {
             let aliasRanges = componentRanges(of: alias)
             let identifierRanges = componentRanges(of: identifier)
             if let language = aliasRanges.language {
-                output.append(copying: alias.extracting(language).bytes)
+                output._append(copying: alias.extracting(language))
             }
             // A part of `identifier` keeps the delimiter before it, which the rest of canonicalization looks at.
             if let script = identifierRanges.script {
-                output.append(copying: identifier.extracting((script.lowerBound - 1)..<script.upperBound).bytes)
+                output._append(copying: identifier.extracting((script.lowerBound - 1)..<script.upperBound))
             } else if let script = aliasRanges.script {
                 output.append(._underscore)
-                output.append(copying: alias.extracting(script).bytes)
+                output._append(copying: alias.extracting(script))
             }
             if let region = identifierRanges.region {
-                output.append(copying: identifier.extracting((region.lowerBound - 1)..<region.upperBound).bytes)
+                output._append(copying: identifier.extracting((region.lowerBound - 1)..<region.upperBound))
             } else if let region = aliasRanges.region {
                 output.append(._underscore)
-                output.append(copying: alias.extracting(region).bytes)
+                output._append(copying: alias.extracting(region))
             }
             if let variant = identifierRanges.variant {
-                output.append(copying: identifier.extracting((variant.lowerBound - 1)...).bytes)
+                output._append(copying: identifier.extracting((variant.lowerBound - 1)...))
             }
         }
 

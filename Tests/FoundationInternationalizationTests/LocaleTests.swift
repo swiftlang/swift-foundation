@@ -17,9 +17,9 @@ import TestSupport
 #endif
 
 #if FOUNDATION_FRAMEWORK
-@testable import Foundation
+@_spi(Localization) @testable import Foundation
 #elseif canImport(FoundationInternationalization)
-@testable import FoundationEssentials
+@_spi(Localization) @testable import FoundationEssentials
 @testable import FoundationInternationalization
 #endif // FOUNDATION_FRAMEWORK
 
@@ -1149,7 +1149,7 @@ private struct LocaleTests {
         (available: ["en_US", "fr"], preferred: ["en_US@calendar=hebrew", "fr"], expected: ["en_US"]),
         (available: ["en_US@calendar=hebrew", "fr"], preferred: ["en_US", "fr"], expected: ["en_US@calendar=hebrew"]),
         (available: ["en_US@calendar=hebrew", "fr"], preferred: ["en_US@calendar=buddhist", "fr"], expected: ["en_US@calendar=hebrew"]),
-        // Any single-word legacy language name that `Locale` knows matches, in any case, not only the ones that ICU knows.
+        // Any single-word legacy language name that `Locale` knows matches, in any case.
         (available: ["English", "Vietnamese"], preferred: ["vi"], expected: ["Vietnamese"]),
         (available: ["en", "vietnamese"], preferred: ["vi-VN"], expected: ["vietnamese"]),
         (available: ["en", "VIETNAMESE"], preferred: ["vi"], expected: ["VIETNAMESE"]),

@@ -134,7 +134,8 @@ extension Locale {
 
     // Map obsolete/old-style Apple strings to canonical strings
     // Case sensitive, unless `caseInsensitive` is true
-    // TODO: Make this lookup faster. The `switch` tests its 184 cases one by one, and localization matching runs it for every legacy language name: with 7 legacy names among 11 available localizations, the `FallbackLocalizationsLegacyNames` benchmark takes about 2.2 us, about the same as ICU, while the other `FallbackLocalizations` benchmarks are at least twice as fast as ICU. A binary search or a trie would probably do better.
+    // If you add a replacement longer than `_maxLocalizationAliasLength`, update that constant: localization matching sizes its buffer with it.
+    // TODO: Make this lookup faster. The `switch` tests its 184 cases one by one, and localization matching runs it for every legacy language name: with 7 legacy names among 11 available localizations, the `FallbackLocalizationsLegacyNames` benchmark is much slower than the other `FallbackLocalizations` benchmarks. A binary search or a trie would probably do better.
     static func oldAppleLocaleToCanonical(_ key: Span<UInt8>, caseInsensitive: Bool = false) -> String? {
         switch RawByteSpanComparator(key, caseInsensitive: caseInsensitive) {
         // __CFBundleLanguageNamesArray, for .lproj
@@ -329,19 +330,25 @@ extension Locale {
     // The longest key in `localeStringPrefixToCanonical`, "zh-min-nan", in UTF-8 bytes
     static let _maxLocaleStringPrefixToCanonicalKeyLength = 10
 
+    // The longest replacement in `localizationAlias(forBaseName:)` and `oldAppleLocaleToCanonical`, "yue-Hans_CN", in UTF-8 bytes
+    static let _maxLocalizationAliasLength = 11
+
+    // The longest replacement in `otherLocaleStringPrefixToCanonical`, "sr_Latn", in UTF-8 bytes
+    static let _maxOtherLocaleStringPrefixReplacementLength = 7
+
     // Map 3-letter & obsolete ISO 639 codes, plus obsolete RFC 3066 codes, to canonical prefix. Should match case-insensitive
     // precondition: prefix are lowercased
     static func localeStringPrefixToCanonical(_ key: Span<UInt8>) -> String? {
-        // A code that ICU replaces can have a CLDR language alias of its own, as "mol" becomes "mo", which is an alias of "ro".
-        if let code = icuLanguageCodeToCanonical(key) {
+        // A code in `iso639ThreeLetterCodeToTwoLetterCode` can have a CLDR language alias of its own, as "mol" becomes "mo", which is an alias of "ro".
+        if let code = iso639ThreeLetterCodeToTwoLetterCode(key) {
             return otherLocaleStringPrefixToCanonical(code.utf8Span.span) ?? code
         }
         return otherLocaleStringPrefixToCanonical(key)
     }
 
-    // The 3-letter ISO 639-2/T codes that `uloc_getBaseName` also replaces with their 2-letter codes. Should match case-insensitive
+    // The 3-letter ISO 639-2/T codes that have 2-letter codes. These are the only language codes that localization matching replaces. Should match case-insensitive
     // precondition: prefix are lowercased
-    static func icuLanguageCodeToCanonical(_ key: Span<UInt8>) -> String? {
+    static func iso639ThreeLetterCodeToTwoLetterCode(_ key: Span<UInt8>) -> String? {
         switch RawByteSpanComparator(key) {
         case "aar": return "aa"
         case "abk": return "ab"
@@ -527,8 +534,9 @@ extension Locale {
         }
     }
 
-    // The rest of `localeStringPrefixToCanonical`, which `uloc_getBaseName` doesn't replace: the CLDR language aliases (the `<languageAlias>` elements in CLDR's `common/supplemental/supplementalMetadata.xml`, which ICU's `cldr-to-icu` converts to the `alias/language` table in `data/misc/metadata.txt`), plus `Locale`'s own replacements, such as "no" to "nb" and obsolete RFC 3066 codes. A replacement can have a script or a region, as "sh" becomes "sr_Latn". Should match case-insensitive
+    // The rest of `localeStringPrefixToCanonical`, which localization matching doesn't replace: the CLDR language aliases (the `<languageAlias>` elements in CLDR's `common/supplemental/supplementalMetadata.xml`), plus `Locale`'s own replacements, such as "no" to "nb" and obsolete RFC 3066 codes. A replacement can have a script or a region, as "sh" becomes "sr_Latn". Should match case-insensitive
     // precondition: prefix are lowercased
+    // If you add a replacement longer than `_maxOtherLocaleStringPrefixReplacementLength`, update that constant: localization matching sizes its buffer with it.
     static func otherLocaleStringPrefixToCanonical(_ key: Span<UInt8>) -> String? {
         switch RawByteSpanComparator(key) {
         case "aam": return "aas"
@@ -829,8 +837,9 @@ extension Locale {
         }
     }
 
-    /// The aliases that `ualoc_localizationsToUse` applies to whole base names, in its `appleAliasMap`, other than the legacy language names that `oldAppleLocaleToCanonical` has: the Chinese identifiers that get back their script, `no_NO`, and "chinese", which `oldAppleLocaleToCanonical` changes to "zh" instead of "zh-Hans". The keys are canonical base names for localization matching, so "chinese" is lowercase.
+    /// The aliases that localization matching applies to whole base names, other than the legacy language names in `oldAppleLocaleToCanonical`: the Chinese identifiers that get back their script, `no_NO`, and "chinese", which `oldAppleLocaleToCanonical` changes to "zh" instead of "zh-Hans". The keys are canonical base names for localization matching, so "chinese" is lowercase.
     /// A key with a region is listed with both delimiters, because the canonical identifier keeps the delimiter of the input before the region: "zh_CN" stays "zh_CN", and "zh-CN" stays "zh-CN".
+    /// If you add a replacement longer than `_maxLocalizationAliasLength`, update that constant: localization matching sizes its buffer with it.
     static func localizationAlias(forBaseName key: Span<UInt8>) -> String? {
         switch RawByteSpanComparator(key) {
         case "chinese": return "zh-Hans"

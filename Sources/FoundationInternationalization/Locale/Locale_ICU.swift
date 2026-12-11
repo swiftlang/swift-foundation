@@ -1734,14 +1734,10 @@ extension Locale {
 
         let canonicalizedPreferredLanguages = canonicalizeLocalizations(preferredLanguages)
 
-        // TODO: Consolidate this with `fallbackLocalizations(forAvailableLocalizations:preferredLocalizations:)`, which does the same matching. `Bundle.preferredLocalizations(from:forPreferences:)` should call that function (plus the no-match default of `en`, else the first available localization), not the other way around.
-        // Combine `canonicalizedLocalizations` with `canonicalizedPreferredLanguages` to get `preferredLocalizations`. `[0]` indicates the localization that the app is currently launched in.
-        let preferredLocalizations = Bundle.preferredLocalizations(from: canonicalizedLocalizations, forPreferences: canonicalizedPreferredLanguages)
-
-        guard preferredLocalizations.count > 0 else { return nil }
-
-        // If we didn't find an overlap, we go with the preferred locale of the bundle.
-        let preferredLocalization = preferredLocalizations[0]
+        // The localization that the app is launched in: the best match for the preferred languages, else the best match for `en_US`, else the first localization.
+        let preferredLocalization = localizationsToUse(forAvailableLocalizations: canonicalizedLocalizations, preferredLocalizations: canonicalizedPreferredLanguages)?.first
+            ?? localizationsToUse(forAvailableLocalizations: canonicalizedLocalizations, preferredLocalizations: ["en_US"])?.first
+            ?? canonicalizedLocalizations[0]
 
         // The goal here is to preserve all of the overrides present in the value stored in AppleLocale (e.g. "@calendar=buddhist")
 

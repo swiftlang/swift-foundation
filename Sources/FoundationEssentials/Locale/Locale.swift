@@ -858,9 +858,9 @@ public struct Locale : Hashable, Equatable, Sendable {
 #endif // FOUNDATION_FRAMEWORK
     }
 
-    // TODO: Consolidate this with `localeIdentifierForCanonicalizedLocalizations(_:preferredLanguages:preferredLocaleID:)`, which currently gets the same matching from `Bundle.preferredLocalizations(from:forPreferences:)`.
-    // TODO: Make this `internal` once `Bundle.preferredLocalizations(from:forPreferences:)` calls it. It is `public` for now so the benchmarks, which can't use `@testable`, can call it.
+    // TODO: Make this `internal` if the benchmarks can measure the matching through public API. It is SPI so that the benchmarks, which are a separate package and can't use `@testable`, can call it. `Bundle.preferredLocalizations(from:forPreferences:)` uses the same matching, but it adds Bundle's fallbacks, so its benchmark would measure more than the matching.
     // Given a list of localizations (e.g., provided as argument to API, or present as .lproj directories), return an  array of localizations in preferred order. Returns `nil` if nothing is found.
+    @_spi(Localization)
     public static func fallbackLocalizations(forAvailableLocalizations availableLocalizations: [String], preferredLocalizations: [String]) -> [String]? {
         _fallbackLocalizations(forAvailableLocalizations: availableLocalizations, preferredLocalizations: preferredLocalizations)
     }

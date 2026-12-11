@@ -15,13 +15,10 @@ import FoundationEssentials
 #endif
 
 /// A locale and its parent. A table of these is sorted by child in byte order, for `parentLocale(of:in:)`.
-// TODO: Think more about this format, and try to unify it with the format that Chris is moving the list format data (`_ListFormatData` in `_FoundationInternationalizationData`) to: one pooled `StaticString`, with the entries as indexes into it. That would store each parent once, and remove the pointer in each `StaticString`.
-// TODO: Add a tool that generates the parent tables from CLDR. `utils/cldr-locale-fallback.swift`, which the list and date format data generators share, already reads `<parentLocales>`.
-// TODO: Move the parent tables and `parentLocale(of:in:)` out of this file, into a utility shared with the list and date format data. They build CLDR's parents into their redirects, along with locale aliases and script fallbacks.
 private typealias ParentLocaleEntry = (child: StaticString, parent: StaticString)
 
 /// The parent of `identifier` in `table`, or `nil` if `table` doesn't have `identifier`.
-private func parentLocale(of identifier: Span<UInt8>, in table: [ParentLocaleEntry]) -> StaticString? {
+private func parentLocale(of identifier: Span<UInt8>, in table: Span<ParentLocaleEntry>) -> StaticString? {
     var low = 0
     var high = table.count - 1
     while low <= high {
@@ -39,17 +36,25 @@ private func parentLocale(of identifier: Span<UInt8>, in table: [ParentLocaleEnt
     return nil
 }
 
-/// Compares `bytes` with `string` in byte order: negative if `bytes` comes first, 0 if they are equal, and positive if `bytes` comes after.
-private func compare(_ bytes: Span<UInt8>, _ string: StaticString) -> Int {
-    let stringBytes = string.utf8Start
-    for i in 0..<min(bytes.count, string.utf8CodeUnitCount) where bytes[i] != stringBytes[i] {
-        return Int(bytes[i]) - Int(stringBytes[i])
+/// Compares `first` with `second` in byte order: negative if `first` comes first, 0 if they are equal, and positive if `first` comes after. A prefix comes before the longer string, as `en` before `en_GB`.
+// This is a loop instead of `memcmp`, because the identifiers are only a few bytes long, and for those, the out-of-line call to `memcmp` costs more than it saves: with `memcmp`, the `FallbackLocalizationsSimple` benchmark is about 40% slower.
+private func compare(_ first: Span<UInt8>, _ second: Span<UInt8>) -> Int {
+    for i in 0..<min(first.count, second.count) where first[i] != second[i] {
+        return Int(first[i]) - Int(second[i])
     }
-    return bytes.count - string.utf8CodeUnitCount
+    return first.count - second.count
 }
 
-/// The parent of an identifier when `ualoc_localizationsToUse` doesn't get it by removing the last subtag, from ICU's `appleParentMap`, other than the two entries that it copies from CLDR. A parent of `root` ends the chain.
-private let localizationParents: [ParentLocaleEntry] = [
+/// Compares `bytes` with `string` in byte order, as `compare(_:_:)` compares two spans.
+private func compare(_ bytes: Span<UInt8>, _ string: StaticString) -> Int {
+    string.withUTF8Buffer { compare(bytes, $0.span) }
+}
+
+/// The parent of an identifier for localization matching, where it isn't the CLDR parent in `cldrParentLocales` or the identifier without its last subtag, such as `en_GB` for the varieties of English that follow British usage. Localization matching uses these before `cldrParentLocales`. A parent of `root` ends the chain.
+// TODO: Think more about this format, and try to unify it with the format that Chris is moving the list format data (`_ListFormatData` in `_FoundationInternationalizationData`) to: one pooled `StaticString`, with the entries as indexes into it. That would store each parent once, and remove the pointer in each `StaticString`.
+// TODO: Add a tool that generates the parent tables from CLDR. `utils/cldr-locale-fallback.swift`, which the list and date format data generators share, already reads `<parentLocales>`.
+// TODO: Move the parent tables and `parentLocale(of:in:)` out of this file, into a utility shared with the list and date format data. They build CLDR's parents into their redirects, along with locale aliases and script fallbacks.
+private let localizationParents: InlineArray<_, ParentLocaleEntry> = [
     ("ars", "ar"),
     ("en_150", "en_GB"),
     ("en_AG", "en_GB"),
@@ -140,8 +145,8 @@ private let localizationParents: [ParentLocaleEntry] = [
     ("zh_TW", "root"),
 ]
 
-/// The parent of an identifier according to CLDR 49: the `<parentLocale>` elements of the `<parentLocales>` element without a `component` attribute in CLDR's `supplementalData.xml`. `ualoc_localizationsToUse` uses these after `localizationParents` and before removing the last subtag. A parent of `root` ends the chain.
-private let cldrParentLocales: [ParentLocaleEntry] = [
+/// The parent of an identifier according to CLDR 49: the `<parentLocale>` elements of the `<parentLocales>` element without a `component` attribute in CLDR's `supplementalData.xml`. Localization matching uses these after `localizationParents` and before removing the last subtag. A parent of `root` ends the chain.
+private let cldrParentLocales: InlineArray<_, ParentLocaleEntry> = [
     ("ar_Latn", "root"),
     ("as_Latn", "root"),
     ("az_Arab", "root"),
@@ -505,7 +510,7 @@ private let cldrParentLocales: [ParentLocaleEntry] = [
 ]
 
 /// The default region of a language, such as `BR` for `pt`, or `nil` if it isn't known.
-// TODO: TEMPORARY. This is a stand-in for ICU's likely-subtags data (`uloc_addLikelySubtags` and `uloc_minimizeSubtags`), which `ualoc_localizationsToUse` uses to find the default region of a language. It has the default regions only of the languages that appear in the unit tests, so it is wrong for every other language. Replace it with the Swift port of the likely-subtags code, once that is in the repo. The port will also replace `temporaryDefaultRegions`, and should replace `hasNonDefaultCountry(_:)` in `localizationsToUse(forAvailableLocalizations:preferredLocalizations:)`, which approximates `uloc_minimizeSubtags` with this function.
+// TODO: TEMPORARY. This is a stand-in for the likely-subtags data in CLDR's `common/supplemental/likelySubtags.xml`, which localization matching uses to find the default region of a language. It has the default regions only of the languages that appear in the unit tests, so it is wrong for every other language. Replace it with a Swift implementation of likely subtags, once that is in the repo. The port will also replace `temporaryDefaultRegions`, and should replace `hasNonDefaultCountry(_:)` in `localizationsToUse(forAvailableLocalizations:preferredLocalizations:)`, which approximates the removal of likely subtags with this function.
 private func defaultRegion(forLanguage language: String) -> String? {
     temporaryDefaultRegions[language]
 }
@@ -584,10 +589,10 @@ private let temporaryDefaultRegions: [String: String] = [
 
 /// The forms of an identifier that are compared when matching localizations. Their bytes are in a buffer that holds the forms of every identifier in the call, so that they can be compared without making strings.
 private struct LocalizationMatchingForms {
-    /// The range in the buffer of the identifier as `uloc_getBaseName` returns it: no keywords, `_` delimiters, ICU's capitalization, and two-letter language codes. It is `Locale`'s canonical identifier with the changes that ICU doesn't make turned off.
+    /// The range in the buffer of the base name of the identifier in the form of `Locale.IdentifierType.icu`: no keywords, `_` delimiters, the capitalization of that form, and two-letter language codes. It is `Locale`'s canonical identifier without the replacements that localization matching leaves out, as described in `Locale.CanonicalizedIdentifier.init(canonicalizing:forLocalizationMatching:)`.
     let baseName: Range<UInt32>
-    /// The range in the buffer of the base name with the aliases that `ualoc_normalize` applies, such as `english` to `en`, `no_NO` to `nb_NO` and `iw` to `he`. It is the same as `baseName` if no alias applies.
-    /// Both forms keep the script, even a default script such as `Latn` for `en`, as ICU does.
+    /// The range in the buffer of the base name with the alias that localization matching applies, such as `english` to `en`, `no_NO` to `nb_NO` and `iw` to `he`. It is the same as `baseName` if no alias applies.
+    /// Both forms keep the script, even a default script such as `Latn` for `en`.
     let normalized: Range<UInt32>
     /// The length of the language subtag of `normalized`, and the offset in `normalized` and length of its region, if it has 2 letters or 3 digits. The length of the region is 0 if there is none.
     private let languageLength: UInt8
@@ -595,21 +600,28 @@ private struct LocalizationMatchingForms {
     private let regionLength: UInt8
 
     /// Creates the forms of `identifier`, and appends their bytes to `buffer`.
-    init(of identifier: String, appendingTo buffer: inout [UInt8]) {
+    init(of identifier: String, appendingTo buffer: inout OutputSpan<UInt8>) {
         let forms = Locale.CanonicalizedIdentifier.appendLocalizationMatchingForms(of: identifier, to: &buffer)
         baseName = Self.range(forms.baseName)
         normalized = Self.range(forms.normalized)
-        // The ICU base name has the language, script and region in the same places as the canonical identifier, so their ranges are the same in both.
+        // The base name has the language, script and region in the same places as the canonical identifier, so their ranges are the same in both.
         let ranges = forms.normalizedParts
         languageLength = UInt8(ranges.language?.count ?? 0)
         let start = Int(normalized.lowerBound)
-        if let region = ranges.region, region.count == 2 || (region.count == 3 && buffer[(start + region.lowerBound)..<(start + region.upperBound)].allSatisfy(\.isDigit)) {
+        if let region = ranges.region, region.count == 2 || (region.count == 3 && Self.isDigits(buffer.span.extracting((start + region.lowerBound)..<(start + region.upperBound)))) {
             regionStart = UInt8(region.lowerBound)
             regionLength = UInt8(region.count)
         } else {
             regionStart = 0
             regionLength = 0
         }
+    }
+
+    private static func isDigits(_ bytes: Span<UInt8>) -> Bool {
+        for i in 0..<bytes.count where !bytes[i].isDigit {
+            return false
+        }
+        return true
     }
 
     private static func range(_ range: Range<Int>) -> Range<UInt32> {
@@ -643,11 +655,7 @@ private struct LocalizationAncestor {
 
 /// Whether `first` and `second` have the same bytes.
 private func spansAreEqual(_ first: Span<UInt8>, _ second: Span<UInt8>) -> Bool {
-    guard first.count == second.count else { return false }
-    for i in 0..<first.count where first[i] != second[i] {
-        return false
-    }
-    return true
+    first.count == second.count && compare(first, second) == 0
 }
 
 #if !FOUNDATION_FRAMEWORK && !hasFeature(Embedded)
@@ -660,12 +668,19 @@ private func _fallbackLocalizations_localized(forAvailableLocalizations availabl
 extension Locale {
     /// The implementation of `Locale.fallbackLocalizations(forAvailableLocalizations:preferredLocalizations:)`, which is in FoundationEssentials.
     internal static func localizationsToUse(forAvailableLocalizations availableLocalizations: [String], preferredLocalizations: [String]) -> [String]? {
+        // The buffer has room for the forms of every identifier, even though matching usually uses only the first preferred one, so that it can be a temporary allocation, which is on the stack if it is small enough.
+        let capacity = (availableLocalizations.reduce(0) { $0 + CanonicalizedIdentifier.maxLocalizationMatchingFormsCount(of: $1) }) + (preferredLocalizations.reduce(0) { $0 + CanonicalizedIdentifier.maxLocalizationMatchingFormsCount(of: $1) })
+        return withTemporaryAllocation(of: UInt8.self, capacity: capacity) { buffer in
+            localizationsToUse(forAvailableLocalizations: availableLocalizations, preferredLocalizations: preferredLocalizations, buffer: &buffer)
+        }
+    }
+
+    /// Does the work of `localizationsToUse(forAvailableLocalizations:preferredLocalizations:)`, with the forms of the identifiers in `buffer`.
+    private static func localizationsToUse(forAvailableLocalizations availableLocalizations: [String], preferredLocalizations: [String], buffer: inout OutputSpan<UInt8>) -> [String]? {
         typealias Forms = LocalizationMatchingForms
         typealias Ancestor = LocalizationAncestor
 
         // Each available identifier is normalized once per call. A preferred one is normalized only when it is used, because matching usually stops at the first preferred language. The main loop and the search after it use different preferred identifiers, so each one is normalized at most once.
-        var buffer: [UInt8] = []
-        buffer.reserveCapacity(availableLocalizations.reduce(0) { $0 + 2 * $1.utf8.count })
         let availableForms = availableLocalizations.map { Forms(of: $0, appendingTo: &buffer) }
         func preferredForms(at index: Int) -> Forms {
             Forms(of: preferredLocalizations[index], appendingTo: &buffer)
@@ -699,7 +714,7 @@ extension Locale {
         /// The parent of `ancestor`, or `nil` if it has none.
         func parent(of ancestor: Ancestor) -> Ancestor? {
             withBytes(of: ancestor) { bytes in
-                if let mapped = parentLocale(of: bytes, in: localizationParents) ?? parentLocale(of: bytes, in: cldrParentLocales) {
+                if let mapped = parentLocale(of: bytes, in: localizationParents.span) ?? parentLocale(of: bytes, in: cldrParentLocales.span) {
                     let isRoot = mapped.withUTF8Buffer { compare($0.span, "root") == 0 }
                     return isRoot ? nil : Ancestor(source: .table(mapped), count: UInt32(mapped.utf8CodeUnitCount))
                 }
@@ -760,10 +775,10 @@ extension Locale {
             }
         }
 
-        /// Whether an identifier has a region that is not the default region of its language. Such a region would not be removed by `uloc_minimizeSubtags`. `ualoc_localizationsToUse` leaves out `es_MX` and `zh_Hant_TW`.
+        /// Whether an identifier has a region that is not the default region of its language, so that removing the likely subtags would keep it. `es_MX` and `zh_Hant_TW` count as having default regions.
         func hasNonDefaultCountry(_ forms: Forms) -> Bool {
             guard let country = forms.country, !bytes(in: forms.normalized, are: "es_MX"), !bytes(in: forms.normalized, are: "zh_Hant_TW") else { return false }
-            let language = String(decoding: buffer[Int(forms.language.lowerBound)..<Int(forms.language.upperBound)], as: UTF8.self)
+            let language = withBytes(in: forms.language) { bytes in bytes.withUnsafeBufferPointer { String(decoding: $0, as: UTF8.self) } }
             guard let region = defaultRegion(forLanguage: language) else { return true }
             return !withBytes(in: country) { spansAreEqual($0, region.utf8Span.span) }
         }
@@ -809,7 +824,7 @@ extension Locale {
             }
         }
         // If the match is not exact and has a country, a later preferred language with the same language that exactly matches an available localization is a better match. For example, with preferred languages `fr-CH` and `fr-CA`, and available localizations `fr-FR` and `fr-CA`, the match is `fr-CA`, not `fr-FR`. A match with no country is kept, so that `en` is preferred over later preferred languages when it matches `en-US`. Chinese is left out because this caused problems for it.
-        // `ualoc_localizationsToUse` starts this search at the first preferred language, but neither the matched preferred language nor any before it can exactly match an available localization, because the main loop would have found that match.
+        // The search starts after the matched preferred language: neither it nor any before it can exactly match an available localization, because the main loop would have found that match.
         if primaryResult.score > 0 && primaryResult.score < Int.max {
             let match = availableForms[primaryResult.index]
             if match.country != nil && !bytes(in: match.language, are: "zh") {
@@ -853,11 +868,12 @@ extension Locale {
     }
 }
 
-// TODO: TEMPORARY. The ICU implementation, kept so that `localizationsToUse(forAvailableLocalizations:preferredLocalizations:)` can be compared with ICU, in its results and in the benchmarks, which can call it because it is public. Remove it once that comparison is no longer needed.
+// TODO: TEMPORARY. The ICU implementation, kept so that `localizationsToUse(forAvailableLocalizations:preferredLocalizations:)` can be compared with ICU, in its results and in the benchmarks, which can call it because it is SPI. Remove it once that comparison is no longer needed.
 #if ICU
 internal import _FoundationICU
 
 extension Locale {
+    @_spi(Localization)
     public static func fallbackLocalizationsICU(forAvailableLocalizations availableLocalizations: [String], preferredLocalizations: [String]) -> [String]? {
 #if targetEnvironment(exclaveKit)
             return nil

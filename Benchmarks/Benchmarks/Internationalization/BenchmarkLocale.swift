@@ -14,10 +14,14 @@ import Benchmark
 import func Benchmark.blackHole
 
 #if os(macOS) && USE_PACKAGE
-import FoundationEssentials
+@_spi(Localization) import FoundationEssentials
 import FoundationInternationalization
 #else
-import Foundation
+@_spi(Localization) import Foundation
+#if canImport(FoundationEssentials)
+// SPI isn't visible through Foundation's re-export of FoundationEssentials.
+@_spi(Localization) import FoundationEssentials
+#endif
 #endif
 
 #if FOUNDATION_FRAMEWORK
