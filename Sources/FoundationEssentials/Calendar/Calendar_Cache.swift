@@ -67,7 +67,7 @@ func _calendarClass(identifier: Calendar.Identifier) -> _CalendarProtocol.Type? 
         case .vietnamese:
             return _CalendarChinese.self
 #endif
-        case .islamicCivil, .islamicTabular, .islamicUmmAlQura:
+        case .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic:
             return _CalendarFixedMonth.self
         default:
             return _calendarICUClass()
