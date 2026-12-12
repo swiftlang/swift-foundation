@@ -139,31 +139,24 @@ func numberFormatBenchmarks() {
         }
     }
 
-    let locales = ["en_US", "de_DE", "ar_EG", "hi_IN", "ja_JP"].map { Locale(identifier: $0) }
-    let decimal = Decimal(string: "1234567.891")!
+    let uncachedLocales = Locale.availableIdentifiers.sorted().prefix(200).map { Locale(identifier: $0) }
 
-    Benchmark("number-format-fresh-styles", configuration: scaling) { benchmark in
+    Benchmark("number-format-uncached-formatter", configuration: scaling) { benchmark in
         for i in benchmark.scaledIterations {
-            let locale = locales[i % locales.count]
-            blackHole(FloatingPointFormatStyle<Double>(locale: locale).format(1234567.891))
-            blackHole(FloatingPointFormatStyle<Double>(locale: locale).precision(.fractionLength(2)).format(1234567.891))
-            blackHole(FloatingPointFormatStyle<Double>(locale: locale).notation(.scientific).format(1234567.891))
-            blackHole(FloatingPointFormatStyle<Double>(locale: locale).rounded(rule: .up, increment: 0.25).format(1234567.891))
-            blackHole(IntegerFormatStyle<Int>(locale: locale).format(1234567))
-            blackHole(IntegerFormatStyle<Int>(locale: locale).sign(strategy: .always()).format(-1234567))
-            blackHole(IntegerFormatStyle<Int>(locale: locale).grouping(.never).format(1234567))
-            blackHole(Decimal.FormatStyle(locale: locale).precision(.significantDigits(3)).format(decimal))
-            blackHole(Decimal.FormatStyle(locale: locale).scale(100).format(decimal))
+            blackHole(FloatingPointFormatStyle<Double>(locale: uncachedLocales[i % uncachedLocales.count]).format(1234567.891))
         }
     }
 
-    Benchmark("number-format-new-configurations", configuration: scaling) { benchmark in
-        for i in benchmark.scaledIterations {
-            let scale = Double(i % 1000 + 1)
-            switch i % 3 {
-            case 0: blackHole(FloatingPointFormatStyle<Double>(locale: enUS).scale(scale).format(1234567.891))
-            case 1: blackHole(IntegerFormatStyle<Int>(locale: enUS).scale(scale).format(1234567))
-            default: blackHole(Decimal.FormatStyle(locale: enUS).scale(scale).format(decimal))
+    Benchmark("number-format-formatted", configuration: scaling) { benchmark in
+        for _ in benchmark.scaledIterations {
+            for value in doubles {
+                blackHole(value.formatted(.number))
+            }
+            for value in integers {
+                blackHole(value.formatted(.number))
+            }
+            for value in decimals {
+                blackHole(value.formatted(.number))
             }
         }
     }
