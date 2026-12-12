@@ -509,6 +509,9 @@ extension FloatingPointFormatStyle : FormatStyle {
     /// - Parameter value: The floating-point value to format.
     /// - Returns: A string representation of `value` formatted according to the style's configuration.
     public func format(_ value: Value) -> String {
+        if foundation_number_format_feature_enabled() {
+            return NumberPatternFormatter(collection: collection, localeIdentifier: locale.identifierCapturingPreferences).format(Double(value), recordsAttributes: false).string
+        }
         if let nf = ICUNumberFormatter.create(for: self), let str = nf.format(Double(value)) {
             return str
         }
@@ -751,6 +754,9 @@ extension FloatingPointFormatStyle {
         public func format(_ value: Value) -> AttributedString {
             switch style {
             case .floatingPoint(let formatStyle):
+                if foundation_number_format_feature_enabled() {
+                    return NumberPatternFormatter(collection: formatStyle.collection, localeIdentifier: formatStyle.locale.identifierCapturingPreferences).format(Double(value), recordsAttributes: true).attributedString!
+                }
                 if let formatter = ICUNumberFormatter.create(for: formatStyle) {
                     return formatter.attributedFormat(.floatingPoint(Double(value)))
                 }

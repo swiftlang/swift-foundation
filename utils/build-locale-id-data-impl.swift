@@ -32,20 +32,40 @@ struct LocaleResolutionData: Decodable {
     let defaultScripts: [String: String]
 }
 
+struct LocaleNumberResolutionData: Decodable {
+    let cldrVersion: String
+    let numbersElementValueIndexes: [String: Int]
+    let numberSystemSymbolRowIndexes: [String: Int]
+    let numberSystemDecimalPatternRowIndexes: [String: Int]
+    let parents: [String: String]
+    let aliases: [String: String]
+    let defaultScripts: [String: String]
+
+    /// Maps locale → the indexes of its data. Two locales have the same number data if they have the same indexes.
+    var dataIndexes: [String: [String: Int]] {
+        var dataIndexes: [String: [String: Int]] = [:]
+        for (locale, numbers) in numbersElementValueIndexes {
+            dataIndexes[locale] = ["numbers": numbers, "symbols": numberSystemSymbolRowIndexes[locale]!, "decimalPatterns": numberSystemDecimalPatternRowIndexes[locale]!]
+        }
+        return dataIndexes
+    }
+}
+
 @main
 struct BuildLocaleIDData {
     static func main() throws {
         let options = readOptions()
         let directory = URL(fileURLWithPath: options.inputPath, isDirectory: true)
         let date = try JSONDecoder().decode(LocaleResolutionData.self, from: Data(contentsOf: directory.appendingPathComponent("DateFormatData.json")))
-        let number = try JSONDecoder().decode(LocaleResolutionData.self, from: Data(contentsOf: directory.appendingPathComponent("LocaleNumberData.json")))
-        precondition(Set(date.locales.keys) == Set(number.locales.keys), "DateFormatData.json and LocaleNumberData.json have different locales")
+        let number = try JSONDecoder().decode(LocaleNumberResolutionData.self, from: Data(contentsOf: directory.appendingPathComponent("LocaleNumberData.json")))
+        let numberDataIndexes = number.dataIndexes
+        precondition(Set(date.locales.keys) == Set(numberDataIndexes.keys), "DateFormatData.json and LocaleNumberData.json have different locales")
         precondition(date.parents == number.parents && date.aliases == number.aliases && date.defaultScripts == number.defaultScripts, "DateFormatData.json and LocaleNumberData.json resolve locales differently")
         precondition(date.cldrVersion == number.cldrVersion, "DateFormatData.json and LocaleNumberData.json come from different CLDR versions")
 
         let included = includedLocales(allLocales: Set(date.locales.keys), options: options)
         let sortedLocales = sortedByUTF8(included)
-        func data(_ locale: String) -> [[String: Int]] { [date.locales[locale]!, number.locales[locale]!] }
+        func data(_ locale: String) -> [[String: Int]] { [date.locales[locale]!, numberDataIndexes[locale]!] }
         let (redirects, scriptRedirects) = trimmedRedirects(aliases: date.aliases, parents: date.parents, defaultScripts: date.defaultScripts, included: included, fallback: options.fallback, data: data)
 
         let redirectSources = sortedByUTF8(redirects.keys)
