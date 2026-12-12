@@ -130,6 +130,27 @@ private struct FixedMonthCalendarTests {
         #expect(date == Self.date((gregorianYear, 3, 20), hour: 0))
     }
 
+    @Test func floorDivEdgeCases() {
+        // Zero numerator with any divisor sign must yield 0
+        #expect(_CalendarUtility.floorDiv(0, 2) == 0)
+        #expect(_CalendarUtility.floorDiv(0, -2) == 0)
+        #expect(_CalendarUtility.floorDiv(0, -5) == 0)
+
+        // All sign combinations
+        #expect(_CalendarUtility.floorDiv(7, 3) == 2)
+        #expect(_CalendarUtility.floorDiv(-7, 3) == -3)
+        #expect(_CalendarUtility.floorDiv(7, -3) == -3)
+        #expect(_CalendarUtility.floorDiv(-7, -3) == 2)
+        #expect(_CalendarUtility.floorDiv(-6, 3) == -2)
+        #expect(_CalendarUtility.floorDiv(6, -3) == -2)
+
+        // Near-extremum inputs must not wrap in intermediate arithmetic
+        #expect(_CalendarUtility.floorDiv(Int64.min, 2) == -4_611_686_018_427_387_904)
+        #expect(_CalendarUtility.floorDiv(Int64.min, 3) == -3_074_457_345_618_258_603)
+        #expect(_CalendarUtility.floorDiv(Int64.max, -2) == -4_611_686_018_427_387_904)
+        #expect(_CalendarUtility.floorDiv(Int16(-14339), Int16(22519)) == -1)
+    }
+
     // In each cycle of 30 years, the years 2, 5, 7, 10, 13, 16, 18, 21, 24, 26 and 29 have 355 days, and the other years have 354.
     @Test
     func islamicLeapYearsFollowTheCycle() {
