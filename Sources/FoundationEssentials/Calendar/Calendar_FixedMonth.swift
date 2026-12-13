@@ -352,7 +352,7 @@ internal final class _CalendarFixedMonth: _CalendarProtocol, Sendable {
             return DateInterval(start: firstEraStart, end: secondEraStart)
         case .ethiopicAmeteAlem:
             return DateInterval(start: _CalendarUtility.localMidnight(rataDie: rules.startOfYear(1), in: timeZone), duration: duration)
-        case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura:
+        case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic:
             guard extendedYear >= 1 else { return nil }
             return DateInterval(start: _CalendarUtility.localMidnight(rataDie: rules.startOfYear(1), in: timeZone), duration: duration)
         }
@@ -644,6 +644,7 @@ extension _CalendarFixedMonth {
         case islamicCivil
         case islamicTabular
         case islamicUmmAlQura
+        case islamic
 
         init?(identifier: Calendar.Identifier) {
             switch identifier {
@@ -655,6 +656,7 @@ extension _CalendarFixedMonth {
             case .islamicCivil: self = .islamicCivil
             case .islamicTabular: self = .islamicTabular
             case .islamicUmmAlQura: self = .islamicUmmAlQura
+            case .islamic: self = .islamic
             default: return nil
             }
         }
@@ -662,7 +664,7 @@ extension _CalendarFixedMonth {
         var monthsInYear: Int {
             switch self {
             case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem: return 13
-            case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura: return 12
+            case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return 12
             }
         }
 
@@ -671,13 +673,13 @@ extension _CalendarFixedMonth {
         var eraRange: Range<Int> {
             switch self {
             case .coptic, .ethiopicAmeteMihret: return 0..<2
-            case .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura: return 0..<1
+            case .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return 0..<1
             }
         }
 
         var yearRange: Range<Int> {
             switch self {
-            case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem, .islamicCivil, .islamicTabular, .islamicUmmAlQura: return 1..<_CalendarFixedMonth.extendedYearLimit + 1
+            case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return 1..<_CalendarFixedMonth.extendedYearLimit + 1
             case .persian, .indian: return -_CalendarFixedMonth.extendedYearLimit..<_CalendarFixedMonth.extendedYearLimit + 1
             }
         }
@@ -685,21 +687,22 @@ extension _CalendarFixedMonth {
         var firstYearForWeekOfYear: Int {
             switch self {
             case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem, .persian, .indian: return -_CalendarFixedMonth.extendedYearLimit
-            case .islamicCivil, .islamicTabular, .islamicUmmAlQura: return 1
+            case .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return 1
             }
         }
 
+        // `.islamic` has a few years of 353 days. It keeps 354...355, the values that these calendars always reported.
         var yearLengths: ClosedRange<Int> {
             switch self {
             case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem, .persian, .indian: return 365...366
-            case .islamicCivil, .islamicTabular, .islamicUmmAlQura: return 354...355
+            case .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return 354...355
             }
         }
 
         var minimumDayRange: Range<Int> {
             switch self {
             case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem: return 1..<6
-            case .persian, .islamicCivil, .islamicTabular, .islamicUmmAlQura: return 1..<30
+            case .persian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return 1..<30
             case .indian: return 1..<31
             }
         }
@@ -708,7 +711,7 @@ extension _CalendarFixedMonth {
         var maximumDayRange: Range<Int> {
             switch self {
             case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem: return 1..<31
-            case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura: return 1..<32
+            case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return 1..<32
             }
         }
 
@@ -716,7 +719,7 @@ extension _CalendarFixedMonth {
             switch self {
             case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem: return -1..<2
             case .persian: return 1..<6
-            case .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura: return -1..<6
+            case .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return -1..<6
             }
         }
 
@@ -724,7 +727,7 @@ extension _CalendarFixedMonth {
             switch self {
             case .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem: return -1..<6
             case .persian: return 1..<6
-            case .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura: return -1..<6
+            case .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return -1..<6
             }
         }
 
@@ -742,7 +745,7 @@ extension _CalendarFixedMonth {
                 return extendedYear > 0 ? (1, extendedYear) : (0, 1 - extendedYear)
             case .ethiopicAmeteMihret:
                 return extendedYear > 0 ? (1, extendedYear) : (0, extendedYear + ameteAlemOffset)
-            case .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura:
+            case .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic:
                 return (0, extendedYear)
             }
         }
@@ -763,7 +766,7 @@ extension _CalendarFixedMonth {
                 if (era ?? 1) == 1 { return year }
                 let (result, overflow) = year.subtractingReportingOverflow(ameteAlemOffset)
                 return overflow ? nil : result
-            case .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura:
+            case .ethiopicAmeteAlem, .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic:
                 return year
             }
         }
@@ -791,7 +794,7 @@ extension _CalendarFixedMonth {
             case .ethiopicAmeteMihret: return 2_431
             case .ethiopicAmeteAlem: return -2_006_444
             case .persian, .indian: return 0
-            case .islamicCivil, .islamicUmmAlQura: return 227_015
+            case .islamicCivil, .islamicUmmAlQura, .islamic: return 227_015
             case .islamicTabular: return 227_014
             }
         }
@@ -804,9 +807,10 @@ extension _CalendarFixedMonth {
             case .islamicCivil, .islamicTabular:
                 return epochRataDie + 354 * (year - 1) + _CalendarUtility.floorDiv(11 * year + 3, 30)
             case .islamicUmmAlQura:
-                guard let entry = Self.ummAlQuraEntry(year) else { return Self.islamicCivil.startOfYear(year) }
-                let shift = Int(entry >> 13)
-                return epochRataDie + _CalendarUtility.floorDiv(10_631 * (year - 1), 30) + (entry & 0x1000 == 0 ? shift : -shift)
+                guard let entry = tableEntry(year) else { return Self.islamicCivil.startOfYear(year) }
+                return epochRataDie + Self.tableYearStart(year, entry)
+            case .islamic:
+                return epochRataDie + Self.islamicMonthStart(12 * (year - 1))
             case .persian:
                 // Each year in the correction table is one day shorter than the 33 year rule says. The year after it starts one day earlier.
                 func isCorrected(_ year: Int) -> Bool {
@@ -849,8 +853,11 @@ extension _CalendarFixedMonth {
                 if month == 12 { return daysInYear(year) - 325 }
                 return month % 2 == 1 ? 30 : 29
             case .islamicUmmAlQura:
-                guard let entry = Self.ummAlQuraEntry(year) else { return Self.islamicCivil.daysInMonth(year: year, month: month) }
+                guard let entry = tableEntry(year) else { return Self.islamicCivil.daysInMonth(year: year, month: month) }
                 return 29 + Int((entry >> (month - 1)) & 1)
+            case .islamic:
+                let monthIndex = 12 * (year - 1) + month - 1
+                return Self.islamicMonthStart(monthIndex + 1) - Self.islamicMonthStart(monthIndex)
             }
         }
 
@@ -869,8 +876,10 @@ extension _CalendarFixedMonth {
             case .islamicCivil, .islamicTabular:
                 return (59 * (month - 1) + 1) / 2
             case .islamicUmmAlQura:
-                guard let entry = Self.ummAlQuraEntry(year) else { return Self.islamicCivil.daysBeforeMonth(year: year, month: month) }
-                return 29 * (month - 1) + (entry & UInt16((1 << (month - 1)) - 1)).nonzeroBitCount
+                guard let entry = tableEntry(year) else { return Self.islamicCivil.daysBeforeMonth(year: year, month: month) }
+                return Self.tableDaysBeforeMonth(month, entry)
+            case .islamic:
+                return Self.islamicMonthStart(12 * (year - 1) + month - 1) - Self.islamicMonthStart(12 * (year - 1))
             }
         }
 
@@ -885,7 +894,7 @@ extension _CalendarFixedMonth {
             case .coptic: return era == 1 ? 1 : nil
             case .ethiopicAmeteMihret: return era == 1 ? 1 : 1 - ameteAlemOffset
             case .ethiopicAmeteAlem: return 1
-            case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura: return extendedYear >= 1 ? 1 : nil
+            case .persian, .indian, .islamicCivil, .islamicTabular, .islamicUmmAlQura, .islamic: return extendedYear >= 1 ? 1 : nil
             }
         }
 
@@ -919,12 +928,19 @@ extension _CalendarFixedMonth {
                 if remainder < 31 * 5 { return (year, remainder / 31 + 2, remainder % 31 + 1, dayIndex + 1) }
                 remainder -= 31 * 5
                 return (year, remainder / 30 + 7, remainder % 30 + 1, dayIndex + 1)
+            case .islamic:
+                // The mean month gives the month that holds the day or the month before it.
+                let days = rataDie - epochRataDie
+                var monthIndex = Int((Double(days) / _CalendarAstronomy.SimpleMoon.meanDaysBetweenNewMoons).rounded(.down))
+                while Self.islamicMonthStart(monthIndex + 1) <= days { monthIndex += 1 }
+                let year = _CalendarUtility.floorDiv(monthIndex, 12) + 1
+                return (year, monthIndex - 12 * (year - 1) + 1, days - Self.islamicMonthStart(monthIndex) + 1, days - Self.islamicMonthStart(12 * (year - 1)) + 1)
             case .islamicCivil, .islamicTabular, .islamicUmmAlQura:
                 var year = Int(_CalendarUtility.floorDiv(Int64(rataDie - epochRataDie) * 30 + 10_646, 10_631))
                 while rataDie < startOfYear(year) { year -= 1 }
                 while rataDie >= startOfYear(year + 1) { year += 1 }
                 let dayIndex = rataDie - startOfYear(year)
-                if self == .islamicUmmAlQura, Self.ummAlQuraEntry(year) != nil {
+                if self == .islamicUmmAlQura, tableEntry(year) != nil {
                     var month = 1
                     while month < 12, dayIndex >= daysBeforeMonth(year: year, month: month + 1) { month += 1 }
                     return (year, month, dayIndex - daysBeforeMonth(year: year, month: month) + 1, dayIndex + 1)
@@ -988,9 +1004,81 @@ extension _CalendarFixedMonth {
             0x2A96, 0x0556, 0x06B5, 0x2BAA, 0x2B94, // 1596-1600
         ]
 
-        private static func ummAlQuraEntry(_ year: Int) -> UInt16? {
+        // The `.islamic` years 1300 to 1600 AH in the format of `ummAlQuraTable`, with the month starts that `islamicMonthStartFromMoon` gives. Common dates then need no moon computation.
+        private static let islamicTable: InlineArray<301, UInt16> = [
+            0x354B, 0x3C97, 0x392E, 0x326E, 0x356D, 0x3AEA, 0x06D2, 0x06A5, // 1300-1307
+            0x352D, 0x325B, 0x34BB, 0x39BA, 0x03B4, 0x3BA9, 0x0B52, 0x0AA5, // 1308-1315
+            0x352D, 0x396D, 0x02EA, 0x36E9, 0x0ED2, 0x0EA4, 0x0D4A, 0x0A96, // 1316-1323
+            0x3536, 0x3AB5, 0x0DAA, 0x0BA4, 0x0B49, 0x0A93, 0x352B, 0x3A57, // 1324-1331
+            0x34BA, 0x3AB5, 0x05AA, 0x3D55, 0x0D2A, 0x0A56, 0x34AE, 0x395D, // 1332-1339
+            0x02EC, 0x36D9, 0x06AA, 0x3555, 0x34AB, 0x395B, 0x32BA, 0x3575, // 1340-1347
+            0x0BB2, 0x0764, 0x0749, 0x3655, 0x32AB, 0x355B, 0x3ADA, 0x06D4, // 1348-1355
+            0x0EC9, 0x0E92, 0x0D25, 0x0A4D, 0x32AD, 0x356D, 0x3B6A, 0x0B52, // 1356-1363
+            0x0AA5, 0x3A4B, 0x3497, 0x3937, 0x32B6, 0x3575, 0x0D6A, 0x0D52, // 1364-1371
+            0x0A96, 0x392D, 0x325D, 0x34DD, 0x3ADA, 0x05D4, 0x0DA9, 0x0D52, // 1372-1379
+            0x0AAA, 0x34B6, 0x39B6, 0x0374, 0x3769, 0x0752, 0x06A5, 0x354B, // 1380-1387
+            0x3A9B, 0x055A, 0x3AD5, 0x0DD2, 0x0DA4, 0x0D49, 0x0A95, 0x352D, // 1388-1395
+            0x3A5D, 0x055A, 0x3AD5, 0x06CA, 0x0695, 0x352B, 0x3257, 0x54AF, // 1396-1403
+            0x3976, 0x036C, 0x3B55, 0x0AAA, 0x0A55, 0x34AD, 0x395D, 0x32DA, // 1404-1411
+            0x35D9, 0x0DB2, 0x0BA4, 0x0B4A, 0x0A55, 0x32B5, 0x3575, 0x0B6A, // 1412-1419
+            0x0764, 0x0F49, 0x0E92, 0x0D2A, 0x0A56, 0x32B6, 0x35B5, 0x0DA9, // 1420-1427
+            0x0D92, 0x0D25, 0x0A4B, 0x349B, 0x395B, 0x32DA, 0x36B5, 0x06A9, // 1428-1435
+            0x3D53, 0x0C96, 0x092E, 0x326E, 0x356D, 0x3AEA, 0x06D4, 0x06A9, // 1436-1443
+            0x3555, 0x32AB, 0x34DB, 0x39BA, 0x05B4, 0x0BA9, 0x0B52, 0x0AA5, // 1444-1451
+            0x3555, 0x3AAD, 0x056A, 0x3AE9, 0x06D2, 0x0EA5, 0x0D4A, 0x0C96, // 1452-1459
+            0x052E, 0x3AAD, 0x056A, 0x3B65, 0x0B4A, 0x0A95, 0x392B, 0x325B, // 1460-1467
+            0x34BB, 0x3AB6, 0x05AC, 0x3D55, 0x0D2A, 0x0A56, 0x34AE, 0x396E, // 1468-1475
+            0x02EC, 0x36E9, 0x06D2, 0x05A5, 0x3D2B, 0x095A, 0x32BA, 0x35B5, // 1476-1483
+            0x0BB2, 0x07A4, 0x0749, 0x0695, 0x352B, 0x395B, 0x02DA, 0x36D5, // 1484-1491
+            0x0EC9, 0x0E92, 0x0D25, 0x0A4D, 0x34AD, 0x396D, 0x056A, 0x3B55, // 1492-1499
+            0x0AA9, 0x3A4B, 0x349B, 0x3937, 0x32B6, 0x3575, 0x0D6A, 0x0B54, // 1500-1507
+            0x0AAA, 0x0955, 0x32AD, 0x34DD, 0x3ADA, 0x05D4, 0x0DA9, 0x0D52, // 1508-1515
+            0x0AAA, 0x0556, 0x3AB5, 0x0574, 0x0B69, 0x0752, 0x0725, 0x364B, // 1516-1523
+            0x3AAB, 0x0556, 0x3AD5, 0x05B2, 0x0DA5, 0x0D4A, 0x0D15, 0x3A2D, // 1524-1531
+            0x325D, 0x355B, 0x3ADA, 0x06D2, 0x06A5, 0x352B, 0x3257, 0x38B7, // 1532-1539
+            0x3176, 0x3575, 0x3B69, 0x0AD2, 0x0A95, 0x352D, 0x395D, 0x02DA, // 1540-1547
+            0x35DA, 0x0DD4, 0x2BA8, 0x0B4A, 0x0A95, 0x3535, 0x39AD, 0x0B6A, // 1548-1555
+            0x0764, 0x0F51, 0x2EA2, 0x0D4A, 0x0A56, 0x34B6, 0x3AB5, 0x0DAA, // 1556-1563
+            0x0D94, 0x0D45, 0x0A8D, 0x34AB, 0x395B, 0x04BA, 0x3AB5, 0x05AA, // 1564-1571
+            0x3D55, 0x0CAA, 0x0A56, 0x32AE, 0x356D, 0x0AEC, 0x06D4, 0x06AA, // 1572-1579
+            0x0555, 0x32AB, 0x355B, 0x32BA, 0x35B5, 0x0BB1, 0x0BA2, 0x0B29, // 1580-1587
+            0x0655, 0x32AB, 0x356B, 0x3AEA, 0x06D4, 0x0EA5, 0x0E8A, 0x0D16, // 1588-1595
+            0x0A4E, 0x32AD, 0x356D, 0x0B69, 0x0B52, // 1596-1600
+        ]
+
+        // The first day of a month of `.islamic`, in days from 1 Muharram AH 1 of the civil calendar. The months count from 0 at that day.
+        private static func islamicMonthStart(_ monthIndex: Int) -> Int {
+            let year = _CalendarUtility.floorDiv(monthIndex, 12) + 1
+            guard let entry = Self.islamic.tableEntry(year) else { return islamicMonthStartFromMoon(monthIndex) }
+            return tableYearStart(year, entry) + tableDaysBeforeMonth(monthIndex - 12 * (year - 1) + 1, entry)
+        }
+
+        // The same day, from the moon. The guess at 00:00 UTC lies a little after the new moon. We step back while the moon is past it, and the month starts the day after.
+        static func islamicMonthStartFromMoon(_ monthIndex: Int) -> Int {
+            let hijraMilliseconds = -42_521_587_200_000.0
+            let dayMilliseconds = 86_400_000.0
+            var time = hijraMilliseconds + (Double(monthIndex) * _CalendarAstronomy.SimpleMoon.meanDaysBetweenNewMoons).rounded(.down) * dayMilliseconds
+            repeat { time -= dayMilliseconds } while _CalendarAstronomy.SimpleMoon.angleFromSun(atMillisecondsSince1970: time) >= 0
+            return Int(((time - hijraMilliseconds) / dayMilliseconds).rounded(.down)) + 1
+        }
+
+        private func tableEntry(_ year: Int) -> UInt16? {
             guard year >= 1300 && year <= 1600 else { return nil }
-            return ummAlQuraTable[year - 1300]
+            switch self {
+            case .islamicUmmAlQura: return Self.ummAlQuraTable[year - 1300]
+            case .islamic: return Self.islamicTable[year - 1300]
+            default: return nil
+            }
+        }
+
+        // The days from 1 Muharram AH 1 of the civil calendar to the first day of a table year: the mean year start, moved by the shift in the entry.
+        private static func tableYearStart(_ year: Int, _ entry: UInt16) -> Int {
+            let shift = Int(entry >> 13)
+            return _CalendarUtility.floorDiv(10_631 * (year - 1), 30) + (entry & 0x1000 == 0 ? shift : -shift)
+        }
+
+        private static func tableDaysBeforeMonth(_ month: Int, _ entry: UInt16) -> Int {
+            29 * (month - 1) + (entry & UInt16((1 << (month - 1)) - 1)).nonzeroBitCount
         }
     }
 }

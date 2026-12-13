@@ -3089,6 +3089,7 @@ final class BundleInner : Sendable, Hashable, CustomDebugStringConvertible {
         BundleCache.cache.unscheduleForUnloading(bundle: self)
         var unloadPrevented = false
 #endif
+        var principalClassBeforeUnload: AnyClass?
         let (handleToClose, previousState, unloadsCode): (Int?, State.ExecutableState, Bool) = mutableState.withLock { state in
 #if FOUNDATION_FRAMEWORK
             // A factory function may have started running since the cache decided to unload this plug-in. Raising the count happens under this same lock, so checking here cannot miss it. Clearing the function pointers or closing the handle now would pull the code out from under the running function. Only the unload of scheduled plug-ins honors the count.
@@ -3118,6 +3119,9 @@ final class BundleInner : Sendable, Hashable, CustomDebugStringConvertible {
                 Logger(bundleResourceLog).debug("dlfcn unload bundle \(self.path, privacy: .private)")
 #endif
                 state.executableState = .notLoaded
+                // The classes of the code go away with it. Do not keep a pointer to one of them: `principalClass` must not return a class that no longer exists, and the next load finds the principal class again. If `dlclose` fails below, the old value goes back.
+                principalClassBeforeUnload = state.principalClass
+                state.principalClass = nil
                 return (handle, .opened(handle: handle), true)
             case .found(let handle):
                 // The code was already present when this bundle found it. Close the extra reference; the code stays, so the bundle is not unloaded.
@@ -3165,6 +3169,9 @@ final class BundleInner : Sendable, Hashable, CustomDebugStringConvertible {
             
             mutableState.withLock { state in
                 state.executableState = previousState
+                if let principalClassBeforeUnload, state.principalClass == nil {
+                    state.principalClass = principalClassBeforeUnload
+                }
             }
             
             return false

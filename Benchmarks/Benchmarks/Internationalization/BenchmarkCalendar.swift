@@ -810,6 +810,33 @@ func calendarBenchmarks() {
         }
     }
 
+    let islamicCal = Calendar(identifier: .islamic)
+
+    Benchmark("IslamicCalendar-nextThousandRamadans") { benchmark in
+        var count = 1000
+        islamicCal.enumerateDates(startingAfter: arithmeticStart, matching: ramadanComponents, matchingPolicy: .nextTime) { result, exactMatch, stop in
+            count -= 1
+            if count == 0 {
+                stop = true
+            }
+        }
+    }
+
+    Benchmark("IslamicCalendar-dateComponents-yearMonthDay", configuration: .init(scalingFactor: .mega)) { benchmark in
+        for date in arithmeticTestDates {
+            let components = islamicCal.dateComponents([.year, .month, .day], from: date)
+            blackHole(components)
+        }
+    }
+
+    Benchmark("IslamicCalendar-roundTripDateComponents", configuration: .init(scalingFactor: .mega)) { benchmark in
+        for date in arithmeticTestDates {
+            let components = islamicCal.dateComponents([.era, .year, .month, .day], from: date)
+            let roundTrip = islamicCal.date(from: components)
+            blackHole(roundTrip)
+        }
+    }
+
     // MARK: - Gregorian-family calendars (Buddhist, Japanese, ROC)
 
     // These three share one era-table engine over `_CalendarGregorian`, so they are benchmarked against the same dates to make the relabeling cost comparable.
