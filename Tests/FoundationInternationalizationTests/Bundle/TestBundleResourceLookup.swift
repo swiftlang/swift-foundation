@@ -364,6 +364,34 @@ private struct BundleResourceLookupTests {
         }
     }
 
+    // MARK: Localizations without files
+
+    /// Listing all resources takes the files of the first localization that has any. An empty localization for the first language does not stop the search, and neither do the files in the resources directory itself.
+    @Test func listingAllResourcesSearchesPastAnEmptyLocalization() throws {
+        try BundleBuilder {
+            InfoPlist {
+                "CFBundleName" => "Empty Localization"
+                // No user has this language, so it is the first language that the bundle searches.
+                "CFBundleDevelopmentRegion" => "zz"
+            }
+            Resources {
+                PlainTextFile("top.txt")
+                ResourceSubdirectory("zz.lproj")
+                LProj("Base") {
+                    PlainTextFile("base.txt")
+                }
+            }
+        }.test { bundle in
+            let all = Set((bundle.urls(forResourcesWithExtension: nil, subdirectory: nil) ?? []).map(\.lastPathComponent))
+            #expect(all.contains("top.txt"))
+            #expect(all.contains("base.txt"))
+
+            // A lookup with a type searches the localizations the same way.
+            let text = Set((bundle.urls(forResourcesWithExtension: "txt", subdirectory: nil) ?? []).map(\.lastPathComponent))
+            #expect(text == ["top.txt", "base.txt"])
+        }
+    }
+
     // MARK: Paths outside the bundle
 
     private static let escapes = ["../", "..", "/../", "/..", "./..", "././..", "../../../../../", "../../"]
