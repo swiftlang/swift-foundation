@@ -506,6 +506,17 @@ final class BundleInner : Sendable, Hashable, CustomDebugStringConvertible {
             return stringSources[found].stringsPath == nil && stringSources[found].locTablePath != nil
         }
 
+        /// True if `stringTable` found a `.strings` file for the table.
+        func isReadFromStringsFile(tableName: String, localizationNames: [String]?) -> Bool {
+            let found = stringSources.binarySearch(for: (tableName, localizationNames)) { source, search in
+                source.compare(tableName: search.0, localizationNames: search.1)
+            }
+            guard let found else {
+                return false
+            }
+            return stringSources[found].stringsPath != nil && (stringSources[found].stringsData._borrowingMap { !$0.data.data.isEmpty } ?? true)
+        }
+
         // MARK: - Reading the cache
 
         /// Finds the pieces a lookup over `searchList` would resolve to, one per kind. Equivalent of `_CFBundleGetResolvedTableCacheForLocalizations`.
@@ -2381,7 +2392,8 @@ final class BundleInner : Sendable, Hashable, CustomDebugStringConvertible {
     func _localizedInfoDictionary(additionalKeyPaths: Set<InfoPlistKeyPath>?, localizations: [String]?, mapped: Bool) -> LocalizedInfoDictionary? {
         stringsState.withLock { state in
             let (result, unresolved, localization) = state.stringTable(from: self, tryMappingEvenIfNotCached: mapped, localizationNames: localizations, useCache: false, tableName: "InfoPlist", keys: nil /* all */)
-            guard let result, !result.isEmpty else {
+            // A `.strings` file with no entries gives an empty dictionary. With no file, an empty file, or no entries from a loctable, there is none.
+            guard let result, !result.isEmpty || state.isReadFromStringsFile(tableName: "InfoPlist", localizationNames: localizations) else {
                 return nil
             }
 
