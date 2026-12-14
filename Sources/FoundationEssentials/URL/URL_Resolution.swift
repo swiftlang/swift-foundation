@@ -56,6 +56,31 @@ internal func resolve<T: UnsignedInteger & FixedWidthInteger>(
 
 // MARK: - Dot segment resolution
 
+internal enum EncodedDotSegment {
+    case dot
+    case dotDot
+
+    /// Creates `.dot` for `"%2e"` and `.dotDot` for `".%2e"`, `"%2e."`, or `"%2e%2e"`, ignoring ASCII case. Otherwise, returns `nil` (including for unencoded `"."` and `".."`).
+    init?(_ segment: borrowing Span<UInt8>) {
+        @inline(__always)
+        func isPercentEncodedDot(at i: Int) -> Bool {
+            return segment[i] == UInt8(ascii: "%")
+            && segment[i + 1] == UInt8(ascii: "2")
+            && segment[i + 2] | 0x20 == UInt8(ascii: "e")
+        }
+        switch segment.count {
+        case 3 where isPercentEncodedDot(at: 0):
+            self = .dot
+        case 4 where (segment[0] == UInt8(ascii: ".") && isPercentEncodedDot(at: 1)) || (isPercentEncodedDot(at: 0) && segment[3] == UInt8(ascii: ".")):
+            self = .dotDot
+        case 6 where isPercentEncodedDot(at: 0) && isPercentEncodedDot(at: 3):
+            self = .dotDot
+        default:
+            return nil
+        }
+    }
+}
+
 private enum RemovingDotState {
     case initial
     case dot
