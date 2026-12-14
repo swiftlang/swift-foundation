@@ -1,0 +1,147 @@
+# How the Hindu solar calendar math works
+
+A guide to the astronomy behind `_CalendarEphemeris` and `_CalendarLocation` in `Calendar_Astronomy.swift`, and the rules in `_CalendarFixedMonth.HinduSolar` in `Calendar_FixedMonth.swift`. It covers the four solar calendars: Tamil, Bangla, Odia and Malayalam. Everything here comes from published formulas. The sources are listed at the end.
+
+## Why there is astronomy at all
+
+Most calendars are arithmetic: you can compute any date with integer arithmetic on a fixed pattern of month lengths and leap rules. The Hindu solar calendars are not. A month is the time the sun spends in one sign of the zodiac, and the sun does not move at a constant speed along its path. It is fastest in early January, when the Earth is closest to it, and slowest in early July. So a month has 29 to 32 days, and which months are long changes slowly over the centuries.
+
+Three things decide a date:
+
+* The **sankranti**, the moment when the sun enters a sign. Each sign is 30 degrees wide, so there are twelve sankrantis in a year.
+* The **sidereal zodiac**. The signs are measured against the stars, not against the vernal equinox. The equinox moves slowly along the zodiac (the precession of the Earth's axis), so the two zodiacs drift apart by about one degree in 72 years. The angle between them is the **ayanamsa**, about 24 degrees today.
+* The **critical time**, a moment of each civil day that decides whether a sankranti on that day starts the month on that day or on the next one. Each calendar has its own critical time. Tamil and Malayalam take it from sunset and sunrise, Odia and Bangla from the local clock. So the dates depend on the place.
+
+So to produce a date you have to know where the sun stands against the stars, to a small fraction of a minute of time, and when the sun rises and sets at the place. That is what `_CalendarEphemeris` computes.
+
+Two practical notes before the math:
+
+* There is no table of month starts. Every month start comes from the astronomy at run time. Small caches (`CalendarValueCache`) keep the last days, months, sankrantis and year starts, so that consecutive dates do not repeat the work.
+* The astronomy is general. It answers "where is the sun", "when does the sun rise or set here" and "where is the observer", with no calendar specific logic. The Hindu rules sit on top, in `_CalendarFixedMonth.HinduSolar`.
+
+## How time is represented
+
+Inside the ephemeris a moment is a **Julian day**: a `Double` counting days from noon on January 1, 4713 BCE in the proleptic Julian calendar, the usual time scale of astronomy. A Julian day ending in .5 is midnight in Universal Time, and `2451545.0` (J2000) is noon on January 1, 2000.
+
+The calendar rules use Julian days at 0h UT that stand for local civil dates. Rata Die day D is the Julian day D + 1721424.5, the same day numbers that the other calendars in Foundation use. `gregorianYearAndMonth(julianDay:)` (Meeus, chapter 7) turns a Julian day into a year and month in the proleptic Gregorian calendar, also before 1582, so there is no jump at the calendar reform.
+
+## Two time scales, and why the code converts between them
+
+As in the Chinese calendar, the series of the sun are written in **dynamical time**, a uniform time scale, and civil time is **universal time**, which follows the slightly irregular rotation of the Earth. The difference is **delta T**.
+
+`deltaTSeconds(julianDay:)` returns delta T in seconds:
+
+* From 1900 to 2050 it interpolates in a table of yearly values. The 151 values are stored in milliseconds as changes from the year before, which fits each one into an `Int16`.
+* Outside that span it uses the parabola of Morrison and Stephenson, `-20 + 32 * u * u` seconds, where `u` is the number of centuries from 1820. From 2051 to 2150 a linear term, `-0.5628 * (2150 - year)`, joins the parabola to the end of the table.
+
+This is a different delta T from `_CalendarAstronomy.ephemerisCorrection`, which the Chinese calendar and `.islamic` use (the polynomials of Espenak and Meeus). The two are different fits of the same measured history, so they give slightly different values, most of all far from the present.
+
+`solarPosition(julianDay:)` and `ayanamsa(julianDay:)` take a moment in universal time, add delta T, and evaluate their series in dynamical time. Every result comes back on the universal time scale of the input, so the calendar rules never have to think about the distinction.
+
+## Where the sun is: solar longitude
+
+`solarPosition(julianDay:)` returns the apparent position of the sun as seen from the center of the Earth: its longitude, its declination and its right ascension. The longitude comes from the motion of the Earth around the sun, in six steps.
+
+**1. The planetary series.** `barycenterLongitude(julianDayTT:)` evaluates Moshier's truncation of the VSOP87 theory of Bretagnon and Francou: 134 periodic terms and one polynomial for the heliocentric longitude of the barycenter of the Earth and the Moon, referred to the equinox of J2000.
+
+```
+L = sum over terms of  C(t) * cos(argument) + S(t) * sin(argument)
+```
+
+Each argument is a sum of integer multiples of the mean longitudes of the planets, and `C` and `S` are short polynomials in `t`, the time in millennia from J2000. The terms carry the pull of the other planets on the Earth. To keep this fast, the code computes one sine and one cosine for each planet and builds all multiples and sums from them with the angle addition formulas, instead of calling `sin` and `cos` for each term.
+
+**2. Precession to the equinox of the date.** The series refers to the equinox of J2000. Adding `(5029.0966 + 1.11113 T - 0.000006 T^2) T` arcseconds, with `T` in centuries, moves it to the equinox of the date. That is about 50 arcseconds a year.
+
+**3. From the barycenter to the Earth.** The Moon moves the Earth around their common center of mass. `earthCorrection(julianDayTT:barycenterLongitude:)` computes the Moon's position from a short lunar theory (its main terms) and the mass ratio of the Moon to the Earth. Seen from the sun, this moves the Earth by up to about 6 arcseconds.
+
+**4. From the Earth to the sun.** The sun is opposite the Earth, so 180 degrees are added.
+
+**5. Nutation.** The Earth's axis also wobbles, with a main period of 18.6 years. `nutation(julianDayTT:)` adds the nutation in longitude from the 13 largest terms of the IAU 1980 series, up to about 17 arcseconds.
+
+**6. Aberration.** The sun appears displaced by the Earth's own motion, because light takes time to arrive. This is a constant −20.496 arcseconds.
+
+The result is the **apparent tropical longitude**, measured from the vernal equinox of the date. For sunrise and sunset the code also needs the declination and the right ascension. They come from the longitude and the obliquity of the ecliptic (Laskar's formula for the mean obliquity, plus the nutation in obliquity).
+
+## The sidereal zodiac: the ayanamsa
+
+The calendars measure the sun against the stars, so the code subtracts the ayanamsa from the tropical longitude. `siderealSolarLongitude(julianDay:)` does exactly that.
+
+`ayanamsa(julianDay:)` computes the **Lahiri ayanamsa**, which the Calendar Reform Committee of India recommended in 1955. It is defined by its value at one moment: 23.245524743 degrees at 1956 September 22 (Julian day 2435553.5). For any other moment the code takes the direction of the vernal equinox of that moment, moves it back to the 1956 epoch with the IAU 1976 precession of Lieske (`precessed(_:julianDay:forward:)`, through J2000), and measures how far it has moved along the ecliptic of the epoch. The ayanamsa is that distance added to the value at the epoch.
+
+`ayanamsa` returns the mean value, without nutation, and `siderealSolarLongitude` subtracts it from the apparent longitude, which includes nutation.
+
+## The Surya Siddhanta sun, for Bangla
+
+Bangla follows the traditional astronomy of the **Surya Siddhanta** instead of the modern sun. `suryaSiderealSolarLongitude(julianDay:)` follows the presentation of Reingold and Dershowitz:
+
+* A **mean position** that moves uniformly through the sidereal year of the Surya Siddhanta, 365 + 279457/1080000 days. It counts from the epoch of creation of the text, 1,955,880,000 sidereal years before the start of the Kali Yuga (Rata Die −1132959, in 3102 BCE).
+* An **epicycle correction**, the traditional equation of the center. Its size is 14/360 of the radius, reduced by up to 1/42 of itself as the sun moves through its anomalistic year.
+* The **traditional sine table**: 3438 times the sine of each multiple of 3.75 degrees, rounded as in the text, with straight line interpolation between the entries. The correction is always smaller than the first entry, so the inverse sine is a straight line through the first step of the table.
+
+This longitude is already sidereal, so no ayanamsa is subtracted. Bangla also needs no sunrise or sunset, because its critical time comes from the clock.
+
+## Sunrise and sunset
+
+`riseOrSet(after:longitude:latitude:rising:)` returns the first sunrise or sunset at or after a moment, at a place. It follows Meeus, chapter 15:
+
+1. A **first estimate** from the position of the sun at noon UT: the hour angle at which the sun reaches the horizon, from its declination and the latitude, and the time of its transit, from its right ascension and the apparent sidereal time at 0h UT (the mean sidereal time plus the nutation term).
+2. **Refinement**: at the estimated moment the code computes the true position of the sun and its altitude, and corrects the moment by Newton steps. It stops when a step is smaller than 0.0000001 days, under a hundredth of a second.
+
+Sunrise and sunset are the moments when the **upper edge** of the sun touches the horizon, as an observer sees it. The air bends the light near the horizon, so the sun is visible before it is geometrically above the horizon. With Sinclair's formula for the refraction at standard pressure (1013.25 hPa) and 0 °C, the refraction is 36.74 arcminutes. Together with the radius of the sun's disk, 16 arcminutes, the center of the sun is 52.74 arcminutes below the horizon at sunrise and sunset. The place has no altitude and no dip of the horizon.
+
+Sunrise and sunset are most of the work for a Tamil or Malayalam date. So the function first estimates which UT date holds the next event, and refines only that one. Where the sun does not rise or set on a day, the function returns 0.
+
+## From a sankranti to a month start
+
+With the sidereal sun and the critical times available, the calendar rules are short.
+
+**The sankranti.** `sankranti(near:longitude:surya:)` finds the moment when the sidereal longitude of the sun reaches a multiple of 30 degrees. It bisects within 20 days of a guess, or further back when the sun is already past the sign, and stops when the interval is under 1 millisecond.
+
+**The critical time.** `criticalTime(_:day:sign:at:)` gives the moment of a civil day that decides the day:
+
+* **Tamil:** 9.5 minutes before sunset.
+* **Malayalam:** 9.5 minutes before the end of the third fifth of the daytime, that is sunrise plus 3/5 of the time from sunrise to sunset.
+* **Odia:** 22:12 local time.
+* **Bangla:** 04:35:35 local time (4.593 hours after midnight). For the sankranti of Simha it is 03:49:48 (3.830 hours).
+
+**The first day of a month.** `startDay(ofSankranti:sign:_:at:)` takes the civil day of the sankranti in local time. If the sankranti comes at or before the critical time of that day, the month starts on that day. Otherwise it starts on the next day.
+
+**The month of a day.** `monthOfDay(_:critical:_:at:)` looks at the sun at the critical time of the day. Its sign is the month, unless the sankranti of that sign starts the month only after this day, and then the day still belongs to the month before.
+
+**The year.** The year starts with the month of its first sign: Mesha (in mid April) for Tamil and Bangla, Kanya (in mid September) for Odia, and Simha (in mid August) for Malayalam. The year number is the Gregorian year minus a fixed number, one number on and after the year start and one before it: 78 and 79 for Tamil (the Saka era), 593 and 594 for Bangla (the Bangabda), 592 and 593 for Odia (the Amli era), and 824 and 825 for Malayalam (the Kollam era). `year(ofDay:critical:_:at:)` finds the day that the sankranti of the first sign starts in the Gregorian year of the day, and picks the number.
+
+## The place
+
+The critical times depend on sunrise, sunset and the local day, so every calendar instance has a `_CalendarLocation`: a latitude, a longitude (east positive) and the standard offset of its time zone. `_CalendarLocation(timeZone:locale:at:fallback:)` finds it in four steps:
+
+1. The **point of the time zone**, when the table has one. For example, `Asia/Kolkata` is Kolkata.
+2. A zone without a point (an offset such as `GMT+05:30`, an alias such as `US/Eastern`, or a link such as `Asia/Kuwait`): the first zone of the locale's country that has the same offset, else the point of the country.
+3. A zone of another country: the point of its continent, the part of the zone name before "/".
+4. Else the **fallback** of the calendar. For the Hindu calendars this is Ujjain (23.15 N, 75.7667 E, UTC+05:30), the traditional meridian of Indian astronomy.
+
+The table holds the 35 countries where the Hindu calendars are used or have large communities abroad, the zones of each country by population, and the continents. Zone names are stored as 24 bit hashes (FNV-1a), and all values are packed into bits, so the whole table takes 1,104 bytes. Other calendars that depend on a place can add their countries.
+
+The **standard offset** is the offset of the time zone without summer time. The local day of a sankranti and the clock times of Odia and Bangla use it all year. In New York, a Bangla month in July still starts by the clock of standard time. The civil date of a `Date` is still Foundation's normal local date, with summer time, in the calendar's time zone.
+
+## Precision
+
+All of this runs in `Double`. Three questions come up.
+
+**Is the search precise enough to pick the right day?** Yes, with a wide margin. The sankranti search stops at 1 millisecond, and a sunrise or sunset at a hundredth of a second. A difference in the last bit of `sin` or `cos` on another platform moves these moments by microseconds. For a date to change, a sankranti would have to come within about a millisecond of a critical time. At Ujjain from 1900 to 2100, the closest sankranti comes 18 seconds from its critical time, and the test `hinduSolarMonthStartsNearTheCriticalTime` holds the closest case before and after each critical time (18 to 342 seconds).
+
+**Why not a table, as for the Chinese calendar?** Because the dates depend on the place. Each place has its own sunrise, sunset and local clock, so one table cannot serve every time zone. The caches make consecutive dates cheap instead.
+
+**What the astronomy cannot promise.** The planetary series is a fit with a stated accuracy over a few thousand years around today, and delta T outside the table is an extrapolation. Results far from the present are self consistent and reproducible, but they are not a claim about what an astronomer of that time would have recorded.
+
+## Sources
+
+All published, no proprietary material:
+
+* Pierre Bretagnon and Gérard Francou, "Planetary theories in rectangular and spherical variables: VSOP87 solutions", Astronomy and Astrophysics 202 (1988). The series of the Earth, in the truncation of Stephen L. Moshier.
+* Jean Meeus, *Astronomical Algorithms*, 2nd edition (1998). Julian days (chapter 7), sidereal time (chapter 12), sunrise and sunset (chapter 15), nutation and the obliquity of the ecliptic (chapter 22), the position of the sun (chapter 25).
+* J. H. Lieske and others, "Expressions for the precession quantities based upon the IAU (1976) system of astronomical constants", Astronomy and Astrophysics 58 (1977).
+* J. Laskar, "Secular terms of classical planetary theories using the results of general theory", Astronomy and Astrophysics 157 (1986). The mean obliquity.
+* A. T. Sinclair, "The effect of atmospheric refraction on laser ranging data", NAO Technical Note 59 (1982).
+* L. V. Morrison and F. R. Stephenson, "Historical values of the Earth's clock error ΔT and the calculation of eclipses", Journal for the History of Astronomy 35 (2004). The parabola of delta T.
+* Edward M. Reingold and Nachum Dershowitz, *Calendrical Calculations*. The Surya Siddhanta model of the sun.
+* Robert Sewell and Sankara Balkrishna Dikshit, *The Indian Calendar* (1896). The rules of the regional solar calendars.
