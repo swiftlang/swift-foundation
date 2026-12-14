@@ -31,10 +31,9 @@ As in the Chinese calendar, the series of the sun are written in **dynamical tim
 
 `deltaTSeconds(julianDay:)` returns delta T in seconds:
 
-* From 1900 to 2050 it interpolates in a table of yearly values. The 151 values are stored in milliseconds as changes from the year before, which fits each one into an `Int16`.
-* Outside that span it uses the parabola of Morrison and Stephenson, `-20 + 32 * u * u` seconds, where `u` is the number of centuries from 1820. From 2051 to 2150 a linear term, `-0.5628 * (2150 - year)`, joins the parabola to the end of the table.
-
-This is a different delta T from `_CalendarAstronomy.ephemerisCorrection`, which the Chinese calendar and `.islamic` use (the polynomials of Espenak and Meeus). The two are different fits of the same measured history, so they give slightly different values, most of all far from the present.
+* From 1900 to 2050 it interpolates in a table of yearly values: the measured values up to 2023, and predictions after that. The 151 values are stored in milliseconds as changes from the year before, which fits each one into an `Int16`.
+* Before 1900 it uses `_CalendarAstronomy.ephemerisCorrection`, the polynomials of Espenak and Meeus that the Chinese calendar uses as well. They follow the historical record of delta T, which comes from timings of eclipses and, after the invention of the telescope, of the Moon and the planets.
+* After 2050 it uses the parabola of Morrison and Stephenson, `-20 + 32 * u * u` seconds, where `u` is the number of centuries from 1820, with the linear term `-0.5628 * (2150 - year)` of Espenak and Meeus from 2051 to 2150.
 
 `solarPosition(julianDay:)` and `ayanamsa(julianDay:)` take a moment in universal time, add delta T, and evaluate their series in dynamical time. Every result comes back on the universal time scale of the input, so the calendar rules never have to think about the distinction.
 
@@ -131,7 +130,7 @@ All of this runs in `Double`. Three questions come up.
 
 **Why not a table, as for the Chinese calendar?** Because the dates depend on the place. Each place has its own sunrise, sunset and local clock, so one table cannot serve every time zone. The caches make consecutive dates cheap instead.
 
-**What the astronomy cannot promise.** The planetary series is a fit with a stated accuracy over a few thousand years around today, and delta T outside the table is an extrapolation. Results far from the present are self consistent and reproducible, but they are not a claim about what an astronomer of that time would have recorded.
+**What the astronomy cannot promise.** The planetary series is a fit with a stated accuracy over a few thousand years around today, delta T after 2050 is an extrapolation, and before 1900 it rests on old observations with larger errors. Results far from the present are self consistent and reproducible, but they are not a claim about what an astronomer of that time would have recorded.
 
 ## Sources
 
@@ -144,4 +143,5 @@ All published, no proprietary material:
 * A. T. Sinclair, "The effect of atmospheric refraction on laser ranging data", NAO Technical Note 59 (1982).
 * L. V. Morrison and F. R. Stephenson, "Historical values of the Earth's clock error ΔT and the calculation of eclipses", Journal for the History of Astronomy 35 (2004). The parabola of delta T.
 * Edward M. Reingold and Nachum Dershowitz, *Calendrical Calculations*. The Surya Siddhanta model of the sun.
+* Fred Espenak and Jean Meeus, delta T polynomial expressions, published by NASA Goddard Space Flight Center. Delta T before 1900.
 * Robert Sewell and Sankara Balkrishna Dikshit, *The Indian Calendar* (1896). The rules of the regional solar calendars.

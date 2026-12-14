@@ -532,11 +532,14 @@ internal enum _CalendarEphemeris {
         return table
     }()
 
-    // Dynamical time minus universal time, in seconds. Between the table years the value is interpolated, outside them it follows the parabola of Morrison and Stephenson.
+    // Dynamical time minus universal time, in seconds: the table from 1900 to 2050, `_CalendarAstronomy.ephemerisCorrection` before 1900, and the parabola of Morrison and Stephenson after 2050.
     static func deltaTSeconds(julianDay: Double) -> Double {
         let date = gregorianYearAndMonth(julianDay: julianDay)
         let year = Double(date.year) + (Double(date.month) - 0.5) / 12.0
-        if year >= 1900 && year < 2051 {
+        if year < 1900 {
+            return _CalendarAstronomy.ephemerisCorrection(julianDay - 1721424.5) * 86400.0
+        }
+        if year < 2051 {
             let offset = year - 1900
             var index = Int(offset)
             if index >= deltaTTable.count - 1 { index = deltaTTable.count - 2 }
