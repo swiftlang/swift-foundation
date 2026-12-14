@@ -375,6 +375,17 @@ struct NSStringBuilder: ~Copyable, StringBuilder {
         }
     }
 
+    private static func isASCIICompatibleBytes(_ bytes: RawSpan, in encoding: String.Encoding) -> Bool {
+        let cfEncoding = CFStringConvertNSStringEncodingToEncoding(encoding.rawValue)
+        let isASCIISuperset = __CFStringEncodingIsSupersetOfASCII(cfEncoding)
+        // MacJapanese is not an ASCII superset because 0x5C is the yen sign, but all other ASCII bytes are unchanged
+        let isMacJapanese = cfEncoding == UInt32(CFStringEncodings.macJapanese.rawValue)
+        guard isASCIISuperset || isMacJapanese else { return false }
+        return Span<UInt8>(viewing: bytes).withUnsafeBufferPointer { buffer in
+            _allASCII(buffer) && (isASCIISuperset || !buffer.contains(0x5C))
+        }
+    }
+
     mutating func _append(copying bytes: RawSpan, encoding: String.Encoding, source: StringBuilderSource) {
         guard !bytes.isEmpty else { return }
         switch (unicode, encoding) {
@@ -407,13 +418,9 @@ struct NSStringBuilder: ~Copyable, StringBuilder {
                 }
             }
 
-        case (false, .macOSRoman), (false, .isoLatin1):
-            let allASCII = bytes.withUnsafeBytes { _allASCII($0.assumingMemoryBound(to: UInt8.self)) }
-            if allASCII {
-                content.append(copying: bytes)
-                break
-            }
-            fallthrough
+        case (false, _) where Self.isASCIICompatibleBytes(bytes, in: encoding):
+            content.append(copying: bytes)
+
         default:
             let string = bytes.withUnsafeBytes { String(bytes: $0, encoding: encoding) }
             guard let string else { return }
