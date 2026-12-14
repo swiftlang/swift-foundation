@@ -72,13 +72,49 @@ internal enum _CalendarAstronomy {
         return y
     }
 
-    // Delta-T (dynamical minus universal time) as a fraction of a day. Espenak & Meeus polynomial expressions, published by NASA Goddard.
+    // The proleptic Gregorian year and month of a Julian day, after Meeus, chapter 7.
+    static func gregorianYearAndMonth(julianDay: Double) -> (year: Int, month: Int) {
+        let wholeDays = (julianDay + 0.5).rounded(.down)
+        let centuryCorrection = ((wholeDays - 1867216.25) / 36524.25).rounded(.down)
+        let shiftedDays = wholeDays + 1 + centuryCorrection - (centuryCorrection / 4.0).rounded(.down) + 1524
+        let yearCount = ((shiftedDays - 122.1) / 365.25).rounded(.down)
+        let monthCount = ((shiftedDays - (365.25 * yearCount).rounded(.down)) / 30.6001).rounded(.down)
+        let month = monthCount < 14 ? Int(monthCount) - 1 : Int(monthCount) - 13
+        return (month > 2 ? Int(yearCount) - 4716 : Int(yearCount) - 4715, month)
+    }
+
+    // Yearly values of dynamical time minus universal time for 1900 to 2050, measured up to 2023 and predicted after, in milliseconds, stored as changes from the year before.
+    private static let deltaTChanges: [Int16] = [
+        1233, 1369, 1443, 1458, 1412, 1320, 1249, 1211, 1209, 1241, 1295, 1322, 1309, 1257, 1165, 1042, 923, 817, 723, 643, 571, 503, 435, 369, 301,
+        236, 175, 121, 73, 31, -6, -34, -57, -72, -80, -78, -46, 19, 119, 253, 404, 518, 579, 586, 540, 455, 387, 347, 337, 357,
+        390, 378, 481, 443, 447, 280, 331, 500, 500, 470, 440, 410, 470, 560, 700, 810, 890, 860, 910, 980, 990, 1061, 1140, 1114, 991,
+        981, 1065, 1013, 1052, 952, 842, 786, 790, 831, 554, 529, 451, 497, 481, 555, 710, 744, 813, 863, 801, 843, 666, 671, 501, 361,
+        262, 209, 174, 100, 114, 158, 301, 311, 319, 293, 255, 278, 304, 374, 363, 459, 490, 375, 252, 141, -2, -65, -111, -83, -100,
+        -100, -100, 0, 237, 239, 242, 244, 246, 249, 251, 253, 256, 259, 261, 263, 266, 269, 271, 274, 277, 279, 282, 285, 287, 291,
+    ]
+
+    private static let deltaTTable: [Double] = {
+        var milliseconds = -2053
+        var table = [Double(milliseconds) / 1000]
+        for change in deltaTChanges {
+            milliseconds += Int(change)
+            table.append(Double(milliseconds) / 1000)
+        }
+        return table
+    }()
+
+    // Delta T, dynamical minus universal time, as a fraction of a day: the table from 1900 to 2050, read by month, and outside it the polynomials of Espenak and Meeus (NASA Goddard).
     static func ephemerisCorrection(_ moment: Double) -> Double {
-        let year = moment / 365.2425
-        let yearInt = Int(year > 0 ? year + 1 : year)
+        let date = gregorianYearAndMonth(julianDay: moment + 1721424.5)
+        let fractionalYear = Double(date.year) + (Double(date.month) - 0.5) / 12.0
+        if fractionalYear >= 1900 && fractionalYear < 2051 {
+            let offset = fractionalYear - 1900
+            let index = min(Int(offset), deltaTTable.count - 2)
+            return (deltaTTable[index] + (offset - Double(index)) * (deltaTTable[index + 1] - deltaTTable[index])) / 86400.0
+        }
+        let yearInt = date.year
         let fixedMidYear = gregorianRataDie(yearInt, 7, 1)
         let c = (Double(fixedMidYear) - 693596.0) / 36525.0
-        let y2000 = Double(yearInt - 2000)
         let y1700 = Double(yearInt - 1700)
         let y1600 = Double(yearInt - 1600)
         let y1000 = Double(yearInt - 1000) / 100.0
@@ -88,15 +124,7 @@ internal enum _CalendarAstronomy {
         switch yearInt {
         case 2051...2150:
             return (-20.0 + 32.0 * Double((yearInt - 1820) * (yearInt - 1820)) / 10000.0
-                    + 0.5628 * Double(2150 - yearInt)) / 86400.0
-        case 2006...2050:
-            return (62.92 + 0.32217 * y2000 + 0.005589 * y2000 * y2000) / 86400.0
-        case 1987...2005:
-            return polynomial(y2000, [63.86, 0.3345, -0.060374, 0.0017275,
-                                0.000651814, 0.00002373599]) / 86400.0
-        case 1900...1986:
-            return polynomial(c, [-0.00002, 0.000297, 0.025184, -0.181133,
-                            0.553040, -0.861938, 0.677066, -0.212591])
+                    - 0.5628 * Double(2150 - yearInt)) / 86400.0
         case 1800...1899:
             return polynomial(c, [-0.000009, 0.003844, 0.083563, 0.865736,
                             4.867575, 15.845535, 31.332267, 38.291999,
@@ -499,60 +527,6 @@ internal enum _CalendarEphemeris {
         return result
     }
 
-    // The proleptic Gregorian year and month of a Julian day, after Meeus, chapter 7.
-    static func gregorianYearAndMonth(julianDay: Double) -> (year: Int, month: Int) {
-        let wholeDays = (julianDay + 0.5).rounded(.down)
-        let centuryCorrection = ((wholeDays - 1867216.25) / 36524.25).rounded(.down)
-        let shiftedDays = wholeDays + 1 + centuryCorrection - (centuryCorrection / 4.0).rounded(.down) + 1524
-        let yearCount = ((shiftedDays - 122.1) / 365.25).rounded(.down)
-        let monthCount = ((shiftedDays - (365.25 * yearCount).rounded(.down)) / 30.6001).rounded(.down)
-        let month = monthCount < 14 ? Int(monthCount) - 1 : Int(monthCount) - 13
-        return (month > 2 ? Int(yearCount) - 4716 : Int(yearCount) - 4715, month)
-    }
-
-    // MARK: Delta T
-
-    // Yearly values of dynamical time minus universal time for 1900 to 2050, in milliseconds, stored as changes from the year before.
-    private static let deltaTChanges: [Int16] = [
-        1233, 1369, 1443, 1458, 1412, 1320, 1249, 1211, 1209, 1241, 1295, 1322, 1309, 1257, 1165, 1042, 923, 817, 723, 643, 571, 503, 435, 369, 301,
-        236, 175, 121, 73, 31, -6, -34, -57, -72, -80, -78, -46, 19, 119, 253, 404, 518, 579, 586, 540, 455, 387, 347, 337, 357,
-        390, 378, 481, 443, 447, 280, 331, 500, 500, 470, 440, 410, 470, 560, 700, 810, 890, 860, 910, 980, 990, 1061, 1140, 1114, 991,
-        981, 1065, 1013, 1052, 952, 842, 786, 790, 831, 554, 529, 451, 497, 481, 555, 710, 744, 813, 863, 801, 843, 666, 671, 501, 361,
-        262, 209, 174, 100, 114, 158, 301, 311, 319, 293, 255, 278, 304, 374, 363, 459, 490, 375, 252, 141, -2, -65, -111, -83, -100,
-        -100, -100, 0, 237, 239, 242, 244, 246, 249, 251, 253, 256, 259, 261, 263, 266, 269, 271, 274, 277, 279, 282, 285, 287, 291,
-    ]
-
-    private static let deltaTTable: [Double] = {
-        var milliseconds = -2053
-        var table = [Double(milliseconds) / 1000]
-        for change in deltaTChanges {
-            milliseconds += Int(change)
-            table.append(Double(milliseconds) / 1000)
-        }
-        return table
-    }()
-
-    // Dynamical time minus universal time, in seconds: the table from 1900 to 2050, `_CalendarAstronomy.ephemerisCorrection` before 1900, and the parabola of Morrison and Stephenson after 2050.
-    static func deltaTSeconds(julianDay: Double) -> Double {
-        let date = gregorianYearAndMonth(julianDay: julianDay)
-        let year = Double(date.year) + (Double(date.month) - 0.5) / 12.0
-        if year < 1900 {
-            return _CalendarAstronomy.ephemerisCorrection(julianDay - 1721424.5) * 86400.0
-        }
-        if year < 2051 {
-            let offset = year - 1900
-            var index = Int(offset)
-            if index >= deltaTTable.count - 1 { index = deltaTTable.count - 2 }
-            let fraction = offset - Double(index)
-            return deltaTTable[index] + fraction * (deltaTTable[index + 1] - deltaTTable[index])
-        }
-        let centuries = (year - 1820.0) / 100.0
-        if year >= 2051 && year < 2150 {
-            return -20 + 32 * centuries * centuries - 0.5628 * (2150 - year)
-        }
-        return -20 + 32 * centuries * centuries
-    }
-
     // MARK: The sun
 
     private static let planetFrequencies: [Double] = [53810162868.8982, 21066413643.3548, 12959774228.3429, 6890507749.3988, 1092566037.7991, 439960985.5372, 154248119.3933, 78655032.0744, 52272245.1795]
@@ -841,7 +815,7 @@ internal enum _CalendarEphemeris {
 
     // The apparent geocentric position of the sun at a Julian day in Universal Time.
     static func solarPosition(julianDay: Double) -> SolarPosition {
-        let julianDayTT = julianDay + deltaTSeconds(julianDay: julianDay) / 86400.0
+        let julianDayTT = julianDay + _CalendarAstronomy.ephemerisCorrection(julianDay - 1721424.5)
         let centuries = (julianDayTT - julianDayJ2000) / 36525.0
         let barycenterAtJ2000 = barycenterLongitude(julianDayTT: julianDayTT) * radiansPerArcsecond
         let precession = (5029.0966 + 1.11113 * centuries - 0.000006 * centuries * centuries) * centuries
@@ -890,7 +864,7 @@ internal enum _CalendarEphemeris {
 
     // The mean Lahiri ayanamsa in degrees.
     static func ayanamsa(julianDay: Double) -> Double {
-        let julianDayTT = julianDay + deltaTSeconds(julianDay: julianDay) / 86400.0
+        let julianDayTT = julianDay + _CalendarAstronomy.ephemerisCorrection(julianDay - 1721424.5)
         let atJ2000 = precessed((1.0, 0.0, 0.0), julianDay: julianDayTT, forward: true)
         let (vectorX, vectorY, vectorZ) = precessed(atJ2000, julianDay: lahiriEpoch, forward: false)
         let obliquity = meanObliquity(julianDayTT: lahiriEpoch) * radiansPerDegree

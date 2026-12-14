@@ -34,7 +34,7 @@ The difference between the two scales is called **delta-T**. It is not derivable
 
 That gives the two conversions in the code:
 
-- `ephemerisCorrection(moment)` returns delta-T as a fraction of a day, using the Espenak and Meeus polynomial expressions published by NASA Goddard. Which polynomial applies depends on the era, so the function is a series of ranges.
+- `ephemerisCorrection(moment)` returns delta-T as a fraction of a day. From 1900 to 2050 it interpolates in a table of yearly values, measured up to 2023 and predicted after. Outside that span it uses the Espenak and Meeus polynomial expressions published by NASA Goddard. Which polynomial applies depends on the era, so that part is a series of ranges.
 - `julianCenturies(moment)` converts a universal-time moment into the dynamical-time argument the series expect, measured in Julian centuries from J2000: `(moment + delta-T - j2000) / 36525`.
 - `universalFromDynamical(dynamical)` goes the other way, subtracting delta-T, and is applied to the raw result of the new-moon series so callers get a universal-time answer.
 

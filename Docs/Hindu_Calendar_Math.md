@@ -29,11 +29,10 @@ The calendar rules use Julian days at 0h UT that stand for local civil dates. Ra
 
 As in the Chinese calendar, the series of the sun are written in **dynamical time**, a uniform time scale, and civil time is **universal time**, which follows the slightly irregular rotation of the Earth. The difference is **delta T**.
 
-`deltaTSeconds(julianDay:)` returns delta T in seconds:
+Delta T comes from `_CalendarAstronomy.ephemerisCorrection`, the same function that the Chinese calendar uses:
 
 * From 1900 to 2050 it interpolates in a table of yearly values: the measured values up to 2023, and predictions after that. The 151 values are stored in milliseconds as changes from the year before, which fits each one into an `Int16`.
-* Before 1900 it uses `_CalendarAstronomy.ephemerisCorrection`, the polynomials of Espenak and Meeus that the Chinese calendar uses as well. They follow the historical record of delta T, which comes from timings of eclipses and, after the invention of the telescope, of the Moon and the planets.
-* After 2050 it uses the parabola of Morrison and Stephenson, `-20 + 32 * u * u` seconds, where `u` is the number of centuries from 1820, with the linear term `-0.5628 * (2150 - year)` of Espenak and Meeus from 2051 to 2150.
+* Before 1900 and after 2050 it uses the polynomials of Espenak and Meeus, which follow the historical record of delta T and, far from the present, the parabola of Morrison and Stephenson, `-20 + 32 * u * u` seconds, where `u` is the number of centuries from 1820.
 
 `solarPosition(julianDay:)` and `ayanamsa(julianDay:)` take a moment in universal time, add delta T, and evaluate their series in dynamical time. Every result comes back on the universal time scale of the input, so the calendar rules never have to think about the distinction.
 
@@ -143,5 +142,5 @@ All published, no proprietary material:
 * A. T. Sinclair, "The effect of atmospheric refraction on laser ranging data", NAO Technical Note 59 (1982).
 * L. V. Morrison and F. R. Stephenson, "Historical values of the Earth's clock error ΔT and the calculation of eclipses", Journal for the History of Astronomy 35 (2004). The parabola of delta T.
 * Edward M. Reingold and Nachum Dershowitz, *Calendrical Calculations*. The Surya Siddhanta model of the sun.
-* Fred Espenak and Jean Meeus, delta T polynomial expressions, published by NASA Goddard Space Flight Center. Delta T before 1900.
+* Fred Espenak and Jean Meeus, delta T polynomial expressions, published by NASA Goddard Space Flight Center.
 * Robert Sewell and Sankara Balkrishna Dikshit, *The Indian Calendar* (1896). The rules of the regional solar calendars.

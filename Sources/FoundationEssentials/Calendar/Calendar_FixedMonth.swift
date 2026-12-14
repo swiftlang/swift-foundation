@@ -1263,7 +1263,7 @@ extension _CalendarFixedMonth {
 
         // The regional year of a day: the year starts on the day that the sankranti of its first sign starts.
         static func year(ofDay day: Double, critical: Double, _ kind: Kind, at location: _CalendarLocation) -> Int {
-            let gregorianYear = _CalendarEphemeris.gregorianYearAndMonth(julianDay: critical).year
+            let gregorianYear = _CalendarAstronomy.gregorianYearAndMonth(julianDay: critical).year
             let firstSign = yearStartSign(kind)
             var approximateMonth = 3 + firstSign
             if approximateMonth > 12 { approximateMonth -= 12 }
