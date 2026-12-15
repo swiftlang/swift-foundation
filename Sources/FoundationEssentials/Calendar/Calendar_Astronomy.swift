@@ -875,6 +875,274 @@ internal enum _CalendarEphemeris {
         normalizedDegrees(solarPosition(julianDay: julianDay).longitude - ayanamsa(julianDay: julianDay))
     }
 
+    // MARK: The moon
+
+    // A term of the moon's longitude: the multiples of the mean elongation of the moon, the mean anomaly of the sun, the mean anomaly of the moon and the argument of latitude, and the amplitude.
+    private typealias MoonTerm = (elongation: Int8, sunAnomaly: Int8, moonAnomaly: Int8, latitudeArgument: Int8, amplitude: Int32)
+
+    // The periodic terms of the longitude, in units of 0.0001 arcseconds.
+    private static let moonTerms: InlineArray<118, MoonTerm> = [
+        (0, 0, 1, 0, 226395858), (2, 0, -1, 0, 45864383), (2, 0, 0, 0, 23699139), (0, 0, 2, 0, 7690257), (0, 1, 0, 0, -6664171), (0, 0, 0, 2, -4115957),
+        (2, 0, -2, 0, 2116556), (2, -1, -1, 0, 2054358), (2, 0, 1, 0, 1919562), (2, -1, 0, 0, 1647285), (0, 1, -1, 0, -1473213), (1, 0, 0, 0, -1249881),
+        (0, 1, 1, 0, -1093803), (2, 0, 0, -2, 551771), (0, 0, 1, 2, -450996), (0, 0, 1, -2, 395333), (4, 0, -1, 0, 384298), (0, 0, 3, 0, 361238),
+        (4, 0, -2, 0, 307726), (2, 1, -1, 0, -283971), (2, 1, 0, 0, -243582), (1, 0, -1, 0, -185847), (1, 1, 0, 0, 179545), (2, -1, 1, 0, 145303),
+        (2, 0, 2, 0, 143797), (4, 0, 0, 0, 138991), (2, 0, -3, 0, 131941), (0, 1, -2, 0, -96791), (2, 0, -1, 2, -93659), (2, -1, -2, 0, 86055),
+        (1, 0, 1, 0, -84531), (2, -2, 0, 0, 80502), (0, 1, 2, 0, -76302), (0, 2, 0, 0, -74475), (2, -2, -1, 0, 73712), (2, 0, 1, -2, -63832),
+        (2, 0, 0, 2, -57416), (4, -1, -1, 0, 43740), (0, 0, 2, 2, -39976), (3, 0, -1, 0, -32097), (2, 1, 1, 0, -29145), (4, -1, -2, 0, 27319),
+        (0, 2, -1, 0, -25679), (2, 2, -1, 0, -25212), (2, 1, -2, 0, 24889), (2, -1, 0, -2, 21461), (4, 0, 1, 0, 19777), (0, 0, 4, 0, 19337),
+        (4, -1, 0, 0, 18708), (1, 0, -2, 0, -17530), (2, 1, 0, -2, -14372), (0, 0, 2, -2, -13726), (1, 1, 1, 0, 12618), (3, 0, -2, 0, -12241),
+        (4, 0, -3, 0, 11868), (2, -1, 2, 0, 11770), (0, 2, 1, 0, -11617), (1, 1, -1, 0, 10777), (2, 0, 3, 0, 10595), (2, 0, 1, 2, -9902),
+        (2, 0, -4, 0, 9483), (2, -2, 1, 0, 7517), (0, 1, -3, 0, -6694), (4, 1, -1, 0, -6352), (1, 0, 2, 0, -5840), (1, 0, 0, -2, -5833),
+        (6, 0, -2, 0, 5716), (2, 0, -2, -2, -5606), (1, -1, 0, 0, -5569), (0, 1, 3, 0, -5459), (2, 0, -2, 2, -5357), (2, 0, -1, -2, 1790),
+        (3, 0, 0, 0, 4042), (2, -1, -3, 0, 4784), (2, -1, 3, 0, 932), (2, 0, 2, -2, -4538), (2, -1, -1, 2, -4262), (0, 0, 0, 4, 4203),
+        (0, 1, 0, 2, 4134), (6, 0, -1, 0, 3945), (2, -1, 0, 2, -3821), (2, -1, 1, -2, -3745), (4, 1, -2, 0, -3576), (1, 1, -2, 0, 3497),
+        (2, -3, 0, 0, 3398), (0, 0, 3, 2, -3286), (4, -2, -1, 0, -3087), (0, 1, -1, -2, 3015), (4, 0, -1, -2, 3009), (2, -2, -2, 0, 2942),
+        (6, 0, -3, 0, 2925), (2, 1, 2, 0, -2902), (4, 1, 0, 0, -2891), (4, -1, 1, 0, 2825), (3, 1, -1, 0, 2737), (0, 1, 1, 2, 2634),
+        (1, 0, 0, 2, 2543), (3, 0, 0, -2, -2530), (2, 2, -2, 0, -2499), (2, -3, -1, 0, 2469), (3, -1, -1, 0, -2314), (4, 0, 2, 0, 2185),
+        (4, 0, -1, 2, -2013), (0, 2, -2, 0, -1931), (2, 2, 0, 0, -1858), (2, 1, -3, 0, 1762), (4, 0, -2, 2, -1698), (4, -2, -2, 0, 1578),
+        (4, -2, 0, 0, 1522), (3, 1, 0, 0, 1499), (1, -1, -1, 0, -1364), (1, -3, 0, 0, -1281), (6, 0, 0, 0, 1261), (2, 0, 2, 2, -1239),
+        (1, -1, 1, 0, -1207), (0, 0, 5, 0, 1110), (0, 3, 0, 0, -1013), (4, -1, -3, 0, 998),
+    ]
+
+    // The terms that grow in proportion to time, in units of 0.00001 arcseconds for each century.
+    private static let moonLinearTerms: InlineArray<38, MoonTerm> = [
+        (0, 1, 0, 0, 167680), (2, -1, -1, 0, -51642), (2, -1, 0, 0, -41383), (0, 1, -1, 0, 37115), (0, 1, 1, 0, 27560), (2, 1, -1, 0, 7118),
+        (2, 1, 0, 0, 6128), (1, 1, 0, 0, -4516), (2, -2, 0, 0, -4048), (0, 2, 0, 0, 3747), (2, -2, -1, 0, -3707), (2, -1, 1, 0, -3649),
+        (0, 1, -2, 0, 2438), (2, -1, -2, 0, -2165), (0, 1, 2, 0, 1923), (0, 2, -1, 0, 1292), (2, 2, -1, 0, 1271), (4, -1, -1, 0, -1098),
+        (2, 0, 0, 0, 1073), (2, 0, -1, 0, 839), (2, 1, 1, 0, 734), (4, -1, -2, 0, -688), (2, 1, -2, 0, -630), (0, 2, 1, 0, 587),
+        (2, -1, 0, -2, -540), (4, -1, 0, 0, -468), (2, -2, 1, 0, -378), (2, 1, 0, -2, 364), (1, 1, 1, 0, -317), (2, -1, 2, 0, -295),
+        (1, 1, -1, 0, -270), (2, -3, 0, 0, -256), (2, -3, -1, 0, -187), (0, 1, -3, 0, 169), (4, 1, -1, 0, 158), (4, -2, -1, 0, -155),
+        (0, 0, 1, 0, 155), (2, -2, -2, 0, -148),
+    ]
+
+    // The terms that grow with the square of time, in units of 0.00001 arcseconds for each century squared.
+    private static let moonQuadraticTerms: InlineArray<25, MoonTerm> = [
+        (0, 1, 0, 0, 487), (2, -1, -1, 0, -150), (2, -1, 0, 0, -120), (0, 1, -1, 0, 108), (0, 1, 1, 0, 80), (2, 1, -1, 0, 21),
+        (2, 1, 0, 0, 20), (1, 1, 0, 0, -13), (2, -2, 0, 0, -12), (2, -1, 1, 0, -11), (2, -2, -1, 0, -11), (0, 2, 0, 0, 11),
+        (2, -1, -2, 0, -6), (0, 1, -2, 0, 7), (0, 1, 2, 0, 6), (2, 2, -1, 0, 5), (0, 2, -1, 0, 5), (4, -1, -1, 0, -3),
+        (2, 0, 0, 0, 3), (4, -1, -2, 0, -2), (2, 1, -2, 0, -2), (2, -1, 0, -2, -2), (2, 1, 1, 0, 2), (2, 0, -1, 0, 2),
+        (0, 2, 1, 0, 2),
+    ]
+
+    // Moshier's corrections from his fit to the DE404 ephemeris, in arcseconds: three polynomial coefficients for each of four mean elements, then the amplitudes of planetary terms.
+    private static let moonFit: InlineArray<25, Double> = [
+        -1.312045233711e+01, -1.138215912580e-03, -9.646018347184e-06,
+        3.146734198839e+01, 4.768357585780e-02, -3.421689790404e-04,
+        -6.847070905410e+00, -5.834100476561e-03, -2.905334122698e-04,
+        -5.663161722088e+00, 5.722859298199e-03, -8.466472828815e-05,
+        -8.429817796435e+01, -2.072552484689e+02, 7.876842214863e+00, 1.836463749022e+00,
+        -1.557471855361e+01, -2.006969124724e+01, 2.152670284757e+01, -6.179946916139e+00,
+        -9.070028191196e-01, -1.270848233038e+01, -2.145589319058e+00, 1.381936399935e+01,
+        -1.999840061168e+00,
+    ]
+
+    // The mean elements of the moon and the mean longitudes of the planets, in arcseconds.
+    private struct MoonElements {
+        var elongation = 0.0, sunAnomaly = 0.0, moonAnomaly = 0.0, latitudeArgument = 0.0, meanLongitude = 0.0
+        var venus = 0.0, earth = 0.0, mars = 0.0, jupiter = 0.0, saturn = 0.0
+
+        init(centuries: Double) {
+            let squared = centuries * centuries
+            let fraction = centuries.truncatingRemainder(dividingBy: 1.0)
+            sunAnomaly = arcsecondsInCircle(129600000.0 * fraction - 3418.961646 * centuries + 1287104.76154)
+            sunAnomaly += ((((((((1.62e-20 * centuries - 1.0390e-17) * centuries - 3.83508e-15) * centuries + 4.237343e-13) * centuries + 8.8555011e-11) * centuries - 4.77258489e-8) * centuries - 1.1297037031e-5) * centuries + 1.4732069041e-4) * centuries - 0.552891801772) * squared
+            latitudeArgument = arcsecondsInCircle(1739232000.0 * fraction + 295263.0983 * centuries - 2.079419901760e-01 * centuries + 335779.55755)
+            moonAnomaly = arcsecondsInCircle(1717200000.0 * fraction + 715923.4728 * centuries - 2.035946368532e-01 * centuries + 485868.28096)
+            elongation = arcsecondsInCircle(1601856000.0 * fraction + 1105601.4603 * centuries + 3.962893294503e-01 * centuries + 1072260.73512)
+            meanLongitude = arcsecondsInCircle(1731456000.0 * fraction + 1108372.83264 * centuries - 6.784914260953e-01 * centuries + 785939.95571)
+            latitudeArgument += ((moonFit[2] * centuries + moonFit[1]) * centuries + moonFit[0]) * squared
+            moonAnomaly += ((moonFit[5] * centuries + moonFit[4]) * centuries + moonFit[3]) * squared
+            elongation += ((moonFit[8] * centuries + moonFit[7]) * centuries + moonFit[6]) * squared
+            meanLongitude += ((moonFit[11] * centuries + moonFit[10]) * centuries + moonFit[9]) * squared
+
+            venus = arcsecondsInCircle(210664136.4335482 * centuries + 655127.283046)
+            venus += ((((((((-9.36e-023 * centuries - 1.95e-20) * centuries + 6.097e-18) * centuries + 4.43201e-15) * centuries + 2.509418e-13) * centuries - 3.0622898e-10) * centuries - 2.26602516e-9) * centuries - 1.4244812531e-5) * centuries + 0.005871373088) * squared
+            earth = arcsecondsInCircle(129597742.26669231 * centuries + 361679.214649)
+            earth += ((((((((-1.16e-22 * centuries + 2.976e-19) * centuries + 2.8460e-17) * centuries - 1.08402e-14) * centuries - 1.226182e-12) * centuries + 1.7228268e-10) * centuries + 1.515912254e-7) * centuries + 8.863982531e-6) * centuries - 2.0199859001e-2) * squared
+            mars = arcsecondsInCircle(68905077.59284 * centuries + 1279559.78866)
+            mars += (-1.043e-5 * centuries + 9.38012e-3) * squared
+            jupiter = arcsecondsInCircle(10925660.428608 * centuries + 123665.342120)
+            jupiter += (1.543273e-5 * centuries - 3.06037836351e-1) * squared
+            saturn = arcsecondsInCircle(4399609.65932 * centuries + 180278.89694)
+            saturn += ((4.475946e-8 * centuries - 6.874806E-5) * centuries + 7.56161437443E-1) * squared
+        }
+    }
+
+    // The sines and cosines of the first multiples of the four mean elements, from one sine and one cosine each with the angle addition formulas.
+    private struct MoonHarmonics {
+        var sines = InlineArray<24, Double>(repeating: 0.0)
+        var cosines = InlineArray<24, Double>(repeating: 0.0)
+
+        init(_ elements: MoonElements) {
+            fill(0, elements.elongation, 6)
+            fill(1, elements.sunAnomaly, 4)
+            fill(2, elements.moonAnomaly, 4)
+            fill(3, elements.latitudeArgument, 4)
+        }
+
+        private mutating func fill(_ element: Int, _ arcseconds: Double, _ count: Int) {
+            let cosine = cos(radiansPerArcsecond * arcseconds), sine = sin(radiansPerArcsecond * arcseconds)
+            sines[element * 6] = sine
+            cosines[element * 6] = cosine
+            var multipleSine = 2.0 * sine * cosine
+            var multipleCosine = cosine * cosine - sine * sine
+            sines[element * 6 + 1] = multipleSine
+            cosines[element * 6 + 1] = multipleCosine
+            for multiple in 2..<count {
+                let nextSine = sine * multipleCosine + cosine * multipleSine
+                multipleCosine = cosine * multipleCosine - sine * multipleSine
+                multipleSine = nextSine
+                sines[element * 6 + multiple] = multipleSine
+                cosines[element * 6 + multiple] = multipleCosine
+            }
+        }
+
+        // The sum of the amplitudes times the sine of each term's angle.
+        func sum<let count: Int>(_ terms: InlineArray<count, MoonTerm>) -> Double {
+            var sum = 0.0
+            for index in terms.indices {
+                let term = terms[index]
+                var sine = 0.0, cosine = 0.0, started = false
+                func combine(_ element: Int, _ multiple: Int8) {
+                    guard multiple != 0 else { return }
+                    let slot = element * 6 + Int(multiple.magnitude) - 1
+                    let elementSine = multiple < 0 ? -sines[slot] : sines[slot], elementCosine = cosines[slot]
+                    if started {
+                        let nextSine = elementSine * cosine + elementCosine * sine
+                        cosine = elementCosine * cosine - elementSine * sine
+                        sine = nextSine
+                    } else {
+                        sine = elementSine
+                        cosine = elementCosine
+                        started = true
+                    }
+                }
+                combine(0, term.elongation)
+                combine(1, term.sunAnomaly)
+                combine(2, term.moonAnomaly)
+                combine(3, term.latitudeArgument)
+                sum += Double(term.amplitude) * sine
+            }
+            return sum
+        }
+    }
+
+    // The longitude of the moon in arcseconds, referred to the mean equinox of the date: the mean longitude plus the periodic terms and the planetary terms.
+    private static func moonLongitude(_ elements: MoonElements, centuries: Double) -> Double {
+        let harmonics = MoonHarmonics(elements)
+        let quadraticSum = harmonics.sum(moonQuadraticTerms)
+        let venusAndEarth = 18.0 * elements.venus - 16.0 * elements.earth
+        let marsAndJupiter = 4.0 * elements.earth - 8.0 * elements.mars + 3.0 * elements.jupiter
+        var constant = 0.0, linear = 0.0, quadratic = 0.0
+        // Adds a planetary term: the cosine and sine amplitudes for the constant part, for the part that grows with time, and for the part that grows with its square.
+        func add(_ arcseconds: Double, _ constantTerms: (Double, Double), _ linearTerms: (Double, Double) = (0.0, 0.0), _ quadraticTerms: (Double, Double) = (0.0, 0.0)) {
+            let cosine = cos(radiansPerArcsecond * arcseconds), sine = sin(radiansPerArcsecond * arcseconds)
+            constant += constantTerms.0 * cosine + constantTerms.1 * sine
+            linear += linearTerms.0 * cosine + linearTerms.1 * sine
+            quadratic += quadraticTerms.0 * cosine + quadraticTerms.1 * sine
+        }
+        // Adds a term with one sine and a phase.
+        func addSine(_ amplitude: Double, _ arcseconds: Double) {
+            constant += amplitude * sin(radiansPerArcsecond * arcseconds)
+        }
+        add(venusAndEarth - elements.moonAnomaly, (6.367278, 12.747036), (23123.70, -10570.02), (moonFit[12], moonFit[13]))
+        add(10.0 * elements.venus - 3.0 * elements.earth - elements.moonAnomaly, (-0.253102, 0.503359), (1258.46, 707.29), (moonFit[14], moonFit[15]))
+        add(8.0 * elements.venus - 13.0 * elements.earth, (-0.187231, -0.127481), (-319.87, -18.34), (moonFit[16], moonFit[17]))
+        add(marsAndJupiter, (-0.866287, 0.248192), (41.87, 1053.97), (moonFit[18], moonFit[19]))
+        add(marsAndJupiter - elements.moonAnomaly, (-0.165009, 0.044176), (4.67, 201.55))
+        add(venusAndEarth, (0.330401, 0.661362), (1202.67, -555.59), (moonFit[20], moonFit[21]))
+        add(venusAndEarth - 2.0 * elements.moonAnomaly, (0.352185, 0.705041), (1283.59, -586.43))
+        add(2.0 * elements.jupiter - 5.0 * elements.saturn, (-0.034700, 0.160041), (0.0, 0.0), (moonFit[22], moonFit[23]))
+        add(elements.meanLongitude - elements.latitudeArgument, (0.000116, 7.063040), (0.0, 298.8))
+        quadratic += quadraticSum
+        let linearSum = harmonics.sum(moonLinearTerms)
+        add(2.0 * elements.venus - 3.0 * elements.earth, (-0.343550, -0.000276), (105.90, 336.53))
+        add(venusAndEarth - 2.0 * elements.elongation, (0.074668, 0.149501), (271.77, -124.20))
+        add(venusAndEarth - 2.0 * elements.elongation - elements.moonAnomaly, (0.073444, 0.147094), (265.24, -121.16))
+        add(venusAndEarth + 2.0 * elements.elongation - elements.moonAnomaly, (0.072844, 0.145829), (265.18, -121.29))
+        add(venusAndEarth + 2.0 * (elements.elongation - elements.moonAnomaly), (0.070201, 0.140542), (255.36, -116.79))
+        add(elements.earth + elements.elongation - elements.latitudeArgument, (0.288209, -0.025901), (-63.51, -240.14))
+        add(2.0 * elements.earth - 3.0 * elements.jupiter + 2.0 * elements.elongation - elements.moonAnomaly, (0.077865, 0.438460), (210.57, 124.84))
+        add(elements.earth - 2.0 * elements.mars, (-0.216579, 0.241702), (197.67, 125.23))
+        add(marsAndJupiter + elements.moonAnomaly, (-0.165009, 0.044176), (4.67, 201.55))
+        add(marsAndJupiter + 2.0 * elements.elongation - elements.moonAnomaly, (-0.133533, 0.041116), (6.95, 187.07))
+        add(marsAndJupiter - 2.0 * elements.elongation + elements.moonAnomaly, (-0.133430, 0.041079), (6.28, 169.08))
+        add(3.0 * elements.venus - 4.0 * elements.earth, (-0.175074, 0.003035), (49.17, 150.57))
+        linear += 158.4 * sin(radiansPerArcsecond * (2.0 * (elements.earth + elements.elongation - elements.moonAnomaly) - 3.0 * elements.jupiter + 213534.0))
+        linear += linearSum
+        addSine(1.14307, 2.0 * (elements.earth - elements.jupiter + elements.elongation) - elements.moonAnomaly + 648431.172)
+        addSine(0.82155, elements.venus - elements.earth + 648035.568)
+        addSine(0.64371, 3.0 * (elements.venus - elements.earth) + 2.0 * elements.elongation - elements.moonAnomaly + 647933.184)
+        addSine(0.63880, elements.earth - elements.jupiter + 4424.04)
+        addSine(0.49331, elements.meanLongitude + elements.moonAnomaly - elements.latitudeArgument + 4.68)
+        addSine(0.4914, elements.meanLongitude - elements.moonAnomaly - elements.latitudeArgument + 4.68)
+        addSine(0.36061, elements.meanLongitude + elements.latitudeArgument + 2.52)
+        addSine(0.30154, 2.0 * elements.venus - 2.0 * elements.earth + 736.2)
+        addSine(0.28282, 2.0 * elements.earth - 3.0 * elements.jupiter + 2.0 * elements.elongation - 2.0 * elements.moonAnomaly + 36138.2)
+        addSine(0.24516, 2.0 * elements.earth - 2.0 * elements.jupiter + 2.0 * elements.elongation - 2.0 * elements.moonAnomaly + 311.0)
+        addSine(0.21117, elements.earth - elements.jupiter - 2.0 * elements.elongation + elements.moonAnomaly + 6275.88)
+        addSine(0.19444, 2.0 * (elements.earth - elements.mars) - 846.36)
+        addSine(-0.18457, 2.0 * (elements.earth - elements.jupiter) + 1569.96)
+        addSine(0.18256, 2.0 * (elements.earth - elements.jupiter) - elements.moonAnomaly - 55.8)
+        addSine(0.16499, elements.earth - elements.jupiter - 2.0 * elements.elongation + 6490.08)
+        addSine(0.16427, elements.earth - 2.0 * elements.jupiter - 212378.4)
+        addSine(0.16088, 2.0 * (elements.venus - elements.earth - elements.elongation) + elements.moonAnomaly + 1122.48)
+        addSine(-0.15350, elements.venus - elements.earth - elements.moonAnomaly + 32.04)
+        addSine(0.14346, elements.earth - elements.jupiter - elements.moonAnomaly + 4488.88)
+        addSine(0.13594, 2.0 * (elements.venus - elements.earth + elements.elongation) - elements.moonAnomaly - 8.64)
+        addSine(0.13432, 2.0 * (elements.venus - elements.earth - elements.elongation) + 1319.76)
+        addSine(-0.13122, elements.venus - elements.earth - 2.0 * elements.elongation + elements.moonAnomaly - 56.16)
+        addSine(-0.12722, elements.venus - elements.earth + elements.moonAnomaly + 54.36)
+        addSine(0.12539, 3.0 * (elements.venus - elements.earth) - elements.moonAnomaly + 433.8)
+        addSine(0.10994, elements.earth - elements.jupiter + elements.moonAnomaly + 4002.12)
+        addSine(0.10652, 20.0 * elements.venus - 21.0 * elements.earth - 2.0 * elements.elongation + elements.moonAnomaly - 317511.72)
+        addSine(0.10490, 26.0 * elements.venus - 29.0 * elements.earth - elements.moonAnomaly + 270002.52)
+        addSine(0.10386, 3.0 * elements.venus - 4.0 * elements.earth + elements.elongation - elements.moonAnomaly - 322765.56)
+        let periodicSum = harmonics.sum(moonTerms)
+        let cubic = moonFit[24] * sin(radiansPerArcsecond * elements.sunAnomaly)
+        constant += ((cubic * centuries + quadratic) * centuries + linear) * centuries * 1.0e-5
+        return arcsecondsInCircle(elements.meanLongitude + constant + 1.0e-4 * periodicSum)
+    }
+
+    // The apparent tropical longitude of the moon in degrees, from 0 up to 360, at a Julian day in Universal Time. Moshier's fit of the moon to the DE404 ephemeris.
+    static func lunarLongitude(julianDay: Double) -> Double {
+        let julianDayTT = julianDay + _CalendarAstronomy.ephemerisCorrection(julianDay - 1721424.5)
+        let centuries = (julianDayTT - julianDayJ2000) / 36525.0
+        let elements = MoonElements(centuries: centuries)
+        var longitude = radiansPerArcsecond * moonLongitude(elements, centuries: centuries) * degreesPerRadian
+        // The light time: the moon is seen where it was when the light left it, so the correction depends on its distance.
+        let distanceChange = -20905.355 * cos(radiansPerArcsecond * elements.moonAnomaly) - 3699.111 * cos(radiansPerArcsecond * (2.0 * elements.elongation - elements.moonAnomaly)) - 2955.968 * cos(radiansPerArcsecond * (2.0 * elements.elongation)) - 569.925 * cos(radiansPerArcsecond * (2.0 * elements.moonAnomaly)) + 48.888 * cos(radiansPerArcsecond * elements.sunAnomaly)
+        longitude -= 0.000196 * (385000.529 / (385000.529 + distanceChange))
+        longitude += nutation(julianDayTT: julianDayTT).longitude
+        return normalizedDegrees(longitude)
+    }
+
+    // How far the moon is ahead of the sun along the ecliptic, in degrees from 0 up to 360. It is 0 at the new moon and 180 at the full moon.
+    static func lunarPhase(julianDay: Double) -> Double {
+        normalizedDegrees(lunarLongitude(julianDay: julianDay) - solarPosition(julianDay: julianDay).longitude)
+    }
+
+    // The moment near a guess when the phase reaches a target angle: 360 for a new moon, 180 for a full moon. An inverse Lagrange interpolation through 9 phases from 2 days before the guess to 2 days after it.
+    static func lunarPhaseMoment(_ target: Double, near guess: Double) -> Double {
+        var offsets = InlineArray<9, Double>(repeating: 0.0)
+        var phases = InlineArray<9, Double>(repeating: 0.0)
+        for index in 0..<9 {
+            offsets[index] = -2.0 + Double(index) * 0.5
+            phases[index] = lunarPhase(julianDay: guess + offsets[index])
+            if index > 0 && phases[index] < phases[index - 1] { phases[index] += 360.0 }
+        }
+        var offset = 0.0
+        for index in 0..<9 {
+            var numerator = 1.0, denominator = 1.0
+            for other in 0..<9 where other != index {
+                numerator *= target - phases[other]
+                denominator *= phases[index] - phases[other]
+            }
+            offset += numerator * offsets[index] / denominator
+        }
+        return guess + offset
+    }
+
     // MARK: The Surya Siddhanta sun
 
     // The mean motion model of the Surya Siddhanta (Reingold and Dershowitz, Calendrical Calculations, chapters 9 and 10): mean positions and an epicycle correction. Moments are Rata Die days.
