@@ -33,6 +33,7 @@ import math_h
 /// `Docs/Chinese_Calendar_Math.md` explains how all of this works: the two time scales and delta-T, the solar longitude and new-moon series, how a moment becomes a day, and the precision limits. Shared astronomical and Gregorian day-number toolkit for the non-arithmetic calendars (Chinese today; Islamic and Hindu variants can build on it). Solar/lunar theory follows Reingold & Dershowitz, Calendrical Calculations (built on the Meeus and Bretagnon & Simon series); all APIs are calendar-agnostic.
 internal enum _CalendarAstronomy {
     static let meanSynodicMonth = 29.530588861
+    // J2000, the reference moment of astronomy (2000-01-01 12:00 dynamical time), as a moment in Rata Die days.
     static let j2000 = 730120.5
     static let newMoonZero = 11.458922815770109
 
@@ -519,6 +520,7 @@ internal enum _CalendarEphemeris {
     static let radiansPerDegree = Double.pi / 180.0
     static let degreesPerRadian = 180.0 / Double.pi
     static let radiansPerArcsecond = 4.8481368110953599359e-6
+    // J2000, the reference moment of astronomy (2000-01-01 12:00 dynamical time), as a Julian day.
     static let julianDayJ2000 = 2451545.0
 
     static func normalizedDegrees(_ angle: Double) -> Double {

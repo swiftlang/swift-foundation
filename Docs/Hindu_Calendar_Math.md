@@ -23,6 +23,8 @@ Two practical notes before the math:
 
 Inside the ephemeris a moment is a **Julian day**: a `Double` counting days from noon on January 1, 4713 BCE in the proleptic Julian calendar, the usual time scale of astronomy. A Julian day ending in .5 is midnight in Universal Time, and `2451545.0` (J2000) is noon on January 1, 2000.
 
+**J2000** is the standard reference moment of astronomy: January 1, 2000, at 12:00 dynamical time. It is `julianDayJ2000` as a Julian day, and `_CalendarAstronomy.j2000` is the same moment in Rata Die days. The code uses it in two ways. The series take their time as centuries or millennia from J2000. And "the equinox of J2000" is the direction of the vernal equinox at that moment: the planetary series measures its longitudes from that fixed direction, and precession then moves them to the equinox of the date (see "Where the sun is").
+
 The calendar rules use Julian days at 0h UT that stand for local civil dates. Rata Die day D is the Julian day D + 1721424.5, the same day numbers that the other calendars in Foundation use. `gregorianYearAndMonth(julianDay:)` (Meeus, chapter 7) turns a Julian day into a year and month in the proleptic Gregorian calendar, also before 1582, so there is no jump at the calendar reform.
 
 ## Two time scales, and why the code converts between them
