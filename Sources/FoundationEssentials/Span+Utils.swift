@@ -326,3 +326,17 @@ extension Dictionary {
         self = result
     }
 }
+
+extension Optional where Wrapped: ~Copyable {
+    internal borrowing func _borrowingMap<U: ~Copyable, E: Error>(
+        _ transform: (borrowing Wrapped) throws(E) -> U
+    ) throws(E) -> U? {
+        switch self {
+        case .some(let y):
+            return .some(try transform(y))
+
+        case .none:
+            return .none
+        }
+    }
+}
