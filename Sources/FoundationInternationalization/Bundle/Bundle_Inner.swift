@@ -503,7 +503,8 @@ final class BundleInner : Sendable, Hashable, CustomDebugStringConvertible {
             guard let found else {
                 return false
             }
-            return stringSources[found].stringsPath == nil && stringSources[found].locTablePath != nil
+            
+            return stringSources[found].isReadFromLoctable
         }
 
         /// True if `stringTable` found a `.strings` file for the table.
@@ -514,7 +515,7 @@ final class BundleInner : Sendable, Hashable, CustomDebugStringConvertible {
             guard let found else {
                 return false
             }
-            return stringSources[found].stringsPath != nil && (stringSources[found].stringsData._borrowingMap { !$0.data.data.isEmpty } ?? true)
+            return stringSources[found].isReadFromStringsFile
         }
 
         // MARK: - Reading the cache

@@ -70,6 +70,14 @@ struct StringsSource : ~Copyable {
     var preferStringsDictContent = true
     var locTableIgnoredForPreferredLanguage = false
     
+    var isReadFromLoctable: Bool {
+        stringsPath == nil && locTablePath != nil
+    }
+    
+    var isReadFromStringsFile: Bool {
+        stringsPath != nil && (stringsData._borrowingMap { !$0.data.data.isEmpty } ?? true)
+    }
+    
     // MARK: -
     
     init(tableName: String, localizationNames: [String]?) {
