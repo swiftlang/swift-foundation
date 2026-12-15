@@ -523,10 +523,11 @@ internal enum _CalendarEphemeris {
     // J2000, the reference moment of astronomy (2000-01-01 12:00 dynamical time), as a Julian day.
     static let julianDayJ2000 = 2451545.0
 
+    // An angle in degrees from 0 up to 360. A tiny negative angle gives 0, because 360 minus it rounds to 360.
     static func normalizedDegrees(_ angle: Double) -> Double {
         var result = angle.truncatingRemainder(dividingBy: 360.0)
         if result < 0 { result += 360.0 }
-        return result
+        return result < 360.0 ? result : 0.0
     }
 
     // MARK: The sun
@@ -719,24 +720,18 @@ internal enum _CalendarEphemeris {
         return longitude
     }
 
-    private static func degreesInCircle(_ value: Double) -> Double {
-        var result = value.truncatingRemainder(dividingBy: 360.0)
-        if result < 0 { result += 360.0 }
-        return result
-    }
-
     // The correction in radians from the longitude of the Earth-Moon barycenter to the longitude of the Earth, from a short lunar theory.
     private static func earthCorrection(julianDayTT: Double, barycenterLongitude: Double) -> Double {
         let centuries = (julianDayTT - 2415020.0) / 36525.0
-        let moonAnomaly = degreesInCircle(((1.44e-5 * centuries + 0.009192) * centuries + 477198.8491) * centuries + 296.104608) * radiansPerDegree
+        let moonAnomaly = normalizedDegrees(((1.44e-5 * centuries + 0.009192) * centuries + 477198.8491) * centuries + 296.104608) * radiansPerDegree
         let sineAnomaly = sin(moonAnomaly), cosineAnomaly = cos(moonAnomaly)
         let sineDoubleAnomaly = 2.0 * sineAnomaly * cosineAnomaly
-        let doubleElongation = 2.0 * radiansPerDegree * degreesInCircle(((1.9e-6 * centuries - 0.001436) * centuries + 445267.1142) * centuries + 350.737486)
+        let doubleElongation = 2.0 * radiansPerDegree * normalizedDegrees(((1.9e-6 * centuries - 0.001436) * centuries + 445267.1142) * centuries + 350.737486)
         let sineDoubleElongation = sin(doubleElongation), cosineDoubleElongation = cos(doubleElongation)
-        let latitudeArgument = degreesInCircle(((-3.0e-7 * centuries - 0.003211) * centuries + 483202.0251) * centuries + 11.250889) * radiansPerDegree
+        let latitudeArgument = normalizedDegrees(((-3.0e-7 * centuries - 0.003211) * centuries + 483202.0251) * centuries + 11.250889) * radiansPerDegree
         let sineArgument = sin(latitudeArgument), cosineArgument = cos(latitudeArgument)
         let evection = sineDoubleElongation * cosineAnomaly - cosineDoubleElongation * sineAnomaly
-        let sunAnomaly = degreesInCircle(((-3.3e-6 * centuries - 1.50e-4) * centuries + 35999.0498) * centuries + 358.475833)
+        let sunAnomaly = normalizedDegrees(((-3.3e-6 * centuries - 1.50e-4) * centuries + 35999.0498) * centuries + 358.475833)
 
         var moonLongitude = ((1.9e-6 * centuries - 0.001133) * centuries + 481267.8831) * centuries + 270.434164
         moonLongitude += 6.288750 * sineAnomaly
@@ -762,7 +757,7 @@ internal enum _CalendarEphemeris {
             + 0.002824 * (cosineAnomaly * cosineAnomaly - sineAnomaly * sineAnomaly)
         parallax *= radiansPerDegree
         let moonDistance = 4.263523e-5 / sin(parallax)
-        let moonLongitudeRadians = degreesInCircle(moonLongitude) * radiansPerDegree
+        let moonLongitudeRadians = normalizedDegrees(moonLongitude) * radiansPerDegree
         return -moonDistance * cos(moonLatitude) * sin(moonLongitudeRadians - barycenterLongitude) / (1.0 / 0.0123000383 + 1.0)
     }
 
@@ -872,14 +867,12 @@ internal enum _CalendarEphemeris {
         let obliquity = meanObliquity(julianDayTT: lahiriEpoch) * radiansPerDegree
         let eclipticY = cos(obliquity) * vectorY + sin(obliquity) * vectorZ
         let longitude = atan2(eclipticY, vectorX) * degreesPerRadian
-        return degreesInCircle(-longitude + lahiriAtEpoch)
+        return normalizedDegrees(-longitude + lahiriAtEpoch)
     }
 
     // The sidereal longitude of the sun in degrees, from 0 up to 360: the apparent tropical longitude minus the Lahiri ayanamsa.
     static func siderealSolarLongitude(julianDay: Double) -> Double {
-        var sidereal = solarPosition(julianDay: julianDay).longitude - ayanamsa(julianDay: julianDay)
-        if sidereal < 0 { sidereal += 360.0 }
-        return sidereal
+        normalizedDegrees(solarPosition(julianDay: julianDay).longitude - ayanamsa(julianDay: julianDay))
     }
 
     // MARK: The Surya Siddhanta sun
@@ -1111,7 +1104,7 @@ extension _CalendarLocation {
     }
 
     // A 24 bit hash of a time zone name: FNV-1a over the UTF-8 bytes, folded from 32 bits.
-    private static func hash<Bytes: Sequence<UInt8>>(_ bytes: Bytes) -> Int {
+    static func hash<Bytes: Sequence<UInt8>>(_ bytes: Bytes) -> Int {
         var value: UInt32 = 0x811C9DC5
         for byte in bytes {
             value = (value ^ UInt32(byte)) &* 0x01000193
@@ -1127,7 +1120,7 @@ extension _CalendarLocation {
         return Int(letters[0] - 65) * 26 + Int(letters[1] - 65)
     }
 
-    private struct BitReader {
+    struct BitReader {
         var offset = 0
 
         mutating func read(_ width: Int) -> Int {
@@ -1139,14 +1132,14 @@ extension _CalendarLocation {
         }
     }
 
-    private static let countryCount = 35
+    static let countryCount = 35
     private static let noPoint = (1 << 14) - 1
 
     // The places of the countries where the Hindu calendars are used, and of their large communities abroad, packed with the low bits first. Other calendars can add their countries.
     // Each of the 35 countries: the code (10 bits, code 1023 holds aliases of other countries), latitude and longitude × 10,000 plus 900,000 and 1,800,000 (21 and 22 bits), the zone count (6 bits).
     // Then each zone by population: name hash (24 bits), latitude × 100 plus 5,450 (14 bits, all ones without a point), longitude × 100 plus 18,000 (16 bits), offset in quarter hours plus 48 (7 bits).
     // At the end the number of continents (4 bits) and for each one the hash of its name, latitude and longitude as for a zone (24, 14 and 16 bits).
-    private static let bits: [UInt64] = [
+    static let bits: [UInt64] = [
         0x3031E16145DD2004, 0x1480B7D4F9617B05, 0x3BB9991C48A16574, 0xEA4FB508E847BE23,
         0xDA03562119C00018, 0x490A96C3FEE0914F, 0xEAD3C6D87EF11A13, 0xFD4EF74B102C4407,
         0x1FA01D6959F6448C, 0x57D0190B6C410B95, 0x3D3385F7CD880843, 0xD06BF252B9ACF8E4,

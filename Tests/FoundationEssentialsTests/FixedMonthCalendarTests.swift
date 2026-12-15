@@ -444,6 +444,77 @@ private struct FixedMonthCalendarTests {
         #expect(fromThreads.isEmpty, "first wrong results: \(fromThreads.prefix(3))")
     }
 
+    // MARK: Shared helpers of the Hindu solar calendars
+
+    // The year and month of the first and the last second of every month from -20000 to 20000 and of four far years, against `gregorianRataDie`.
+    @Test func gregorianYearAndMonthOfEveryMonth() {
+        var wrong: [String] = []
+        for year in Array(-20_000...20_000) + [-5_000_000, -1_000_000, 1_000_000, 5_000_000] {
+            for month in 1...12 {
+                let first = Double(_CalendarAstronomy.gregorianRataDie(year, month, 1)) + 1721424.5
+                let next = Double(month == 12 ? _CalendarAstronomy.gregorianRataDie(year + 1, 1, 1) : _CalendarAstronomy.gregorianRataDie(year, month + 1, 1)) + 1721424.5
+                for julianDay in [first, next - 1.0 / 86400.0] {
+                    let result = _CalendarAstronomy.gregorianYearAndMonth(julianDay: julianDay)
+                    if result.year != year || result.month != month { wrong.append("\(year)-\(month) at \(julianDay): \(result)") }
+                }
+            }
+        }
+        #expect(wrong.isEmpty, "\(wrong.count) wrong, first: \(wrong.prefix(3))")
+    }
+
+    // Delta T against published values: Morrison and Stephenson (2004) within their errors before 1900, the measured values of the USNO from 1900 to 2026, the predictions of NASA for 2100 and 2200.
+    @Test func deltaTMatchesPublishedValues() {
+        let values: [(year: Int, seconds: Double, tolerance: Double)] = [
+            (-500, 17190, 430), (0, 10580, 260), (500, 5710, 140), (1000, 1570, 55), (1500, 200, 20), (1600, 120, 20), (1700, 9, 5), (1750, 13, 2), (1800, 14, 1),
+            (1900, -2.70, 1.5), (1950, 29.15, 1.5), (2000, 63.83, 0.2), (2010, 66.07, 0.2), (2020, 69.36, 0.2), (2026, 69.11, 0.5),
+            (2100, 203, 5), (2200, 442, 5),
+        ]
+        for (year, seconds, tolerance) in values {
+            let deltaT = _CalendarAstronomy.ephemerisCorrection(Double(_CalendarAstronomy.gregorianRataDie(year, 1, 1))) * 86400
+            #expect(abs(deltaT - seconds) <= tolerance, "\(year): \(deltaT) s, published \(seconds) s")
+        }
+    }
+
+    // `CalendarValueCache` computes a value once for each key, gives back the computed value, and empties itself when it is full. On 8 threads every key keeps its value.
+    @Test func calendarValueCacheComputesOnceAndEmptiesWhenFull() async {
+        let cache = CalendarValueCache<Int, Int>(limit: 4)
+        var computed = 0
+        for key in 0..<4 { #expect(cache.value(for: key) { computed += 1; return key * 10 } == key * 10) }
+        for key in 0..<4 { #expect(cache.value(for: key) { computed += 1; return -1 } == key * 10) }
+        #expect(computed == 4)
+        #expect(cache.value(for: 4) { computed += 1; return 40 } == 40)
+        #expect(cache.value(for: 0) { computed += 1; return 0 } == 0)
+        #expect(computed == 6)
+
+        let shared = CalendarValueCache<Int, Int>(limit: 16)
+        let wrong = await withTaskGroup(of: Int.self) { group in
+            for task in 0..<8 {
+                group.addTask {
+                    var count = 0
+                    for step in 0..<10_000 {
+                        let key = (step * 7 + task) % 64
+                        if shared.value(for: key, compute: { key * 10 }) != key * 10 { count += 1 }
+                    }
+                    return count
+                }
+            }
+            return await group.reduce(0, +)
+        }
+        #expect(wrong == 0)
+    }
+
+    // `normalizedDegrees` gives an angle from 0 up to 360 that differs from the input by whole turns.
+    @Test func normalizedDegreesStaysBelow360() {
+        let cases: [(angle: Double, expected: Double)] = [(0, 0), (360, 0), (-360, 0), (720, 0), (-90, 270), (450, 90), (359.5, 359.5), (-0.5, 359.5)]
+        for (angle, expected) in cases {
+            #expect(_CalendarEphemeris.normalizedDegrees(angle) == expected, "\(angle)")
+        }
+        for angle in [-1e-14, -1e-300, -0.0, 1e-300, 1e15 + 0.5, -1e15 - 0.5] {
+            let result = _CalendarEphemeris.normalizedDegrees(angle)
+            #expect(result >= 0 && result < 360, "\(angle) gives \(result)")
+        }
+    }
+
     // MARK: Building a date
 
     @Test(arguments: lenientCases)
