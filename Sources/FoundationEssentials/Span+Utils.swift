@@ -328,12 +328,24 @@ extension Dictionary {
 }
 
 extension Optional where Wrapped: ~Copyable {
-    internal borrowing func _borrowingMap<U: ~Copyable, E: Error>(
+    package borrowing func _borrowingMap<U: ~Copyable, E: Error>(
         _ transform: (borrowing Wrapped) throws(E) -> U
     ) throws(E) -> U? {
         switch self {
         case .some(let y):
             return .some(try transform(y))
+
+        case .none:
+            return .none
+        }
+    }
+
+    package borrowing func _borrowingFlatMap<U: ~Copyable, E: Error>(
+        _ transform: (borrowing Wrapped) throws(E) -> U?
+    ) throws(E) -> U? {
+        switch self {
+        case .some(let y):
+            return try transform(y)
 
         case .none:
             return .none
