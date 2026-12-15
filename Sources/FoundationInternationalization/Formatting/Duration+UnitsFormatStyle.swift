@@ -274,7 +274,8 @@ extension Duration {
             let fractionalLimits = useFractionalLimitsIfAvailable ? fractionalPartDisplay.minimumLength...fractionalPartDisplay.maximumLength : 0...0
             let zeroValueLimits = zeroValueUnitsDisplay.length...
             if let valueLengthLimits = valueLengthLimits, zeroValueUnitsDisplay.length > 0 {
-                let tightestLimits = zeroValueLimits.relative(to: valueLengthLimits)
+                let cappedZeroValueLimits = min(zeroValueUnitsDisplay.length, valueLengthLimits.upperBound - 1)...
+                let tightestLimits = cappedZeroValueLimits.relative(to: valueLengthLimits)
                 collection.precision = .integerAndFractionLength(integerLimits: tightestLimits, fractionLimits: fractionalLimits)
             } else if let valueLengthLimits = valueLengthLimits {
                 collection.precision = .integerAndFractionLength(integerLimits: valueLengthLimits, fractionLimits: fractionalLimits)
