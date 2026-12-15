@@ -927,6 +927,18 @@ private struct FileManagerTests {
             #expect(!$0.fileExists(atPath: "link_to_nonexistent"))
         }
     }
+
+    #if os(Windows)
+    @Test func unresolvablePaths() {
+        // Windows cannot make a full path from any of these
+        for path in [" ", "   ", "\0abc"] {
+            #expect(!FileManager.default.fileExists(atPath: path), "\(path.debugDescription)")
+            #expect(throws: CocoaError.self, "\(path.debugDescription)") {
+                try FileManager.default.attributesOfItem(atPath: path)
+            }
+        }
+    }
+    #endif
     
     @Test(.disabled(if: isUnixRoot, "This test is not available when running as the root user - root users can always access anything"))
     func fileAccessAtPath() async throws {
@@ -1376,6 +1388,15 @@ private struct FileManagerTests {
     @Test func homeDirectoryForNonExistantUser() async throws {
         #expect(FileManager.default.homeDirectory(forUser: "") == nil)
         #expect(FileManager.default.homeDirectory(forUser: UUID().uuidString) == nil)
+    }
+    #endif
+
+    #if os(Windows)
+    @Test func homeDirectoryForAccountWithoutProfile() {
+        // These groups have a SID but never a profile. Where Windows localizes the names, the lookup fails and the result is still nil.
+        for name in ["Everyone", "Administrators"] {
+            #expect(FileManager.default.homeDirectory(forUser: name) == nil, "\(name)")
+        }
     }
     #endif
 
