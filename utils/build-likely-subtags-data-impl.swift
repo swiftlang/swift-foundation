@@ -10,106 +10,71 @@
 //
 //===----------------------------------------------------------------------===//
 
-// Reads LikelySubtagsData.json and writes the likely subtags Swift table.
+// Reads LikelySubtagsData.json and writes the likely subtags Swift arrays.
 //
 // Environment:
 //   - INPUT        : the directory with LikelySubtagsData.json
-//   - OUTPUT_SWIFT : path to write the Swift table
+//   - OUTPUT_SWIFT : path to write the Swift arrays
 //
-// The table has every identifier in LikelySubtagsData.json. The tool doesn't read LOCALES or FALLBACK.
+// The arrays have every identifier in LikelySubtagsData.json. The tool doesn't read LOCALES or FALLBACK.
 //
-// `EncodedLocaleSubtags` (LikelySubtagsLookup.swift) uses the same codes as this tool. Change the 2 files together.
+// `LocaleSubtags.likelySubtagsInData` (LikelySubtagsLookup.swift) reads the arrays that this tool writes. Change the 2 files together.
 
 import Foundation
 
-/// The region code of "000". It is after all region codes of 2 letters.
-let digitRegionOffset: UInt64 = 1 + 26 * 26
+/// The language, script and region of an identifier such as "und_419". A part of 4 letters is a script, and any other part after the language is a region.
+struct Subtags: Hashable {
+    var language: String
+    var script: String?
+    var region: String?
 
-/// The number of bits of an index in `scripts` or `regions`.
-let indexBits: UInt64 = 8
-
-// The number of bytes in each row of each table. The generator writes these numbers into the data file as constants, and the lookup reads the constants.
-let regionWidth = 2
-let scriptWidth = 3
-let languagePrefixRowStartWidth = 2
-let languageRowWidth = 2
-let languageScriptRegionWidth = 3
-/// The number of bytes of the identifier, and of its likely subtags, in a row of `otherRows`.
-let otherIdentifierWidth = 5
-
-struct Subtags {
-    var language: UInt64
-    var script: UInt64
-    var region: UInt64
-}
-
-/// Returns the index of each letter of `s` in the alphabet, from 0 for "a" and "A".
-func letterIndexes(_ s: Substring) -> [UInt64] { s.utf8.map { UInt64($0 | 0x20) - UInt64(UInt8(ascii: "a")) } }
-
-func languageCode(_ s: Substring) -> UInt64 {
-    precondition((2...3).contains(s.utf8.count), "language \(s)")
-    var languageDigits = letterIndexes(s).map { $0 + 1 }
-    while languageDigits.count < 3 { languageDigits.append(0) }
-    return languageDigits.reduce(0) { $0 * 27 + $1 }
-}
-
-func scriptCode(_ s: Substring) -> UInt64 {
-    precondition(s.utf8.count == 4, "script \(s)")
-    return 1 + letterIndexes(s).reduce(0) { $0 * 26 + $1 }
-}
-
-func regionCode(_ s: Substring) -> UInt64 {
-    if s.utf8.count == 2 {
-        return 1 + letterIndexes(s).reduce(0) { $0 * 26 + $1 }
-    }
-    precondition(s.utf8.count == 3 && s.utf8.allSatisfy { $0 >= UInt8(ascii: "0") && $0 <= UInt8(ascii: "9") }, "region \(s)")
-    return digitRegionOffset + UInt64(s)!
-}
-
-func parseSubtags(_ s: String) -> Subtags {
-    let parts = s.split(separator: "_", omittingEmptySubsequences: false)
-    var subtags = Subtags(language: languageCode(parts[0]), script: 0, region: 0)
-    for part in parts.dropFirst() {
-        if part.utf8.count == 4 {
-            subtags.script = scriptCode(part)
-        } else {
-            subtags.region = regionCode(part)
+    init(_ identifier: String) {
+        let parts = identifier.split(separator: "_", omittingEmptySubsequences: false).map(String.init)
+        language = parts[0]
+        for part in parts.dropFirst() {
+            if part.utf8.count == 4 { script = part } else { region = part }
         }
     }
-    return subtags
 }
 
-/// Returns the declaration of the constant `name` with the value `width`, which is the number of bytes in each row of `table`.
-func widthConstant(_ name: String, _ width: Int, of table: String) -> String {
-    "    /// The number of bytes in each row of `\(table)`.\n    internal static let \(name) = \(width)\n\n"
+/// Returns `text` padded with spaces to `width` bytes.
+func padded(_ text: String, _ width: Int) -> String {
+    precondition(text.utf8.count <= width, "\(text) is longer than \(width) bytes")
+    return text + String(repeating: " ", count: width - text.utf8.count)
 }
 
-/// Returns the declaration of `values` as a `StaticString` after the doc comment `doc`.
-/// Each value takes `width` bytes, and each byte stores 7 bits of the value, most significant first, so that every byte is ASCII.
-/// There are `valuesPerRow` values in each row. Each source line starts at the start of a row, with 32 / row width rows on each line.
-func septetTable(_ name: String, _ values: [UInt64], width: Int, valuesPerRow: Int = 1, doc: String) -> String {
-    var bytes: [UInt8] = []
-    for value in values {
-        precondition(value < 1 << (7 * UInt64(width)), "\(name): \(value) doesn't fit in \(width) bytes")
-        for k in (0..<width).reversed() {
-            bytes.append(UInt8((value >> (7 * UInt64(k))) & 0x7F))
-        }
-    }
-    // Escape the bytes that can't appear as they are in a string literal. End each line but the last with a backslash so that the line breaks aren't part of the string.
-    let bytesPerLine = 32 / (width * valuesPerRow) * (width * valuesPerRow)
-    var lines = [""]
-    for (offset, byte) in bytes.enumerated() {
-        if offset > 0 && offset % bytesPerLine == 0 { lines.append("") }
-        switch byte {
-        case UInt8(ascii: "\\"): lines[lines.count - 1] += "\\\\"
-        case UInt8(ascii: "\""): lines[lines.count - 1] += "\\\""
-        case 0x20 ... 0x7E: lines[lines.count - 1].unicodeScalars.append(Unicode.Scalar(byte))
-        default: lines[lines.count - 1] += "\\u{\(String(byte, radix: 16, uppercase: true))}"
-        }
+/// Returns the declaration of `fields` as one `StaticString` of fixed-width fields, after the doc comment `doc`.
+func textTable(_ name: String, _ fields: [String], width: Int, doc: String) -> String {
+    let body = fields.map { padded($0, width) }.joined()
+    let fieldsPerLine = max(1, 96 / width)
+    var lines: [String] = []
+    var start = body.startIndex
+    while start < body.endIndex {
+        let end = body.index(start, offsetBy: fieldsPerLine * width, limitedBy: body.endIndex) ?? body.endIndex
+        lines.append(String(body[start..<end]))
+        start = end
     }
     var out = doc.split(separator: "\n").map { "    \($0)\n" }.joined()
     out += "    internal static let \(name): StaticString = \"\"\"\n"
     return out + "        " + lines.joined(separator: "\\\n        ") + "\n        \"\"\"\n\n"
+}
+
+/// Returns the declaration of `values` as an `InlineArray` of `type`, after the doc comment `doc`.
+func inlineArray(_ name: String, _ values: [Int], type: String, doc: String) -> String {
+    let limit = type == "UInt8" ? Int(UInt8.max) : Int(UInt16.max)
+    precondition(values.allSatisfy { $0 >= 0 && $0 <= limit }, "\(name) has a value that doesn't fit in \(type)")
+    var out = doc.split(separator: "\n").map { "    \($0)\n" }.joined()
+    out += "    internal static let \(name): InlineArray<\(values.count), \(type)> = [\n"
+    for start in stride(from: 0, to: values.count, by: 16) {
+        out += "        " + values[start..<min(start + 16, values.count)].map(String.init).joined(separator: ", ") + ",\n"
+    }
+    return out + "    ]\n\n"
+}
+
+/// Returns the index of the 2-letter prefix of `language` in `languagePrefixStartIndices`.
+func prefixIndex(_ language: String) -> Int {
+    let bytes = Array(language.utf8)
+    return Int(bytes[0] - UInt8(ascii: "a")) * 26 + Int(bytes[1] - UInt8(ascii: "a"))
 }
 
 @main
@@ -119,61 +84,64 @@ struct BuildLikelySubtagsData {
         let directory = URL(fileURLWithPath: options.inputPath, isDirectory: true)
         let data = try JSONDecoder().decode(LikelySubtagsDataSchema.self, from: Data(contentsOf: directory.appendingPathComponent("LikelySubtagsData.json")))
 
-        var languageSubtags: [UInt64: (script: UInt64, region: UInt64)] = [:]
-        var others: [(from: Subtags, to: Subtags)] = []
-        for (fromString, toString) in data.likelySubtags {
-            let from = parseSubtags(fromString)
-            let to = parseSubtags(toString)
-            precondition(to.language != 0 && to.script != 0 && to.region != 0, "incomplete likely subtags \(fromString) -> \(toString)")
-            // Put "und" in `otherRows`. It maps to a different language, and a row of `languageRows` keeps the language.
-            if from.script == 0, from.region == 0, fromString != "und" {
-                precondition(from.language == to.language, "language changes in \(fromString) -> \(toString)")
-                languageSubtags[from.language] = (to.script, to.region)
+        // Split the identifiers: a language alone, other than "und", keeps its language, so only its script and region are stored.
+        var pairsByLanguage: [String: Subtags] = [:]
+        var others: [(key: Subtags, value: Subtags)] = []
+        for (keyString, valueString) in data.likelySubtags {
+            let key = Subtags(keyString)
+            let value = Subtags(valueString)
+            precondition(value.script != nil && value.region != nil, "incomplete likely subtags \(keyString) -> \(valueString)")
+            if key.script == nil, key.region == nil, key.language != "und" {
+                precondition(key.language == value.language, "language changes in \(keyString) -> \(valueString)")
+                pairsByLanguage[key.language] = value
             } else {
-                others.append((from, to))
+                others.append((key, value))
             }
         }
 
-        let scripts = Array(Set(languageSubtags.values.map(\.script)).union(others.flatMap { [$0.from.script, $0.to.script] }).subtracting([0])).sorted()
-        let regions = Array(Set(languageSubtags.values.map(\.region)).union(others.flatMap { [$0.from.region, $0.to.region] }).subtracting([0])).sorted()
-        precondition(scripts.count < 1 << indexBits && regions.count < 1 << indexBits, "the index of a script or region must fit in \(indexBits) bits")
+        // The languages, scripts and regions: each one in the data, once, sorted by its bytes.
+        let allSubtags = data.likelySubtags.flatMap { [Subtags($0.key), Subtags($0.value)] }
+        let languages = Set(allSubtags.map { $0.language }).sorted { Array($0.utf8).lexicographicallyPrecedes(Array($1.utf8)) }
+        let scripts = Set(allSubtags.compactMap { $0.script }).sorted { Array($0.utf8).lexicographicallyPrecedes(Array($1.utf8)) }
+        let regions = Set(allSubtags.compactMap { $0.region }).sorted { Array(padded($0, 3).utf8).lexicographicallyPrecedes(Array(padded($1, 3).utf8)) }
+        precondition(languages.allSatisfy { (2...3).contains($0.utf8.count) && $0.utf8.allSatisfy { $0 >= UInt8(ascii: "a") && $0 <= UInt8(ascii: "z") } }, "a language that isn't 2 or 3 lowercase letters")
+        let noScriptOrRegion = Int(UInt8.max)
+        precondition(scripts.count < noScriptOrRegion && regions.count < noScriptOrRegion, "a script or region index must be below `noScript` and `noRegion`")
+        precondition(languages.count < Int(UInt16.max), "a language index must fit in a UInt16 below `noPair`")
+        let languageIndex = Dictionary(uniqueKeysWithValues: languages.enumerated().map { ($1, $0) })
+        let scriptIndex = Dictionary(uniqueKeysWithValues: scripts.enumerated().map { ($1, $0) })
+        let regionIndex = Dictionary(uniqueKeysWithValues: regions.enumerated().map { ($1, $0) })
 
-        /// Packs `subtags` into 32 bits: the language code, then 1 + the script index and 1 + the region index, with 0 for none.
-        func pack(_ subtags: Subtags) -> UInt64 {
-            let script = subtags.script == 0 ? 0 : UInt64(scripts.firstIndex(of: subtags.script)! + 1)
-            let region = subtags.region == 0 ? 0 : UInt64(regions.firstIndex(of: subtags.region)! + 1)
-            return subtags.language << (2 * indexBits) | script << indexBits | region
-        }
-        let otherRows = others.map { (from: pack($0.from), to: pack($0.to)) }.sorted { $0.from < $1.from }
-        precondition(Set(otherRows.map(\.from)).count == otherRows.count, "duplicate identifiers")
-
-        // Store each language as its third letter and the index of its script and region in `languageScriptRegions`, under a directory of the first two letters.
-        let languages = languageSubtags.keys.sorted()
-        let scriptRegions = Array(Set(languageSubtags.values.map { $0.script << 32 | $0.region })).sorted()
-        precondition(scriptRegions.count < 512, "the index of a script and region must fit in 9 bits")
-        precondition(languages.count < 1 << (7 * languagePrefixRowStartWidth), "a row number must fit in \(languagePrefixRowStartWidth) bytes")
-        let scriptRegionIndexes = Dictionary(uniqueKeysWithValues: scriptRegions.enumerated().map { ($1, UInt64($0)) })
-        let languageRows = languages.map { language in
-            let subtags = languageSubtags[language]!
-            return (language % 27) * 512 + scriptRegionIndexes[subtags.script << 32 | subtags.region]!
-        }
-        // A language code is prefix * 27 + third letter, and the prefix is at most 26 * 27 + 26 = 728. The last entry marks the end of the rows.
-        var languagePrefixRowStarts: [UInt64] = []
-        var row = 0
-        for prefix in 0...729 {
-            while row < languages.count && languages[row] / 27 < prefix {
-                row += 1
+        // The index of the first language of each 2-letter prefix, and one more element for the end.
+        var languagePrefixStartIndices: [Int] = []
+        var index = 0
+        for prefix in 0...(26 * 26) {
+            while index < languages.count && prefixIndex(languages[index]) < prefix {
+                index += 1
             }
-            languagePrefixRowStarts.append(UInt64(row))
+            languagePrefixStartIndices.append(index)
         }
 
-        // Compute the numbers in the lookup examples from the tables.
-        let es = languageCode("es")
-        let esRow = languages.firstIndex(of: es)!
-        let esScriptRegion = scriptRegions[Int(languageRows[esRow] % 512)]
-        let esScript = scripts.firstIndex(of: esScriptRegion >> 32)!
-        let esRegion = regions.firstIndex(of: esScriptRegion & 0xFFFF_FFFF)!
-        precondition(regionWidth == 2, "update the 2-byte example in the Rows section of the documentation")
+        // The script and region pairs of the languages alone, each once.
+        let pairs = Set(pairsByLanguage.values.map { [$0.script!, $0.region!] }).sorted { ($0[0], padded($0[1], 3)) < ($1[0], padded($1[1], 3)) }
+        let pairIndex = Dictionary(uniqueKeysWithValues: pairs.enumerated().map { ($1, $0) })
+        let noPair = Int(UInt16.max)
+        let pairIndices = languages.map { language in pairsByLanguage[language].map { pairIndex[[$0.script!, $0.region!]]! } ?? noPair }
+
+        // The other keys, sorted by the indices of their language, script and region. `noScriptOrRegion` means no script or no region.
+        func keyIndices(_ subtags: Subtags) -> [Int] {
+            [languageIndex[subtags.language]!, subtags.script.map { scriptIndex[$0]! } ?? noScriptOrRegion, subtags.region.map { regionIndex[$0]! } ?? noScriptOrRegion]
+        }
+        let otherKeys = others.sorted { keyIndices($0.key).lexicographicallyPrecedes(keyIndices($1.key)) }
+        precondition(Set(otherKeys.map { keyIndices($0.key) }).count == otherKeys.count, "duplicate identifiers")
+
+        // Compute the numbers in the lookup examples from the arrays.
+        let es = languageIndex["es"]!
+        let esPair = pairIndices[es]
+        let fil = languageIndex["fil"]!
+        let filPair = pairIndices[fil]
+        let undRegion = Subtags("und_419")
+        let undRegionIndex = otherKeys.firstIndex { $0.key == undRegion }!
 
         var out = """
         //===----------------------------------------------------------------------===//
@@ -192,99 +160,92 @@ struct BuildLikelySubtagsData {
         // Locales: all
         //===----------------------------------------------------------------------===//
 
-        /// The likely subtags of each language, as numbers. `_likelySubtags` in LikelySubtagsLookup.swift reads these tables.
+        /// The likely subtags of CLDR's likelySubtags.xml. `LocaleSubtags.likelySubtagsInData` in LikelySubtagsLookup.swift reads these arrays.
         ///
-        /// ## Codes
+        /// ## Languages, scripts and regions
         ///
-        /// We encode each language, script and region as a code, respectively
+        /// Each language, script and region in the data is stored once, as text, sorted. The other arrays refer to a subtag by its index.
         ///
-        ///     Kind      Letters    Base   Letter values        Code
-        ///     language  2 or 3     27     "a" is 1, "z" is 26  the number. 0 means no letter.
-        ///     script    4          26     "a" is 0, "z" is 25  1 + the number, 0 means no script
-        ///     region    2          26     "a" is 0, "z" is 25  1 + the number, 0 means no region
-        ///     region    3 digits   10     the digit            677 + the number
+        ///     Subtags    Stored in                                             Example
+        ///     languages  `languagePrefixStartIndices`, `languageThirdLetters`  the language at index \(es) is "es", see explanations below
+        ///     scripts    `scripts`, 4 bytes each                               scripts[\(scriptIndex["Latn"]!)] == "Latn"
+        ///     regions    `regions`, 3 bytes each, padded with a space          regions[\(regionIndex["ES"]!)] == "ES ", regions[\(regionIndex["419"]!)] == "419"
         ///
-        /// For example,
-        /// "es" is represented as 4158 (5 * 27^2 + 19 * 27 + 0 == 4158)
-        /// "und" is represented as 15691 (21 * 27^2 + 14 * 27 + 4 == 15691)
+        /// `languagePrefixStartIndices` and `languageThirdLetters` store every language in the data sorted by its letters: "aa", "aaa", "aab", and so on.
+        /// `languagePrefixStartIndices[p]` is the index of the first language whose first two letters are the prefix `p`, where `p = (first letter - "a") * 26 + (second letter - "a")`.
+        /// The languages with the prefix `p` are at the indices `languagePrefixStartIndices[p] ..< languagePrefixStartIndices[p + 1]`.
+        /// `languageThirdLetters[i]` is the third letter of the language at index `i`, or a space if the language has 2 letters.
         ///
-        /// ## Rows
+        /// ## Likely subtags of a language
         ///
-        /// Each table is a `StaticString` of rows. Every row consists of `width` bytes; row `i` starts at byte `i * width`.
-        /// Each byte is 0 to 127 to represent an ASCII letter. A row of the bytes b0, b1, ..., bn stores the value b0 * 128^n + b1 * 128^(n - 1) + ... + bn.
-        /// For example, the row of the region "419" in `regions` is stored as a 2-byte string `\\u{8}H`.
-        /// We can get "419" from the stored bytes by calculating the raw value: `(8 ("\\u{8}") * 128 + 72 ("H")) - 677 == 419".
+        /// The likely subtags of a language code, besides "und", always starts with the same language code.
+        /// `pairIndices` has the index of its script and region in `pairScripts` and `pairRegions`.
+        /// For example, to look up the likely subtags of "es":
         ///
-        /// A byte that isn't a printable character is written as an escape such as `\\u{8}`, so the lines have different lengths.
+        ///     prefix    = 4 * 26 + 18                      // the index of the prefix "es" in `languagePrefixStartIndices`: 4 * 26 + 18 == \(prefixIndex("es"))
+        ///     index     = the index in languagePrefixStartIndices[prefix] ..< languagePrefixStartIndices[prefix + 1] whose third letter is " "  // \(languagePrefixStartIndices[prefixIndex("es")]) ..< \(languagePrefixStartIndices[prefixIndex("es") + 1]); index \(es) has " "
+        ///     pairIndex = pairIndices[index]               // pairIndices[\(es)] == \(esPair)
+        ///     script    = scripts[pairScripts[pairIndex]]  // pairScripts[\(esPair)] == \(scriptIndex[pairs[esPair][0]]!), scripts[\(scriptIndex[pairs[esPair][0]]!)] == "\(pairs[esPair][0])"
+        ///     region    = regions[pairRegions[pairIndex]]  // pairRegions[\(esPair)] == \(regionIndex[pairs[esPair][1]]!), regions[\(regionIndex[pairs[esPair][1]]!)] == "\(pairs[esPair][1])"
         ///
-        ///     Byte                       Written as                           Example
-        ///     0 to 31 (control)          \\u{X}, where X is the byte in hex    8: \\u{8}, 26: \\u{1A}
-        ///     127 (delete)               \\u{7F}
-        ///     34 (")                     \\"
-        ///     92 (\\)                     \\\\
-        ///     every other byte, 32-126   the character itself                 72: H, 32: space
+        /// The likely subtags of "es" are "es_Latn_ES".
         ///
-        /// ## Likely subtags of a language or of an identifier with script or region
+        /// A language of 3 letters, such as "fil", is at the index in its prefix whose third letter is its own third letter:
         ///
-        /// The data maps each identifier to its likely subtags, as CLDR's likelySubtags.xml does with `from` and `to`.
-        /// An identifier with only a language, such as "es", is in `languageRows`. Other kinds of identifiers are in `otherRows`, including identifiers with a script or a region, i.e. "sr_ME", and "und", such as "und" and "und_419".
+        ///     prefix    = 5 * 26 + 8                       // the index of the prefix "fi" in `languagePrefixStartIndices`: 5 * 26 + 8 == \(prefixIndex("fil"))
+        ///     index     = the index in languagePrefixStartIndices[prefix] ..< languagePrefixStartIndices[prefix + 1] whose third letter is "l"  // \(languagePrefixStartIndices[prefixIndex("fil")]) ..< \(languagePrefixStartIndices[prefixIndex("fil") + 1]); index \(fil) has "l", so index == \(fil)
+        ///     pairIndex = pairIndices[index]               // pairIndices[\(fil)] == \(filPair)
+        ///     script    = scripts[pairScripts[pairIndex]]  // pairScripts[\(filPair)] == \(scriptIndex[pairs[filPair][0]]!), scripts[\(scriptIndex[pairs[filPair][0]]!)] == "\(pairs[filPair][0])"
+        ///     region    = regions[pairRegions[pairIndex]]  // pairRegions[\(filPair)] == \(regionIndex[pairs[filPair][1]]!), regions[\(regionIndex[pairs[filPair][1]]!)] == "\(pairs[filPair][1])"
         ///
-        /// ## Look up the likely subtags given a language
+        /// The likely subtags of "fil" are "fil_Latn_PH". If there is no language with the third letter, there are no likely subtags for the language in the data.
         ///
-        /// For example, to look up the likely subtags for "es" (code \(es)):
+        /// ## Likely subtags of identifiers with a script or a region, or "und"
         ///
-        ///     // In this pseudocode, table[i] is the value of row i of table.
-        ///     code              = \(es)
-        ///     prefix            = code / 27                                // \(es / 27), "es"
-        ///     thirdLetter       = code % 27                                // \(es % 27), no third letter
-        ///     rows              = languagePrefixRowStarts[prefix] ..< languagePrefixRowStarts[prefix + 1] // \(languagePrefixRowStarts[Int(es / 27)]) ..< \(languagePrefixRowStarts[Int(es / 27) + 1])
-        ///     i                 = the i in rows where languageRows[i] / 512 == thirdLetter // \(esRow): languageRows[\(esRow)] = \(languageRows[esRow]), and \(languageRows[esRow]) / 512 = \(languageRows[esRow] / 512)
-        ///     scriptRegionIndex = languageRows[i] % 512                    // \(languageRows[esRow]) % 512 = \(languageRows[esRow] % 512)
-        ///     scriptRegion      = languageScriptRegions[scriptRegionIndex] // \(esScript * 256 + esRegion)
-        ///     script            = scripts[scriptRegion / 256]              // scripts[\(esScript)], the code of "Latn"
-        ///     region            = regions[scriptRegion % 256]              // regions[\(esRegion)], the code of "ES"
+        /// For the identifiers with a script or a region, or "und", we store them in `keyLanguages`, `keyScripts`, `keyRegions`, `valueLanguages`, `valueScripts` and `valueRegions`. At each index `i`:
+        /// - `keyLanguages[i]`, `keyScripts[i]` and `keyRegions[i]` are the indices of the language, script and region of one identifier.
+        /// - `valueLanguages[i]`, `valueScripts[i]` and `valueRegions[i]` are the indices of the language, script and region of its likely subtags.
         ///
-        /// The likely subtags of "es" are "es_Latn_ES". The language does not change. If there is no row with the third letter, there are no likely subtags for the language in the data.
+        /// For example, to look up the likely subtags of "und_419":
+        ///
+        ///     prefix   = 20 * 26 + 13                                         // "un", \(prefixIndex("und"))
+        ///     language = the index in languagePrefixStartIndices[prefix] ..< languagePrefixStartIndices[prefix + 1] whose third letter is "d"  // \(languageIndex["und"]!)
+        ///     script   = `noScript` (\(noScriptOrRegion))                                     // noScript == \(noScriptOrRegion)
+        ///     region   = the index of "419" in `regions`                      // regions[\(regionIndex["419"]!)] == "419", so `region` == \(regionIndex["419"]!)
+        ///     i        = the i that satisfies `keyLanguages[i] == language && keyScripts[i] == script && keyRegions[i] == region`  // i == \(undRegionIndex)
+        ///     likely language = valueLanguages[i]                             // valueLanguages[\(undRegionIndex)] == \(languageIndex[otherKeys[undRegionIndex].value.language]!), "\(otherKeys[undRegionIndex].value.language)"
+        ///     likely script   = scripts[valueScripts[i]]                      // valueScripts[\(undRegionIndex)] == \(scriptIndex[otherKeys[undRegionIndex].value.script!]!), scripts[\(scriptIndex[otherKeys[undRegionIndex].value.script!]!)] == "\(otherKeys[undRegionIndex].value.script!)"
+        ///     likely region   = regions[valueRegions[i]]                      // valueRegions[\(undRegionIndex)] == \(regionIndex[otherKeys[undRegionIndex].value.region!]!), regions[\(regionIndex[otherKeys[undRegionIndex].value.region!]!)] == "\(otherKeys[undRegionIndex].value.region!)"
+        ///
+        /// The likely subtags of "und_419" are "\(otherKeys[undRegionIndex].value.language)_\(otherKeys[undRegionIndex].value.script!)_\(otherKeys[undRegionIndex].value.region!)".
         enum _LikelySubtagsData {
 
         """
 
-        out += widthConstant("regionWidth", regionWidth, of: "regions")
-        out += septetTable("regions", regions, width: regionWidth, doc: """
-            /// The region codes in the data, sorted. There are `regionWidth` bytes in each row.
+        out += textTable("scripts", scripts, width: 4, doc: "/// All unique scripts in the data, sorted. A script takes 4 bytes.")
+        out += textTable("regions", regions, width: 3, doc: "/// All unique regions in the data, sorted. A region takes 3 bytes, padded with a space.")
+        out += inlineArray("languagePrefixStartIndices", languagePrefixStartIndices, type: "UInt16", doc: """
+            /// The index of the first language of each 2-letter prefix, `(first letter - "a") * 26 + (second letter - "a")`.
+            /// The languages with the prefix `p` are at `languagePrefixStartIndices[p] ..< languagePrefixStartIndices[p + 1]`. The last element is the number of languages.
             """)
-
-        out += widthConstant("scriptWidth", scriptWidth, of: "scripts")
-        out += septetTable("scripts", scripts, width: scriptWidth, doc: """
-            /// The script codes in the data, sorted. There are `scriptWidth` bytes in each row.
+        out += textTable("languageThirdLetters", languages.map { $0.utf8.count == 3 ? String($0.suffix(1)) : " " }, width: 1, doc: "/// The third letter of each language, or a space.")
+        out += inlineArray("pairIndices", pairIndices, type: "UInt16", doc: """
+            /// The index in `pairScripts` and `pairRegions` of the likely script and region of each language, or `noPair`.
             """)
-
-        out += widthConstant("languagePrefixRowStartWidth", languagePrefixRowStartWidth, of: "languagePrefixRowStarts")
-        out += septetTable("languagePrefixRowStarts", languagePrefixRowStarts, width: languagePrefixRowStartWidth, doc: """
-            /// Row `p` of this table is the first row of the block for prefix `p` in `languageRows`, where `p` = language code / 27.
-            /// For example, the rows for languages with prefix "es" (encoded as number \(es)) start at `languagePrefixRowStarts[\(es)/27]` (== \(languagePrefixRowStarts[Int(es / 27)])), and end before `languagePrefixRowStarts[\(es)/27 + 1]` (== \(languagePrefixRowStarts[Int(es / 27) + 1])).
-            """)
-
-        out += widthConstant("languageRowWidth", languageRowWidth, of: "languageRows")
-        out += septetTable("languageRows", languageRows, width: languageRowWidth, doc: """
-            /// Language codes, sorted.
-            """)
-
-        out += widthConstant("languageScriptRegionWidth", languageScriptRegionWidth, of: "languageScriptRegions")
-        out += septetTable("languageScriptRegions", scriptRegions.map { UInt64(scripts.firstIndex(of: $0 >> 32)!) << 8 | UInt64(regions.firstIndex(of: $0 & 0xFFFF_FFFF)!) }, width: languageScriptRegionWidth, doc: """
-            /// The likely script and region of the languages in `languageRows`, sorted, each script and region once.
-            """)
-
-        // Write each identifier and its likely subtags next to each other, so that there are 2 * otherIdentifierWidth bytes in each row.
-        out += "    /// The number of bytes of the identifier, and of its likely subtags, in each row of `otherRows`.\n    internal static let otherIdentifierWidth = \(otherIdentifierWidth)\n\n"
-        out += widthConstant("otherRowWidth", 2 * otherIdentifierWidth, of: "otherRows")
-        out += septetTable("otherRows", otherRows.flatMap { [$0.from, $0.to] }, width: otherIdentifierWidth, valuesPerRow: 2, doc: """
-            /// The identifiers that are not in `languageRows`, sorted, each followed by its likely subtags.
-            """)
-
+        out += "    /// The element of `pairIndices` for a language without a likely script and region of its own, such as \"und\".\n    internal static let noPair: UInt16 = \(noPair)\n\n"
+        out += inlineArray("pairScripts", pairs.map { scriptIndex[$0[0]]! }, type: "UInt8", doc: "/// The script index of each likely script and region of a language.")
+        out += inlineArray("pairRegions", pairs.map { regionIndex[$0[1]]! }, type: "UInt8", doc: "/// The region index of each likely script and region of a language.")
+        out += inlineArray("keyLanguages", otherKeys.map { keyIndices($0.key)[0] }, type: "UInt16", doc: "/// The language index of each key.")
+        out += inlineArray("keyScripts", otherKeys.map { keyIndices($0.key)[1] }, type: "UInt8", doc: "/// The script index of each key, or `noScript`.")
+        out += inlineArray("keyRegions", otherKeys.map { keyIndices($0.key)[2] }, type: "UInt8", doc: "/// The region index of each key, or `noRegion`.")
+        out += "    /// The element of `keyScripts` for an identifier without a script.\n    internal static let noScript: UInt8 = \(noScriptOrRegion)\n\n"
+        out += "    /// The element of `keyRegions` for an identifier without a region.\n    internal static let noRegion: UInt8 = \(noScriptOrRegion)\n\n"
+        out += inlineArray("valueLanguages", otherKeys.map { languageIndex[$0.value.language]! }, type: "UInt16", doc: "/// The language index of the likely subtags of each key.")
+        out += inlineArray("valueScripts", otherKeys.map { scriptIndex[$0.value.script!]! }, type: "UInt8", doc: "/// The script index of the likely subtags of each key.")
+        out += inlineArray("valueRegions", otherKeys.map { regionIndex[$0.value.region!]! }, type: "UInt8", doc: "/// The region index of the likely subtags of each key.")
         out += "}\n"
         try out.write(toFile: options.outputSwiftPath, atomically: true, encoding: .utf8)
-        let byteCount = regions.count * 2 + scripts.count * 3 + languagePrefixRowStarts.count * 2 + languageRows.count * 2 + scriptRegions.count * 3 + otherRows.count * 10
-        print("  languages: \(languages.count), scripts and regions: \(scriptRegions.count), other rows: \(otherRows.count), table bytes: \(byteCount)", to: &standardError)
+        let byteCount = scripts.count * 4 + regions.count * 3 + languagePrefixStartIndices.count * 2 + languages.count * 3 + pairs.count * 2 + otherKeys.count * 8
+        print("  languages: \(languages.count), scripts: \(scripts.count), regions: \(regions.count), pairs: \(pairs.count), other keys: \(otherKeys.count), bytes: \(byteCount)", to: &standardError)
     }
 }

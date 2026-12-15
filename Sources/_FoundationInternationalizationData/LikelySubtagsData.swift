@@ -14,872 +14,989 @@
 // Locales: all
 //===----------------------------------------------------------------------===//
 
-/// The likely subtags of each language, as numbers. `_likelySubtags` in LikelySubtagsLookup.swift reads these tables.
+/// The likely subtags of CLDR's likelySubtags.xml. `LocaleSubtags.likelySubtagsInData` in LikelySubtagsLookup.swift reads these arrays.
 ///
-/// ## Codes
+/// ## Languages, scripts and regions
 ///
-/// We encode each language, script and region as a code, respectively
+/// Each language, script and region in the data is stored once, as text, sorted. The other arrays refer to a subtag by its index.
 ///
-///     Kind      Letters    Base   Letter values        Code
-///     language  2 or 3     27     "a" is 1, "z" is 26  the number. 0 means no letter.
-///     script    4          26     "a" is 0, "z" is 25  1 + the number, 0 means no script
-///     region    2          26     "a" is 0, "z" is 25  1 + the number, 0 means no region
-///     region    3 digits   10     the digit            677 + the number
+///     Subtags    Stored in                                             Example
+///     languages  `languagePrefixStartIndices`, `languageThirdLetters`  the language at index 1730 is "es", see explanations below
+///     scripts    `scripts`, 4 bytes each                               scripts[81] == "Latn"
+///     regions    `regions`, 3 bytes each, padded with a space          regions[65] == "ES ", regions[1] == "419"
 ///
-/// For example,
-/// "es" is represented as 4158 (5 * 27^2 + 19 * 27 + 0 == 4158)
-/// "und" is represented as 15691 (21 * 27^2 + 14 * 27 + 4 == 15691)
+/// `languagePrefixStartIndices` and `languageThirdLetters` store every language in the data sorted by its letters: "aa", "aaa", "aab", and so on.
+/// `languagePrefixStartIndices[p]` is the index of the first language whose first two letters are the prefix `p`, where `p = (first letter - "a") * 26 + (second letter - "a")`.
+/// The languages with the prefix `p` are at the indices `languagePrefixStartIndices[p] ..< languagePrefixStartIndices[p + 1]`.
+/// `languageThirdLetters[i]` is the third letter of the language at index `i`, or a space if the language has 2 letters.
 ///
-/// ## Rows
+/// ## Likely subtags of a language
 ///
-/// Each table is a `StaticString` of rows. Every row consists of `width` bytes; row `i` starts at byte `i * width`.
-/// Each byte is 0 to 127 to represent an ASCII letter. A row of the bytes b0, b1, ..., bn stores the value b0 * 128^n + b1 * 128^(n - 1) + ... + bn.
-/// For example, the row of the region "419" in `regions` is stored as a 2-byte string `\u{8}H`.
-/// We can get "419" from the stored bytes by calculating the raw value: `(8 ("\u{8}") * 128 + 72 ("H")) - 677 == 419".
+/// The likely subtags of a language code, besides "und", always starts with the same language code.
+/// `pairIndices` has the index of its script and region in `pairScripts` and `pairRegions`.
+/// For example, to look up the likely subtags of "es":
 ///
-/// A byte that isn't a printable character is written as an escape such as `\u{8}`, so the lines have different lengths.
+///     prefix    = 4 * 26 + 18                      // the index of the prefix "es" in `languagePrefixStartIndices`: 4 * 26 + 18 == 122
+///     index     = the index in languagePrefixStartIndices[prefix] ..< languagePrefixStartIndices[prefix + 1] whose third letter is " "  // 1730 ..< 1739; index 1730 has " "
+///     pairIndex = pairIndices[index]               // pairIndices[1730] == 166
+///     script    = scripts[pairScripts[pairIndex]]  // pairScripts[166] == 81, scripts[81] == "Latn"
+///     region    = regions[pairRegions[pairIndex]]  // pairRegions[166] == 65, regions[65] == "ES"
 ///
-///     Byte                       Written as                           Example
-///     0 to 31 (control)          \u{X}, where X is the byte in hex    8: \u{8}, 26: \u{1A}
-///     127 (delete)               \u{7F}
-///     34 (")                     \"
-///     92 (\)                     \\
-///     every other byte, 32-126   the character itself                 72: H, 32: space
+/// The likely subtags of "es" are "es_Latn_ES".
 ///
-/// ## Likely subtags of a language or of an identifier with script or region
+/// A language of 3 letters, such as "fil", is at the index in its prefix whose third letter is its own third letter:
 ///
-/// The data maps each identifier to its likely subtags, as CLDR's likelySubtags.xml does with `from` and `to`.
-/// An identifier with only a language, such as "es", is in `languageRows`. Other kinds of identifiers are in `otherRows`, including identifiers with a script or a region, i.e. "sr_ME", and "und", such as "und" and "und_419".
+///     prefix    = 5 * 26 + 8                       // the index of the prefix "fi" in `languagePrefixStartIndices`: 5 * 26 + 8 == 138
+///     index     = the index in languagePrefixStartIndices[prefix] ..< languagePrefixStartIndices[prefix + 1] whose third letter is "l"  // 1785 ..< 1794; index 1789 has "l", so index == 1789
+///     pairIndex = pairIndices[index]               // pairIndices[1789] == 238
+///     script    = scripts[pairScripts[pairIndex]]  // pairScripts[238] == 81, scripts[81] == "Latn"
+///     region    = regions[pairRegions[pairIndex]]  // pairRegions[238] == 165, regions[165] == "PH"
 ///
-/// ## Look up the likely subtags given a language
+/// The likely subtags of "fil" are "fil_Latn_PH". If there is no language with the third letter, there are no likely subtags for the language in the data.
 ///
-/// For example, to look up the likely subtags for "es" (code 4158):
+/// ## Likely subtags of identifiers with a script or a region, or "und"
 ///
-///     // In this pseudocode, table[i] is the value of row i of table.
-///     code              = 4158
-///     prefix            = code / 27                                // 154, "es"
-///     thirdLetter       = code % 27                                // 0, no third letter
-///     rows              = languagePrefixRowStarts[prefix] ..< languagePrefixRowStarts[prefix + 1] // 1730 ..< 1739
-///     i                 = the i in rows where languageRows[i] / 512 == thirdLetter // 1730: languageRows[1730] = 165, and 165 / 512 = 0
-///     scriptRegionIndex = languageRows[i] % 512                    // 165 % 512 = 165
-///     scriptRegion      = languageScriptRegions[scriptRegionIndex] // 20799
-///     script            = scripts[scriptRegion / 256]              // scripts[81], the code of "Latn"
-///     region            = regions[scriptRegion % 256]              // regions[63], the code of "ES"
+/// For the identifiers with a script or a region, or "und", we store them in `keyLanguages`, `keyScripts`, `keyRegions`, `valueLanguages`, `valueScripts` and `valueRegions`. At each index `i`:
+/// - `keyLanguages[i]`, `keyScripts[i]` and `keyRegions[i]` are the indices of the language, script and region of one identifier.
+/// - `valueLanguages[i]`, `valueScripts[i]` and `valueRegions[i]` are the indices of the language, script and region of its likely subtags.
 ///
-/// The likely subtags of "es" are "es_Latn_ES". The language does not change. If there is no row with the third letter, there are no likely subtags for the language in the data.
+/// For example, to look up the likely subtags of "und_419":
+///
+///     prefix   = 20 * 26 + 13                                         // "un", 533
+///     language = the index in languagePrefixStartIndices[prefix] ..< languagePrefixStartIndices[prefix + 1] whose third letter is "d"  // 6279
+///     script   = `noScript` (255)                                     // noScript == 255
+///     region   = the index of "419" in `regions`                      // regions[1] == "419", so `region` == 1
+///     i        = the i that satisfies `keyLanguages[i] == language && keyScripts[i] == script && keyRegions[i] == region`  // i == 371
+///     likely language = valueLanguages[i]                             // valueLanguages[371] == 1730, "es"
+///     likely script   = scripts[valueScripts[i]]                      // valueScripts[371] == 81, scripts[81] == "Latn"
+///     likely region   = regions[valueRegions[i]]                      // valueRegions[371] == 1, regions[1] == "419"
+///
+/// The likely subtags of "und_419" are "es_Latn_419".
 enum _LikelySubtagsData {
-    /// The number of bytes in each row of `regions`.
-    internal static let regionWidth = 2
-
-    /// The region codes in the data, sorted. There are `regionWidth` bytes in each row.
-    internal static let regions: StaticString = """
-        \u{0}\u{4}\u{0}\u{5}\u{0}\u{6}\u{0}\u{7}\u{0}\u{C}\u{0}\u{D}\u{0}\u{F}\u{0}\u{12}\u{0}\u{13}\u{0}\u{14}\u{0}\u{15}\u{0}\u{17}\u{0}\u{18}\u{0}\u{1A}\u{0}\u{1B}\u{0}\u{1C}\
-        \u{0}\u{1E}\u{0}\u{1F}\u{0} \u{0}!\u{0}\"\u{0}#\u{0}$\u{0}&\u{0}(\u{0})\u{0}+\u{0},\u{0}-\u{0}.\u{0}0\u{0}1\
-        \u{0}3\u{0}4\u{0}5\u{0}7\u{0}8\u{0}:\u{0};\u{0}<\u{0}=\u{0}?\u{0}@\u{0}A\u{0}B\u{0}C\u{0}F\u{0}I\
-        \u{0}J\u{0}K\u{0}M\u{0}N\u{0}S\u{0}X\u{0}Y\u{0}]\u{0}h\u{0}i\u{0}k\u{0}m\u{0}o\u{0}p\u{0}z\u{0}{\
-        \u{0}|\u{1}\u{B}\u{1}\u{C}\u{1}\u{F}\u{1}\u{11}\u{1}\u{14}\u{1}\u{1D}\u{1}\u{1E}\u{1} \u{1}!\u{1}\"\u{1}$\u{1}(\u{1})\u{1}*\u{1},\
-        \u{1}-\u{1}.\u{1}0\u{1}1\u{1}3\u{1}5\u{1}A\u{1}D\u{1}H\u{1}J\u{1}K\u{1}S\u{1}T\u{1}U\u{1}\\\u{1}]\
-        \u{1}^\u{1}a\u{1}b\u{1}c\u{1}d\u{1}o\u{1}w\u{1}y\u{1}z\u{2}\u{9}\u{2}\u{B}\u{2}\u{C}\u{2}\u{D}\u{2}\u{11}\u{2}\u{14}\u{2}\u{16}\
-        \u{2}\u{1B}\u{2}\u{1E}\u{2}\u{1F}\u{2} \u{2}'\u{2})\u{2}0\u{2}1\u{2}2\u{2}3\u{2}4\u{2}7\u{2}9\u{2};\u{2}<\u{2}=\
-        \u{2}>\u{2}?\u{2}@\u{2}C\u{2}D\u{2}E\u{2}F\u{2}G\u{2}H\u{2}I\u{2}J\u{2}L\u{2}M\u{2}N\u{2}O\u{2}P\
-        \u{2}Q\u{2}R\u{2}S\u{2}U\u{2}W\u{2}X\u{2}Y\u{2}[\u{2}^\u{2}a\u{2}b\u{2}d\u{2}g\u{2}l\u{2}y\u{3}\u{7}\
-        \u{3}\u{B}\u{3}\u{C}\u{3}\u{D}\u{3}\u{E}\u{3}\u{11}\u{3}\u{12}\u{3}\u{13}\u{3}\u{18}\u{3}\u{19}\u{3}\u{1A}\u{3}\u{1D}\u{3}\u{1F}\u{3}!\u{3}?\u{3}I\u{3}M\
-        \u{3}O\u{3}Q\u{3}U\u{3}V\u{3}W\u{3}X\u{3}Y\u{3}[\u{3}]\u{3}^\u{3}_\u{3}`\u{3}a\u{3}b\u{3}c\u{3}f\
-        \u{3}g\u{3}h\u{3}j\u{3}l\u{3}m\u{3}q\u{3}r\u{3}t\u{3}u\u{3}v\u{3}x\u{3}y\u{3}z\u{3}{\u{3}|\u{3}}\
-        \u{4}\u{0}\u{4}\u{2}\u{4}\u{4}\u{4}\u{5}\u{4}\u{8}\u{4}\u{9}\u{4}\u{F}\u{4}\u{1B}\u{4}!\u{4}\"\u{4}#\u{4}%\u{4}'\u{4}+\u{4}0\u{4}7\
-        \u{4}B\u{4}O\u{4}a\u{4}u\u{5}\u{4}\u{5}\u{B}\u{5}\u{17}\u{5}!\u{5}&\u{8}H
-        """
-
-    /// The number of bytes in each row of `scripts`.
-    internal static let scriptWidth = 3
-
-    /// The script codes in the data, sorted. There are `scriptWidth` bytes in each row.
+    /// All unique scripts in the data, sorted. A script takes 4 bytes.
     internal static let scripts: StaticString = """
-        \u{0}\u{12}\u{17}\u{0}!\u{10}\u{0}'u\u{0}Yf\u{0}Yr\u{0}\\%\u{0}\\*\u{0}r\\\u{1}\u{B}O\u{1}\u{B}u\
-        \u{1}\u{D}\u{F}\u{1}\u{D}!\u{1}!\u{11}\u{1}!x\u{1}0;\u{1}V5\u{1}c\u{14}\u{1}c\u{15}\u{1}t\u{1D}\u{1}t2\
-        \u{2}\u{14}a\u{2}\u{15}5\u{2}\u{16}\u{13}\u{2}7Y\u{2}8F\u{2};\u{19}\u{2}_b\u{2}d2\u{2}e:\u{3}\u{14}v\
-        \u{3}5+\u{3}F#\u{3}g\u{1E}\u{4}\u{8}Z\u{4}Ix\u{4}_G\u{4}d)\u{5}\u{B}\u{B}\u{6};+\u{6}O~\
-        \u{6}r\u{3}\u{7}\u{4}A\u{7}\u{4}G\u{7}\u{5}^\u{7}\u{11}b\u{7}\u{12}G\u{7}#<\u{7}#L\u{7}%\u{F}\u{7}Cl\
-        \u{7}Cq\u{7}Cs\u{7}Cy\u{7}C}\u{7}C~\u{7}E\u{18}\u{7}VT\u{7}ns\u{7}\u{7F}C\u{8}\u{3}!\
-        \u{8}\u{3}*\u{8}-A\u{9}.x\u{9}V/\u{9}X\u{B}\u{A}#\u{12}\u{A}_7\u{A}_c\u{A}aU\u{B}\u{2}\u{1E}\
-        \u{B}\u{4}V\u{B}\u{5}\u{2}\u{B}\u{B}1\u{B}\"3\u{B}*G\u{B}6}\u{B}B{\u{B}i\u{B}\u{B}i3\u{B}j,\
-        \u{B}j-\u{B}j4\u{B}~Q\u{C}\u{13}\u{12}\u{C}\u{13}+\u{C}\u{13},\u{C}\u{14}A\u{C}eU\u{C}eo\u{C}q \
-        \u{C}qe\u{C}r6\u{C}r;\u{C}s\u{1D}\u{D}\u{5}D\u{D}\u{7}F\u{D}\u{8}-\u{D}\u{8}9\u{D}.i\u{D}:/\
-        \u{D}<1\u{D}L?\u{D}T}\u{D}[b\u{D}q\u{A}\u{D}z1\u{D}{^\u{D}|D\u{D}~@\u{E}\u{12}U\
-        \u{E}0k\u{F}\"\u{15}\u{F}<{\u{F}G\u{13}\u{F}^ \u{F}a\u{5}\u{F}bY\u{F}cq\u{F}m.\u{10}\u{E}\u{3}\
-        \u{10}\u{F}c\u{10}$/\u{10}0[\u{10}2{\u{10}3\u{2}\u{10}3>\u{10}I\"\u{10}i3\u{12}PE\u{12}i]\
-        \u{13}\u{A}\\\u{13}*\u{1A}\u{13}+\u{C}\u{13}+j\u{13}J\u{11}\u{13}Lc\u{13}P\u{A}\u{13}RB\u{13}RR\u{13}TF\
-        \u{13}TJ\u{13}rh\u{13}rs\u{13}u\u{3}\u{13}vG\u{14}\u{13}v\u{14}\u{14}\u{7}\u{14}(]\u{14})m\u{14}2\u{16}\
-        \u{14}3\u{E}\u{14}3\u{1B}\u{14}3+\u{14}3<\u{14}3Q\u{14}5.\u{14}5w\u{14}H;\u{14}N\u{5}\u{14}Ru\
-        \u{14}Uu\u{14}U}\u{14}[F\u{14}^Z\u{14}y!\u{14}{P\u{14}}!\u{14}~m\u{15}\u{1E}=\u{15}Z\u{A}\
-        \u{16}E!\u{16}q^\u{17}P+\u{17}X}\u{19}&+\u{19}9@\u{19}yc\u{1A}\u{B}9\u{1A}k<
+        AdlmAghbAhomArabAranArmiArmnAvstBaliBamuBassBatkBengBerfBhksBopoBrahBraiBugiBuhdCakmCansCariCham\
+        CherChrsCoptCpmnCprtCyrlDevaDiakDogrDuplEgypElbaElymEthiGaraGeorGlagGongGonmGothGranGrekGujrGukh\
+        GuruHanbHangHaniHanoHansHantHatrHebrHiraHluwHmngHmnpHungItalJamoJavaJpanKaliKanaKawiKharKhmrKhoj\
+        KitsKndaKoreKraiKthiLanaLaooLatfLatgLatnLepcLimbLinaLinbLisuLyciLydiMahjMakaMandManiMarcMedfMend\
+        MercMeroMlymModiMongMrooMteiMultMymrNagmNandNarbNbatNewaNkooOgamOlckOnaoOrkhOryaOsgeOsmaOugrPalm\
+        PaucPermPhagPhliPhlpPhnxPlrdPrtiRjngRohgRunrSamrSarbSaurSgnwShawShrdSiddSidtSindSinhSogdSogoSora\
+        SoyoSundSunuSyloSyrcTagbTakrTaleTaluTamlTangTavtTayoTeluTfngTglgThaaThaiTibtTirhTnsaTodrTolsToto\
+        TutgUgarVaiiVithWaraWchoXpeoXsuxYeziYiiiZanb
         """
 
-    /// The number of bytes in each row of `languagePrefixRowStarts`.
-    internal static let languagePrefixRowStartWidth = 2
-
-    /// Row `p` of this table is the first row of the block for prefix `p` in `languageRows`, where `p` = language code / 27.
-    /// For example, the rows for languages with prefix "es" (encoded as number 4158) start at `languagePrefixRowStarts[4158/27]` (== 1730), and end before `languagePrefixRowStarts[4158/27 + 1]` (== 1739).
-    internal static let languagePrefixRowStarts: StaticString = """
-        \u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\
-        \u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}\u{16}\u{0}/\u{0}B\
-        \u{0}V\u{0}e\u{0}r\u{1}\u{B}\u{1}\u{19}\u{1}.\u{1}4\u{1}I\u{1}_\u{1}w\u{2}\u{12}\u{2}$\u{2}<\u{2}E\u{2}Z\u{2}o\
-        \u{3}\u{7}\u{3}\u{1B}\u{3}(\u{3};\u{3}B\u{3}U\u{3}^\u{3}^\u{3}r\u{4}\u{A}\u{4}!\u{4};\u{4}S\u{4}i\u{4}\u{7F}\u{5}\u{17}\
-        \u{5}-\u{5}D\u{5}\\\u{5}s\u{6}\u{C}\u{6}$\u{6}:\u{6}Q\u{6}g\u{7}\u{1}\u{7}\u{19}\u{7}0\u{7}H\u{7}_\u{7}w\u{8}\u{A}\
-        \u{8}\u{1E}\u{8}6\u{8}6\u{8}N\u{8}`\u{8}k\u{8}u\u{8}}\u{9}\u{1}\u{9}\u{5}\u{9}\u{19}\u{9}$\u{9}0\u{9}>\u{9}L\u{9}U\
-        \u{9}c\u{9}w\u{A}\u{2}\u{A}\u{3}\u{A}\u{1A}\u{A})\u{A}9\u{A}I\u{A}L\u{A}R\u{A}S\u{A}W\u{A}[\u{A}[\u{A}p\u{B}\u{3}\
-        \u{B}\u{5}\u{B}\u{10}\u{B} \u{B} \u{B}1\u{B}=\u{B}Q\u{B}`\u{B}f\u{B}i\u{B}{\u{C}\u{A}\u{C}\u{1D}\u{C}\u{1E}\u{C}\u{1E}\u{C}*\
-        \u{C}1\u{C}?\u{C}V\u{C}X\u{C}`\u{C}`\u{C}k\u{C}r\u{C}r\u{C}s\u{C}y\u{C}{\u{C}{\u{C}|\u{C}\u{7F}\u{D}\u{4}\
-        \u{D}\u{5}\u{D}\u{8}\u{D}\u{9}\u{D}\u{13}\u{D}\u{19}\u{D}&\u{D}6\u{D}8\u{D}9\u{D}9\u{D}B\u{D}K\u{D}U\u{D}W\u{D}Z\u{D}[\
-        \u{D}\\\u{D}^\u{D}`\u{D}`\u{D}s\u{D}t\u{D}t\u{D}t\u{D}u\u{D}x\u{D}y\u{D}y\u{E}\u{2}\u{E}\u{3}\u{E}\u{5}\u{E}\u{C}\
-        \u{E}\u{E}\u{E}\u{11}\u{E}\u{18}\u{E}\u{19}\u{E}\u{1A}\u{E}%\u{E}%\u{E}%\u{E}3\u{E}4\u{E}6\u{E}6\u{E}7\u{E}7\u{E}7\u{E}P\
-        \u{E}g\u{E}n\u{F}\u{2}\u{F}\u{14}\u{F}\u{15}\u{F}\u{1F}\u{F}(\u{F}:\u{F}?\u{F}F\u{F}R\u{F}`\u{F}t\u{10}\u{C}\u{10}\u{F}\u{10}\u{12}\
-        \u{10}%\u{10}*\u{10},\u{10}B\u{10}P\u{10}`\u{10}a\u{10}n\u{10}q\u{10}q\u{11}\u{8}\u{11}\u{D}\u{11}\u{E}\u{11}\u{F}\u{11}\u{15}\u{11}\u{15}\
-        \u{11}\u{17}\u{11}\u{1A}\u{11}*\u{11}+\u{11}/\u{11}4\u{11}E\u{11}P\u{11}b\u{11}c\u{11}c\u{11}p\u{11}s\u{11}y\u{12}\u{F}\u{12}\u{14}\
-        \u{12}\u{17}\u{12}\u{17}\u{12}\u{1A}\u{12}\u{1B}\u{12}\u{1B}\u{12}\u{1F}\u{12}+\u{12}.\u{12}9\u{12}:\u{12}B\u{12}L\u{12}P\u{12}R\u{12}W\u{12}d\
-        \u{12}n\u{12}v\u{12}\u{7F}\u{13}\u{3}\u{13}\u{5}\u{13}\u{7}\u{13}\u{F}\u{13}\u{1B}\u{13},\u{13}.\u{13}0\u{13}5\u{13}7\u{13}:\u{13}>\u{13}>\
-        \u{13}S\u{13}^\u{13}_\u{13}b\u{13}l\u{13}l\u{13}p\u{13}q\u{13}~\u{14}\u{0}\u{14}\u{4}\u{14}\u{5}\u{14}\u{10}\u{14}\u{17}\u{14}\u{1C}\u{14}\u{1E}\
-        \u{14}\u{1F}\u{14}$\u{14}$\u{14}$\u{14}4\u{14}7\u{14}9\u{14}9\u{14}<\u{14}<\u{14}<\u{14}N\u{14}g\u{14}\u{7F}\u{15}\u{14}\u{15}+\
-        \u{15}C\u{15}V\u{15}m\u{16}\u{4}\u{16}\u{1C}\u{16}6\u{16}Q\u{16}k\u{17}\u{3}\u{17}\u{18}\u{17}/\u{17}I\u{17}a\u{17}z\u{18}\u{13}\u{18},\
-        \u{18}D\u{18}^\u{18}r\u{19}\u{C}\u{19}!\u{19}!\u{19}6\u{19}I\u{19}S\u{19}a\u{19}z\u{19}|\u{1A}\u{C}\u{1A}\u{14}\u{1A}+\u{1A}2\
-        \u{1A}C\u{1A}T\u{1A}j\u{1A}y\u{1B}\u{11}\u{1B}\u{16}\u{1B}\u{17}\u{1B}#\u{1B}*\u{1B}3\u{1B}K\u{1B}Q\u{1B}Z\u{1B}[\u{1B}]\u{1B}a\
-        \u{1B}a\u{1B}t\u{1C}\u{C}\u{1C}&\u{1C}>\u{1C}T\u{1C}m\u{1D}\u{7}\u{1D}\u{1E}\u{1D}7\u{1D}M\u{1D}c\u{1D}x\u{1E}\u{E}\u{1E}'\u{1E}>\
-        \u{1E}W\u{1E}p\u{1F}\u{9}\u{1F}\u{1F}\u{1F}9\u{1F}N\u{1F}c\u{1F}y \u{13} & ; ; Q f {!\u{14}\
-        !*!/!H!^!u\"\u{6}\"\u{1D}\".\"G\"_\"s\"}#\u{6}#\u{15}#*#7\
-        #O#S#]#i$\u{2}$\u{C}$\u{C}$\u{10}$\u{18}$\u{1C}$ $ $\"$'$)$,\
-        $2$B$K$Z$h$k$q$q%\u{0}%\u{9}%\u{1B}%\u{1F}% %\"%\"%&\
-        %'%'%>%O%^%d%t%w&\u{0}&\u{D}&$&%&.&@&T&j\
-        &{'\u{6}'\u{8}'\u{18}'$'/'B'B'J'K'Q'T'T'T'T'T\
-        'T'T'T'T'T'T'T'T'T'T'T'T'T'T'T'T\
-        'T'h'v'|(\u{8}(\u{A}(\u{A}(\u{A}(\u{1E}(\"(#($(0(0(5(7\
-        (?(B(I(I(_(f(t(v(v(z(|)\u{0})\u{F})\u{F})\u{16})\u{18}\
-        )\u{19})\u{19})\u{19})/)H)Z)k*\u{4}*\u{7}*\u{19}*0*G*T*m*~+\u{13}\
-        +)+>+O+W+n,\u{3},\u{1A},,,3,F,M,Z,d,d,{-\u{12}\
-        -'-<-T-Y-o.\u{1}.\u{16}.!.3.I._.u/\u{C}/\u{1F}/(/A\
-        /S/j/\u{7F}0\u{D}0 0.0?0F0F0H0N0N0V0W0X0^\
-        0`0b0c0o0{1\u{6}1\u{11}1\u{12}1\u{14}1\u{14}1*1117191<1=\
-        1=1>1@1@1Q1S1S1S1Y1Y1Z1Z1c1d1o1q\
-        2\u{7}2\u{A}2\u{D}2\u{D}2\u{D}2\u{11}2\u{11}2\u{12}2\u{15}2\u{15}2\u{16}2\u{16}2\u{16}2\u{16}2\u{16}2/\
-        2?2A2H2U2V2]2a2q2s2x3\u{5}3\u{13}3!313232\
-        3B3J3Q3]3]3b3c3i3i3i3z4\u{6}4\u{9}4\u{E}4\u{15}4\u{15}\
-        4\u{1C}4 4%4'4<4@4U4b4m5\u{1}5\u{1}5\u{C}5\u{19}5,555:\
-        5D5I5P5R5R5l5x5{5\u{7F}6\u{B}6\u{B}6\u{13}6\u{14}6\u{1F}6\u{1F}6(\
-        616:6C6M6M6M6W6]6_6r6t6{7\u{1}7\u{3}7\u{3}7\u{3}\
-        7\u{1B}7!7#7$7)7)7/747;7;7B7H7b7g7n8\u{8}\
-        8\u{9}8\u{E}8\u{11}8\u{1D}8\"8\"8#8#8'8)
+    /// All unique regions in the data, sorted. A region takes 3 bytes, padded with a space.
+    internal static let regions: StaticString = """
+        001419AD AE AF AG AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BN BO BQ BR BS BT \
+        BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CZ DE DJ DK DO DZ EA EC EE EG EH \
+        ER ES ET FI FJ FM FO FR GA GB GD GE GF GH GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU IC ID IE \
+        IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KP KR KW KZ LA LB LI LK LR LS LT LU LV LY MA MC \
+        MD ME MF MG MH MK ML MM MN MO MP MQ MR MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ \
+        OM PA PE PF PG PH PK PL PM PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SI SJ SK SL SM SN \
+        SO SR SS ST SV SX SY TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VI \
+        VN VU WF WS XK YE YT ZA ZM ZW 
         """
 
-    /// The number of bytes in each row of `languageRows`.
-    internal static let languageRowWidth = 2
+    /// The index of the first language of each 2-letter prefix, `(first letter - "a") * 26 + (second letter - "a")`.
+    /// The languages with the prefix `p` are at `languagePrefixStartIndices[p] ..< languagePrefixStartIndices[p + 1]`. The last element is the number of languages.
+    internal static let languagePrefixStartIndices: InlineArray<677, UInt16> = [
+        0, 22, 47, 66, 86, 101, 114, 139, 153, 174, 180, 201, 223, 247, 274, 292,
+        316, 325, 346, 367, 391, 411, 424, 443, 450, 469, 478, 498, 522, 545, 571, 595,
+        617, 639, 663, 685, 708, 732, 755, 780, 804, 826, 849, 871, 897, 921, 944, 968,
+        991, 1015, 1034, 1054, 1078, 1102, 1120, 1131, 1141, 1149, 1153, 1157, 1177, 1188, 1200, 1214,
+        1228, 1237, 1251, 1271, 1282, 1283, 1306, 1321, 1337, 1353, 1356, 1362, 1363, 1367, 1371, 1392,
+        1411, 1413, 1424, 1440, 1440, 1457, 1469, 1489, 1504, 1510, 1513, 1531, 1546, 1565, 1566, 1566,
+        1578, 1585, 1599, 1622, 1624, 1632, 1632, 1643, 1650, 1651, 1657, 1659, 1659, 1660, 1663, 1668,
+        1669, 1672, 1673, 1683, 1689, 1702, 1718, 1720, 1721, 1721, 1730, 1739, 1749, 1751, 1754, 1755,
+        1756, 1758, 1760, 1779, 1780, 1780, 1780, 1781, 1784, 1785, 1785, 1794, 1795, 1797, 1804, 1806,
+        1809, 1816, 1817, 1818, 1829, 1829, 1829, 1843, 1844, 1846, 1846, 1847, 1847, 1872, 1895, 1902,
+        1922, 1940, 1941, 1951, 1960, 1978, 1983, 1990, 2002, 2016, 2036, 2060, 2063, 2066, 2085, 2090,
+        2092, 2114, 2128, 2144, 2145, 2158, 2161, 2184, 2189, 2190, 2191, 2197, 2197, 2199, 2202, 2218,
+        2219, 2223, 2228, 2245, 2256, 2274, 2275, 2275, 2288, 2291, 2297, 2319, 2324, 2327, 2327, 2330,
+        2331, 2335, 2347, 2350, 2361, 2362, 2370, 2380, 2384, 2386, 2391, 2404, 2414, 2422, 2431, 2435,
+        2437, 2439, 2447, 2459, 2476, 2478, 2480, 2485, 2487, 2490, 2494, 2515, 2526, 2527, 2530, 2540,
+        2540, 2544, 2545, 2558, 2560, 2564, 2565, 2576, 2583, 2588, 2590, 2591, 2596, 2596, 2596, 2612,
+        2615, 2617, 2617, 2620, 2620, 2638, 2663, 2687, 2708, 2731, 2755, 2774, 2797, 2820, 2844, 2870,
+        2897, 2923, 2947, 2968, 2991, 3017, 3041, 3066, 3091, 3116, 3140, 3166, 3186, 3212, 3233, 3254,
+        3273, 3283, 3297, 3322, 3324, 3340, 3348, 3371, 3378, 3395, 3412, 3434, 3449, 3473, 3478, 3479,
+        3491, 3498, 3507, 3531, 3537, 3546, 3547, 3549, 3553, 3572, 3596, 3622, 3646, 3668, 3693, 3719,
+        3742, 3767, 3789, 3811, 3832, 3854, 3879, 3902, 3927, 3952, 3977, 3999, 4025, 4046, 4067, 4089,
+        4115, 4134, 4155, 4177, 4198, 4219, 4244, 4266, 4271, 4296, 4318, 4341, 4358, 4381, 4398, 4423,
+        4447, 4467, 4477, 4486, 4501, 4522, 4535, 4559, 4563, 4573, 4585, 4610, 4620, 4624, 4632, 4636,
+        4640, 4640, 4642, 4647, 4649, 4652, 4658, 4674, 4683, 4698, 4712, 4715, 4721, 4721, 4736, 4745,
+        4763, 4767, 4768, 4770, 4770, 4774, 4775, 4798, 4815, 4830, 4836, 4852, 4855, 4864, 4877, 4900,
+        4901, 4910, 4928, 4948, 4970, 4987, 4998, 5000, 5016, 5028, 5039, 5058, 5058, 5066, 5067, 5073,
+        5076, 5076, 5076, 5076, 5076, 5076, 5076, 5076, 5076, 5076, 5076, 5076, 5076, 5076, 5076, 5076,
+        5076, 5076, 5076, 5076, 5076, 5096, 5110, 5116, 5128, 5130, 5130, 5150, 5154, 5155, 5156, 5168,
+        5168, 5173, 5175, 5183, 5186, 5193, 5193, 5215, 5222, 5236, 5238, 5238, 5242, 5244, 5248, 5263,
+        5263, 5270, 5272, 5273, 5273, 5295, 5320, 5338, 5355, 5380, 5383, 5401, 5424, 5447, 5460, 5485,
+        5502, 5523, 5545, 5566, 5583, 5591, 5614, 5635, 5658, 5676, 5683, 5702, 5709, 5722, 5732, 5755,
+        5778, 5799, 5820, 5844, 5849, 5871, 5889, 5910, 5921, 5939, 5961, 5983, 6005, 6028, 6047, 6056,
+        6081, 6099, 6122, 6143, 6157, 6176, 6190, 6207, 6214, 6216, 6222, 6222, 6230, 6231, 6232, 6238,
+        6240, 6242, 6243, 6255, 6267, 6278, 6290, 6291, 6293, 6293, 6315, 6322, 6328, 6330, 6333, 6334,
+        6334, 6335, 6337, 6354, 6356, 6356, 6356, 6362, 6362, 6363, 6363, 6372, 6373, 6384, 6386, 6408,
+        6411, 6414, 6414, 6414, 6418, 6418, 6419, 6422, 6422, 6423, 6423, 6423, 6423, 6448, 6464, 6466,
+        6473, 6486, 6487, 6494, 6498, 6514, 6516, 6521, 6534, 6548, 6562, 6578, 6579, 6579, 6595, 6603,
+        6610, 6622, 6622, 6627, 6628, 6634, 6634, 6651, 6663, 6666, 6671, 6678, 6678, 6685, 6689, 6694,
+        6696, 6717, 6721, 6742, 6755, 6766, 6786, 6786, 6797, 6810, 6829, 6838, 6843, 6853, 6858, 6865,
+        6867, 6893, 6905, 6908, 6912, 6924, 6924, 6932, 6933, 6944, 6944, 6953, 6962, 6971, 6980, 6990,
+        6990, 6990, 7000, 7006, 7008, 7027, 7029, 7036, 7042, 7044, 7044, 7068, 7074, 7076, 7077, 7082,
+        7082, 7088, 7093, 7100, 7100, 7107, 7113, 7139, 7144, 7151, 7177, 7178, 7183, 7186, 7198, 7203,
+        7203, 7204, 7204, 7208, 7210,
+    ]
 
-    /// Language codes, sorted.
-    internal static let languageRows: StaticString = """
-        \u{1}&\u{5}b\u{9}b\u{D}l\u{11}l\u{15}D\u{1A}6\u{1D}l!l%l-l1\u{15}9\u{8}<\u{7}A\u{8}F\u{19}\
-        N\u{17}PSUl]la?i?\u{0}:\u{5}\u{12}\u{9}\u{15}\u{D}m\u{11}m\u{15}\u{D}\u{19}\\\u{1D}l \u{1B}%\u{12}\
-        2M5b9b=bAmDAI0M?QlU\u{12}X\u{4}]lameli?\u{5}\u{17}\
-        \u{9}b\u{11}0\u{15}?\u{19}W\"\u{18}4\u{C}9\u{16}AbD I7M\u{8}QdU!Z\u{19}\\\u{16}`\u{14}\
-        e\u{1C}i|\u{5}0\u{A}\u{F}\u{11}\u{15}\u{16}\u{B}\u{18}\u{14}\u{1C}}\"\u{18}%B)\u{12}1B9?=lE0I?\
-        P}Ub]\u{8}btdAil\u{0}'\u{4}}\u{8}\u{1D}\u{C}\u{8}\u{14}\u{3}-_1\u{15}6\u{1F}D\u{15}H}\
-        N\u{19}U\u{16}]lelil\u{2}&\u{8}\u{10}\u{11}l\u{15}b!0%l-l9b=bAlM[\
-        U0i?\u{5}j\u{9}b\u{D}b\u{11}l\u{15}l\u{19}?\u{1D}l!\u{E}$F(L-m1l5l9m\
-        =lE\u{15}IjM\u{15}QmU7Ym]z`Aemim\u{5}0\u{A} \u{1C}L!?%\u{12}\
-        -U2\u{B}5\u{12}9b<\u{1}A\u{12}HFMbR\u{19}\u{5}z\u{8}\u{6}\u{D}l\u{10}}\u{15}l\u{19}l\u{1C}x\
-        &^(a-b1l5B8l>;A?D\u{3}I?Q\u{8}]&ale\u{F}\u{6}\u{5}\u{1D}\u{5}\
-        %_8}]biB\u{1}0\u{9}?\u{D}?\u{11}b\u{15}:\u{19}b\u{1D}?!l%l.}1m>\u{4}\
-        A0ElJ N\u{B}QlU\u{15}XA]\u{10}j\u{19}\u{5}b\u{D}\u{14}\u{11}\u{12}\u{16}\u{19}\u{19}b }%l\
-        )m,u266 :#=?A?E\u{D}HAPAUz\\Lald}i\u{E}\u{0}L\
-        \u{5}\u{8}\u{9}b\u{D}j\u{15}j\u{19}&\u{1C}}&\u{16}*\u{A}-?5l9l=bAlE?IjLj\
-        QlU[Y?^``}d}h}\u{1}%\u{5}\u{17}\u{9}j\u{D}b\u{11}?\u{15}_\u{19}0\u{1D}-!l\
-        $A)l-b1U5B9b=\u{17}@FDFHFM\u{17}P}TLY\u{15}]bal\
-        e\u{12}il\u{6}\u{6}\u{9}l\u{E}\u{1D}\u{11}l\u{15}l\u{19}l\u{1D}l$})l-_1?5l9lJ \
-        M?P+a:i?\u{9}z\u{C}\u{18}\u{10}\u{17}\u{15}l\u{19}m\u{1D}? G%\u{8}*\u{19}.\u{19}2\u{19}6\u{19}\
-        9\u{8}=lB IlMlQBU\u{8}Y\u{8}^\u{19}a?e\u{8}il\u{C}A\u{11}T\u{1D}b-b\
-        5?9mI_Qsi\u{8}\u{0}\u{8}\u{C}%\u{10}}\u{14}}!\u{17}&\u{19})\u{8}-\u{8}1j9\u{14}=\u{7}\
-        B\u{19}D\u{7}I\u{8}L\u{16}U\u{8}Y&^\u{4}a\u{8}d\u{12}h\u{8}\u{0},\u{6}\u{17}\u{9}\u{D}\u{D}?\u{16}V\u{1D}b\
-        !j%?)\u{15},\u{3}1?9\u{8}=lHFM\u{15}Q%U\u{8}Y\u{E}ale?i?\u{5}l\
-        \u{9}\u{16}\u{D}j\u{11}m\u{15}l\u{1D}b%\u{12})\u{D}-m1m5m8\u{D}=\u{15}AmE?I\u{8}N\u{19}\
-        QmV\u{5}XA^\u{19}a\u{8}f im\u{5}z\u{D}!\u{11}z\u{1D}\u{5}\"'%l(\u{11}-l2 \
-        5b9l=bAlE?IlQkU?]?elh\u{1F}\u{0}A\u{9}l\u{10}\u{D}%\u{12}.)\
-        0\u{8}4}90=\u{8}MjQlV\u{5}Y\u{8}\u{4}F\u{9}l\u{D}b\u{15}\u{8}\u{1C}}!?%l,}\
-        5l8L=bI?M?Q\u{8}U?Y?]lale?\u{8}{\u{14}}\u{1D}\u{8}-\u{F}0}\
-        4&a_\u{1}\u{7}\u{5}l\u{9}\u{5}\u{D}j\u{10}}\u{15}b\u{1E}\u{B}  %b-b0\u{11}8 =s@\u{C}\
-        ElMmQmUbi?\u{0}~\u{8}\u{D}\u{11}[\u{1D}[5[9[=\u{15}Qmi[\u{0}A\u{5}z\
-        \u{9}9\u{D}?\u{16}\u{1D}\u{19}\u{15}\u{1D}\u{15}!\u{9})?0\u{15}9?=\u{17}@GH|M\u{15}UbY\u{15}]\u{15}\
-        `)e?\u{5}\u{5}\u{9}l\u{D}?\u{11}l\u{15}\u{E}\u{19}l\u{1D},%\u{15})\u{15}-\u{15}0M5\u{E}9l=\u{3}\
-        A\u{F}E\u{15}IlMbQbUbYl]\u{15}a\u{15}e\u{15}\u{5}\u{16}\u{A}\u{2}\u{11}?\u{15}\u{15}\u{19}l\u{1D}3\
-        !l%\u{12}(},}5l9b=lA\u{E}DLI\u{D}MbQ\u{E}UlYb]\u{15}eb\
-        j\u{2}\u{6}\u{2}\u{9}?\u{D}\u{17}\u{11}l\u{15}b\u{19}l\u{1D}\\\"\u{5}%|*\u{5},~1?6\u{A}9\u{15}>\u{A}\
-        B\u{17}F\u{1F}I\\N\u{17}Q\u{F}U\u{15}ZD]?a?d}h\u{15}\u{0}9\u{5}\u{D}\u{9}\u{15}\u{D}\u{15}\u{11}?\
-        \u{14}F\u{19}l!\u{5}%?(\u{17}-l6'=lA?E\u{10}JlN\u{A}Q\u{12}U?Y\u{12}]?\
-        b\u{5}elj\u{17}\u{6}\u{5}\u{8}F\u{D}\u{16}\u{11}\u{15}\u{15}?\u{19}\u{F}\u{1D}?!l)\u{15}1\u{F}5\u{15}:\u{F}=\u{3}\
-        A\u{15}FgM\u{16}P\u{15}Vu^DamdFhF\u{0}8\u{5}b\u{9}?\u{C}F\u{10}F\u{19}\u{15}\u{1D}B\
-        %m)\u{15}8\u{15}=3@\u{15}DFIBMmQzUbY?\\F`Ue?i?\u{4}F\
-        \u{8}F\u{D}?\u{10}F\u{14}\u{15}\u{19}l\u{1D}l ;$F(G1l4\u{14}:\\<FA?E?IR\
-        M\u{15}PFTFY?]?e\u{E}i?\u{2} \u{4}}\u{9}\u{3}\u{12}\u{A}\u{15}l\u{19}9\u{1D}l-m1b\
-        509b=lA\u{E}ElIlQlUBY0]\u{15}`FdFi\u{E}\u{5}\u{E}\u{8}}\u{D}l\
-        \u{1A}]\u{1D}9!l%&(F-l1l4\u{C}9?=\u{F}AlIlM\u{0}R\u{2}U\u{15}Z\u{A}\
-        ]\u{12}amd}il\u{5}b\u{D}\u{15}\u{11}m\u{19}\u{E}\u{1D}\u{F}!\u{15}& )\u{F}.u1?5\u{15}9?\
-        =\u{15}A\u{E}E\u{8}I?MmQ\u{E}UmYb]\u{10}b\u{F}ebi?\u{5}\u{D}\u{9}z\u{D}\u{D}\u{11}?\
-        \u{15}9\u{19}?!L%\u{E})?.<6\u{5}9m=\u{5}AzElI\u{16}M?RjXz]m\
-        ame\u{5}i?\u{1}T\u{5}b\u{9}\u{E}\u{D}l\u{11}3\u{15}\u{F}\u{1A}\u{1}\u{1D}\u{E}!l&\u{A}(G-l1\u{E}\
-        5R9l=\u{15}AlETI\u{17}M`UlY\u{15}]\u{10}alil\u{0}+\u{5}?\u{9}\\\u{D}m\
-        \u{11}?\u{15}?\u{19}?\u{1D}5%\u{E})m. 55:\u{16}=mAlE?J LFU?Y?\
-        ]la\u{E}e\\i\u{15}\u{2}t\u{5}j\u{9}G\u{15}\u{15}\u{19}\u{3}!\u{E})l-\u{10}1b5b9l=T\
-        AlElI\u{8}R\u{5}V\u{17}Y0]la\u{3}e\u{F}iT\u{6} \u{D}\u{15}\u{11}\u{F}\u{15}l\u{1D}? A\
-        %l)\u{E}-_0}5l=?A?E?ImMmP}UlY?]l`Fd,\
-        i?\u{5}\u{5}\u{9}?\u{D}\u{5}\u{11}\u{15}\u{19}3\u{1E}\u{B}$\u{D}*\u{2}-\u{F}1l5\u{15}=\u{15}AbE?I?\
-        MlQ\u{15}U\u{E}Y\u{12}]babi\u{15}\u{1}+\u{4}F\u{8}n\u{D}:\u{10}G\u{19}\u{E}\u{1D}\u{7} \u{15}%\u{15}\
-        * ,\u{17}1\u{B}5\u{E}9\u{18}>sA?ElIzM?QbV\u{1F}Xu\\p`Fel\
-        il\u{0}\u{7F}\u{5}?\u{9}\u{6}\u{E}\u{2}\u{15}\u{15}\u{19}b \u{3}%\u{15})b,\u{15}1b5?9\u{17}>\u{A}A3\
-        ELIbM\u{15}PLU?Y3]&abe\\\u{5}b\u{D}\u{15}\u{10}*\u{15}b\u{1A}\u{A}\u{1D}\u{12}!\\\
-        %?)?4*9m=mAlE\\J M?QbUbXH]ma?e?i?\
-        \u{4}A\u{A}\u{A}\u{E}%\u{12}\u{B}\u{15}\u{D}\u{19}\u{E}\u{1D}?!\u{16}%\u{10})b-l5\u{15}:\u{1}=lA?El\
-        MbQlU\u{E}Yl],abf\u{1}ib\u{6}\u{A}\u{9}5\u{D}z\u{11}z\u{15}?\u{1A}\u{A}\u{1D}\u{15}!b\
-        &\u{5})b-?5\u{15}9l>\u{A}E\u{F}H}Q?U?Z\u{1D}]ba\u{10}emi?\u{5}_\
-        \u{9}(\u{E}'\u{11}l\u{16}<\u{19}l\u{1D}]!\u{15}&\u{1D})\u{3}-l1\u{E}5l=&A?E\u{3}Ib\
-        M\u{E}Q\u{15}U0]\u{E}a\u{16}e\u{3}i\u{10}\u{5}z\u{A}\u{5}\u{D}5\u{19}l\u{1D}\u{E}!l$}(}1\u{3}\
-        4?8}=bA\u{15}EbM\u{15}V8Z\u{A}]Til\u{5}m\u{9}\u{15}\u{D}b\u{11}?\u{15}l\u{19}b\
-         G%\u{E})b-\u{16}1?4}8KAbIlMbY\u{15}\\Galil\u{5}L\u{9}?\
-        \u{D}R\u{11}\u{18}\u{15}T\u{19}l!l&r)\u{C}-c1?5\u{E}9?=\u{E}A?E?H}R)\
-        U?Y\u{15}]baTebib\u{1}%\u{5}7\u{9};\u{D}7\u{12}\u{19}\u{16}\u{2}\u{19}\u{D}\u{1D}s!j)\u{7}\
-        -71V5_9l=\u{7}A\u{7}EBJ\u{1D}M\u{7}Y\u{7}]\u{7}a\u{7}e\u{D}i\u{7}\u{9}\u{17}\u{D}\u{17}\
-        \u{11}\u{17}\u{1D}\u{17}%!)\u{5}-m1U:r=bEbIjMjQjUjY\u{17}]me\u{17}\
-        \u{D}j\u{11}\u{8}\u{15}]\u{1D}b!b)92\u{17}5\\=[@0J\u{7}\u{16}k\u{19}B F$V(F\
-        4G8F<[Ibh,\u{0}A\u{6}\u{19}\u{9}m\u{1D}s-U9bQbeU\u{5}b\u{11}b\u{1D}b\
-        5U\u{5}l\u{D}m\u{1E}\u{18}.s\u{1}8\u{9}\u{17}\u{11}[\u{19}[\u{1C}\u{1C}\"\u{19})[-)2\u{19}4A:\u{19}\
-        >\u{19}A\u{D}E[H4Qj]]`Gf\u{19}i[\u{5}?\u{9}\u{5}\u{E}\u{19}\u{15}b F5D9\u{8}\
-        A[I_^\u{19}f\u{1D}\u{4}\u{E}\u{16}\u{1F}\"\u{19}$A,z439l=jA\u{18}MwYld[\
-        \u{8}\u{C}1b5<9U=0F\u{A}IlM_PAV\u{19}Z\u{16}a\u{15}ebi7\u{5}b\u{D}\u{D}\
-        \u{15}[ \u{15}%0)U-B106\u{19}=[QUUm\\Ae[\u{6}\u{1F}\u{15}\u{3}\u{1E}[%\u{17}\
-        1?>\u{1F}IUMDR&\u{6}u\u{9}U\u{E}\u{1F}\u{1D}\u{16}!U%j-U1[@[E\u{15}M?\
-        Q[]Ua-\u{1}+\u{4}}\u{9}[\u{D}[\u{11}j\u{15}\u{17}\u{19}!\u{1E}r!G)[-[2\u{19}6\u{19}\
-        =\u{D}@6F\u{19}QjV\u{2}aji[\u{5}[\u{9}j\u{D}j\u{1C}S%f90=\u{3}MmUj\
-        a\u{16}ej\u{11}\u{16}\u{0}1\u{5}&\u{A}\u{1C}\u{E} \u{12}\u{19}\u{19}\u{17}\u{1D}\u{D} C&\u{6}(1,10141\
-        9[>\u{19}D{M{P{YB^\u{1F}a\u{D}ebj\u{19}\u{1}\u{1D}\u{5}[\u{9}o\"<)U.\u{2}\
-        6\u{19}=[@[N\u{19}R\u{19}YU\\1eUj\u{19}\u{5}[\u{E}\u{19}\u{12}G\u{15}[\u{1C}+!U1[\
-        6\u{19}8G=\u{17}A[MmRgU[fgi[\u{0}A\u{6}\u{1F}\u{9}\u{17}\u{D}[!G%\u{17})j\
-        -i1\u{8}>\u{1D}B\u{19}Q[TrY\u{15}a[e[\u{0}A\u{1D}B9[\u{6}\u{17}\u{9}]\u{10}1\u{16}\u{17}\
-        \u{1D}\\R\u{2}!b\u{1}-\u{5}[\u{9}\u{7}=m [,^9[QU\u{1}\u{1F}\u{6}\u{A}\u{D}l\u{11}l\u{15}\u{15}\
-        \u{1D}0!l&\u{A})|.\u{19}1G5b=UDFHAM\u{12}V\u{A}YG]m`}i?\
-        \u{5}T\u{9}b\u{11}b\u{15}?\u{19}?\u{1D}T%b)\\0}5b9?=bAbE\u{15}QTUT\
-        Yb]Tel\u{C}\u{B}J\u{1E}\u{4}}\u{12}\u{5}\u{15}\u{10}\u{1E}\u{F}%l(}9\u{5}<AH}MT]?\
-        \u{1}\u{1E}\u{D}|\u{11}l\u{15}L\u{18}\u{D}\u{1D}b \u{15}%?2\u{19}5?9\u{D}E\u{F}H,M\u{8}Yli\u{E}\
-        \u{5}0\u{9}T\u{D}m\u{11}\u{3}\u{15}l\u{1D}l!b%\u{3}-\u{F}0\u{17}8}I\u{D}M\u{3}P}\\}al\
-        il\u{1C}}$G0}4z8V<VH}N\u{17}T}Y_\\G`}\u{5}l\u{A}\u{5}\u{D}\u{12}\
-        \u{12}\u{5}\u{18}}\u{1D}G![%\u{15})?1|:\u{5}=bB\u{5}IbMBU^^\u{5}b e?\
-        i\u{E}\u{4}}\u{8}}\u{E}\u{A}\u{10}}\u{15}`\u{18}}$}(}.\u{4}5T8}=?H}Ul\\}\
-        \u{6}s\u{1D}b-?I\\N\u{5}a\u{15}\u{1C}A5<9B\u{5},\u{9}T\u{D}l\u{10}}\u{15}\u{15}\u{1A}4\u{1D}\\\
-        ,\u{15}0\u{15}5\u{15}=\u{15}I?M?U?Y\\\\}a]e?\u{5}?\u{11}l\u{16}\u{17}\u{1C}<%?\
-        )\u{12}-?9\u{3}=\u{E}IlQ?V<Z<]?e\u{8}\u{5}l\u{9}l\u{D}\u{16}\u{16}\u{17}\u{19}l!b\
-        $F-?1l9l=\u{E}A\u{5}IzM\u{3}QbZ(]\u{15}`Le0A\\\u{D}q\u{16}v\
-        \u{1D}\\%b0}9?=\\DGLLQdV\u{16}dG\u{9}\u{1E}!G&\u{A}-b9?>D\
-        ET\u{5}\u{16}\u{9}\\\u{11}\u{D} }%T-T5T=TA\\I\\MTQTUTdG\u{5}\u{15}\
-        \u{8}V\u{D}l\u{15}m\u{19}_\u{1D}G F%l-l1m5d9?=mA?E?I\u{15}LG\
-        U\u{16}Y?]?aTemi\u{15}\u{2}o\u{5}l\u{5}b.DI&N)T}]ld}hG\
-        \u{5}\u{3}\u{8}}\u{10}}\u{1D}m%\u{12}5T8}>\u{2}IbU\u{3}d}\u{2}s\u{5}b\u{11}b\u{14}}\u{1E}\u{A}\
-        2s9\u{E}\u{4}}\u{D}?\u{1D}b-m=\u{10}I\u{12}UGHSd7\u{1}0\u{5}b\u{15}\u{E}%b\u{5}\u{12}\
-        1D6\u{17}=bdIUbA?QlYl\u{5}9\u{5}b\u{15}b\u{1D}?%b1\u{1}5\u{15}=]\
-        AbIbdk\u{0}S\u{15}l-l5b=GUl\u{5}b\u{9}?\u{15}/\u{1C}G%l5[9\u{15}\
-        AiN\u{19}TF]?a+i\u{15}\u{2}\u{19}\u{5}l\u{9}G\u{E}\u{1F}\u{11}?\u{18}A A1s5-9b\
-        =?ElI?Yb]bas\u{2})Q\u{12}%b\u{6}g\u{1E} !b%l. H}M\u{16}\
-        Q?]?\u{1}%\u{15}\u{7}\u{1C}O \u{D}&\u{19}5\u{12}N\u{19}V\u{19}em\u{1}\"\u{9}b: =\u{15}Il\
-        MbPhUbabi?\u{1}%\u{11}[\u{14}A!b8A=\u{15}Q%\u{6}\u{19}=G\u{5}b\u{15}b\
-        \u{0}\u{D}\u{5}l\u{9}5\u{11}l\u{19}z\u{1D}l!b%l)l-\u{15}1\u{15}5b95B\u{2}IzU?\
-        a%d\u{D}h\u{D}1mJ\u{5}\u{2}\u{2}%l5TJ\u{A}\u{1}'\u{4}\u{17}\u{15}b\u{19}y1mB\u{17}Ib\
-        Q}]l\u{1}(-bYe\u{6}\u{19}!?%b1\u{15}8}I\u{E}f&A\u{15}TF\u{A} \u{1E}&\
-        &\u{A}\u{1}*\u{11}\u{5}%l5\u{E}9\u{5}IlN\u{16}\u{15}5Ml\u{1}+\u{E}\u{19}\u{11}?-\u{1E}5+=+\
-        A+ElI\u{1E}M\u{1E}R \u{8}\u{5}\u{12}!\u{15}\u{5}\u{19}3!`&\u{A}5b9\u{8}E`IDR \
-        U\u{E}YbelI|\u{5}_\u{15}^\u{1}d\u{1}@\u{5}0\u{A}\u{A}\u{D}B\u{11}m\u{16}\u{1D}\u{19}l\u{1D}Q!l\
-        %l)l-?2\u{F}5l8[=lAlFDIlLVQlVk]la&e?\
-        \u{5}\u{F}\u{8}}\u{10}}\u{15}l\u{19}l\u{1D}\u{F}!\u{5}%?*D,F0V4F:\u{5}A\u{F}E\u{F}Ib\
-        M\u{5}T}Y\u{F}\\}a\u{5}ebh\u{D}\u{D}l\u{10}}\u{19}41.9lI/R\u{1D}\u{1}-\u{A}D\
-        \u{C}}\u{11}l\u{15}b\u{19}b\u{1D}m }%\u{F}(}.\u{A}1&6\u{A}9l<AF$IlP}\
-        Ub`F\u{5}b\u{9}l\u{D}L\u{11}b\u{19}?\u{1D}b!\u{D}%?*\u{B}-b1bE\u{F}M?Y,\
-        ]bb\u{3}e\u{E}hL-l\u{5}z\u{9}L\u{10}}\u{14}}\u{1C}\u{15},}1lQlU\u{12}]l\u{4}\u{11}\
-        \u{D}-\u{14}G-U9z>lH\u{15}MlRv\u{4}}\u{9}b\u{E}&\u{11}\u{15}\u{15}\u{12}\u{1C}\u{15} }1I\
-        5l8AAlF\u{1F}J\u{1F}M\u{15}Q\u{D}a\u{E}d}i\u{15},\u{15}4}90H}T\u{15}\u{5}l\
-        \u{11}l\u{15}\u{15}9b<}A3V&\u{1}%\u{9}b\u{E}\u{A}\u{10}A \u{3}*\u{A},\u{D}0}=bIL\
-        V\u{A}]b\u{4}}\u{9}z\u{11}b\u{1D}l!\u{1E}0v5\u{15}9\u{15}H}UlXLb\u{17}f,ib\
-        \u{1}s\u{5}\u{3}\u{9}B\u{D}%\u{11}\u{15}\u{15}b\u{1E}\u{B}!b$})\u{12}-\u{B}0}5l8}E\\H}\
-        QlUl]\u{7}i\u{F}\u{5}\u{12}\u{9}\u{17}\u{D}l\u{11}\u{12}\u{16}s\u{18}L\u{1E}\u{17}!\u{1E}%l(F,F1L\
-        8F=(A?E?I?MdPPU\u{15}Y\u{12}^\u{17}a\u{E}f\u{A}\u{5}b\u{15}09l\u{5}b\
-        9\u{8}J\u{A}\u{4}F\u{9}L\u{C}S\u{11}b\u{1D}l!b%z)L5\\ElH\u{7}M?P,TL\
-        YL]laleLil2\u{2}9l=\u{F}Al]\u{11}\u{5}\u{8}T}\u{0}V\u{5}b\u{9}\u{8}\u{D}\u{17}\
-        \u{11}\u{12}\u{14}}\u{18}}!\u{17}%\u{7}-&2\u{19}5\u{17}9\u{8}=\u{17}@}EsI0Q\u{18}V\u{1D}]\u{5}\
-        a\u{3}iG\u{1}A\u{5}s\u{D}\u{8}\u{15}l\u{19}l)\u{8}2\u{A}5b8}=\u{8}A\u{8}HGMld}\
-        \u{5}\u{12}\u{9}b\u{C}\u{15}\u{11}&\u{16}\u{17}\u{18}\u{15}\u{1D}b%\u{D})\u{B}4}9bJ\u{18}P\u{3}T}\\}a0\
-        a\u{12}\u{9}l\u{10}}\u{15}b\u{18}}\u{1D}\u{F}%\u{15}1&5i9:<GI\u{7}d}ib\u{5}|$\u{D}\
-        9?\u{1}b\u{6}\u{19}\u{C}\u{D}\u{11}?\u{15}&\u{1D}0!l%\u{D})B,[2\u{1F}5l:\u{17}=lA?\
-        F\u{17}HLM\u{D}Y\u{E}^\u{19}a\u{D}f\u{17}h\u{3}\u{5}\u{E}\u{9}b9|<aV\u{F}![dL\u{0}a\
-        \u{12}\u{A}\u{1D}?\"\u{17}%\u{D}5\u{E}5^]l%lJ\u{2}el\u{0}F\u{5}b\u{9}j\u{12}\u{19}\u{18}E\u{1D}b\
-        !l&c)\u{15}-?1m=\u{B}I\u{8}R~^ a\u{8}%?\u{6}\u{17}\u{15}\u{E} \u{B}-l\u{5}l\
-        \u{8}F\u{12}\u{1F}QUTe\u{5}\u{16}\u{9}T\u{12}K\u{1A}\u{1F}(-5\u{16}8fA\u{16}D-IBM\u{16}Ql\
-        U?Z\u{1F}]\u{16}e\u{16}i\u{16}\u{5}\u{15}\u{10}\u{15}\u{14}F\u{1C}z!\u{B}%\u{16}(g4[9m<\u{15}N\u{4}\
-        \u{1}l\u{5}z\u{9}l\u{C}F\u{11}b\u{15}b \u{14}&\u{19}(F0z6\u{5}=\u{E}B\u{19}J\u{A}QlY?\
-        \\YdF><\u{1}<\u{5}B\u{D}l\u{16}\u{1F}-?5\u{16}>\u{1F}@}RaUB]la\u{8}h\u{D}\
-        \u{9}\u{1E}8[L\u{14}\u{1}=%?=\u{17}N\u{17}U?b~\u{1}>\u{9}j\u{D}\u{B}\u{11}?\u{15}[\u{19}l\u{1D}j\
-        !\u{14}%l-?1l5\u{E}B\u{19}I\u{D}M[PGUjY[]?ajdahA\u{D}=\
-        \u{15}[-_9?Y[\u{5}\u{12}\u{E}\u{19}=b\u{0}&\u{5}\u{15}\\&\u{1}^\u{2})%_9lIl\u{5}\\\
-        \u{9}b\u{10}}\u{15}b\u{1D}m\"\u{1F}1m5b9bIbU?eb\u{5}\u{5}!bI\u{17}\u{1}?\u{5}G\
-        \u{9}B\u{D}b\u{11}\u{5}\u{15}b%lJ\u{5}MbR\u{F}Ub\u{1}\"\u{5}m\u{9}m\u{16}\u{B}\u{1A} -m5\u{10}\
-        Umem\u{1}b\u{9}b\u{15}b\u{1D}l1b5l9\u{7}=lN)]b\u{9}?%bA?\\}\
-        \u{2}\u{7F}8}\u{D}b\u{15}b)\u{5}9bMb\u{2}\u{19}!b%b-b1b=bAbH}Q\u{D}\
-        Yb]bb\u{18}j\u{17}\u{5}?\u{A}'\u{1C}}%\u{16}-m5\\=mAmU?Yb%l2\u{19}\
-        9l=lI?MDR\u{5}f.\u{1}?\u{9}\u{17}\u{1E}\u{19} A)\u{17}9m=lAjR<\u{2})\
-        HLUl^\u{19}%l=lUj]b\u{15}?!?%b.\u{17}9\u{8}Vga?em\u{1}C\
-        \u{5}l\u{D}j\u{11}m!b%b,\u{3}5?:\u{17}=bQ<U\u{15}\u{1}D\u{9}m\u{11}?\u{15}\u{7}%m\
-        ,b0A5b=\u{7}IlMbQmYm]ba?emi7\u{0}15\u{16}\u{9}mYm\
-        \u{0}a-m5l=?Ml\u{D}[17\u{5}b=\u{15}a\u{10}!w5bIbib\u{0}j\u{5}\u{8}\
-        \u{9}b\u{D}7\u{10}\u{9}\u{15}l\u{19}b!\\)z-\\1?5F8}<}E?M_P\u{3}U?\
-        a?d}i_\u{14}a$})?-l5b8\u{11}>)I?Q\u{8}U\u{15}\\}PC\u{6}u\
-        \u{1C}\u{15}PA\u{9}j\u{14}G\"\u{1F}%?-\u{12}1?9bIbQlV\u{A}\u{9}\u{E}\u{14}M-b=\u{15}\
-        %\\\u{0}d\u{5}\u{15}\u{9}b\u{D};\u{11}b\u{15}b\u{1C}}1l5\u{15}R\u{17}U\u{16}Y!e\u{16}\u{14}XIb\
-        \u{5}?6<=lUb\u{15}|\u{5}l\u{9}b\u{E}\u{17}\u{11}?%b0G9UI0Mb]la[\
-        \u{6}c\u{10}\u{15}\u{1C}}%b)&0FLF\u{9}\u{E}\u{11}\u{12}\u{1C}\u{15}I\u{7}]T\u{4}cHaIj\u{6}\u{1F}\
-        \u{8}aIbQbV\u{1D}\u{5}\u{8}\u{9}b\u{11}\u{12}!b$}-b0G5|:D=bA\u{8}I\u{8}\
-        Q\u{1F}Ub]bfD\u{1}?\u{11}?:\u{4}\u{1}?%0\u{6}t\u{14}af\u{A}\u{0}M\u{4}D\u{9} \u{D}U\
-        \u{11}b\u{1D}\\!\u{F}%b)b-m5G=T@AEjY\u{8}\\(a?e\u{8}\u{4}}\u{9}\u{8}\
-        \u{D}\u{8}\u{10}A\u{14}}\u{1E}u!\u{17}%?)\u{E}-l2\u{A}5l9\u{F}>\u{5}B\u{B}ElI&M,\
-        QlT\u{15}Y?]lald\u{13}ib\u{4}A\u{9}l\u{D}b\u{11}?\u{15}b\u{19}b\u{1D}b!b%b\
-        )9.(1l5\u{F}:\u{18}=lA|EbMbQlV\u{17}Y\u{E}]\u{E}d\u{7}j\u{17}\u{4}}\
-        \u{E}\u{17}\u{10}}\u{16}\u{17}\u{19}l\u{1D}\u{E}\"\u{B}&\u{18}*\u{18}-_1b5b:(AbD,IMRr\
-        ]?abe?i\u{15}\u{5}\u{1A}\u{9},\u{D}|\u{12}\u{17}\u{16}\u{19}\u{1A}\u{B}\u{1D}|!l%?-71\u{E}6\u{F}\
-        9\u{15}>\u{18}J\u{A}MbPAV\u{B}Z6]l`Ffkib\u{4}p\u{8}F\u{E}k\u{10}p\u{16}g\
-        \u{19}B\u{1C}p\"6&g,F1\u{15}4\u{D}9\u{15}=\u{12}@FDFHFLFTFYB]B\
-        `FdFi\u{3}\u{1}\u{E}\u{5}\u{12}\u{9}?\u{15}?\u{19}l(G-\u{8}0}=|A\u{8}E?I?L}\
-        QbUlY?]?a?fv\u{5}B\u{A}f\u{D}?\u{11}?\u{15}?\u{1A}q\u{1E}t!?)b1l\
-        8F</A?ETIBMlR;TzXA\\\u{15}a\u{E}e\u{E}il\u{1}G\u{6}\u{A}\u{9}|\
-        \u{E}\u{19}\u{11}\u{15}\u{16}\u{A}\u{18}G\u{1D}?!l)l1b4A>\u{19}@GE?MlQlV\u{13}Z\u{17}\
-        ]laBe?j\u{17}\u{1}^\u{5}?\u{9}7\u{D}?\u{11}l\u{15}?\u{1C}u A%z(~-?0G\
-        6\u{1F}8}<FB<F\u{19}I?MlRrV\u{19}aleljs\u{0}=\u{5}b\u{9}?\u{D}l\
-        \u{11}b\u{15}3\u{1A}u\u{1D}m s&\u{17})\u{15}-z1?5b=|@}E\u{E}IbMbPG\
-        UbY?]\u{10}a?d}i\u{D}\u{1}1\u{6}\u{19}\u{9}[\u{D}\u{15}\u{10}}\u{14}G\u{1A}\u{A}\u{1D}m!l%?\
-        (\u{D}-b1m5l9G=bAlElHGMnQlULZ ]?ale?\
-        i?\u{0}n\u{5}0\u{8}z\u{D}\u{16}\u{11}m\u{15}\u{15}\u{19}l\u{1D}l!l%b(F-m1m5B9l\
-        =lA\u{15}E&MlQ?UlY\u{8}]\u{E}alebh\u{D}\u{0}p\u{5}b\u{9}m\u{11}?\u{15}m\
-        \u{19}9%b)7.\u{1}1?5\u{8}8F>\u{1}A\u{15}E\\IlM\\Q\u{8}U3Yl]^\
-        a?e\u{E}i\u{3}\u{0}q\u{5}l\u{D}b\u{11}?\u{16}\u{5}\u{19}b\u{1D}\u{17}!\u{10}$A,F1l>\u{18}Al\
-        E,M)Q\u{15}V\u{A}Yb]bf\u{19}il\u{5}b\u{D}\u{17}\u{11}?\u{15}L\u{19}l\u{1D})!0%?\
-        )\u{8}-b1\u{E}6\u{1F}9\u{8}>\u{B}E?IlM?PAU?]laldAj\u{18}\u{5}l\
-        \u{9}l\u{D}l\u{12}^\u{15}m\u{19}l\u{1D}\u{3}\"\u{17}%l)l-\u{5}1l5\u{12}:'=LB\u{A}E\u{8}\
-        I\\M3Q\\V&Y?]la\u{15}dLj&\u{1}b\u{4}G\u{A}\u{19}\u{C}A\u{12}\u{F}\u{15}\u{8}\u{1A} \
-        !b&\u{1})m,A1w9L=LAbHnN\u{5}Q`TFXn]Lb\u{2}d~\
-        i?\u{0}#\u{A}\u{17}\u{D}m\u{11}l\u{15}l\u{19}\u{15}\u{1D}z!\u{1E}%l)l.\u{19}1l5b9m=b\
-        A\u{F}EbIlMLQ\u{3}V;Y\u{E}^<a?hF\u{6}\u{1F}\u{8}L\u{D}b\u{10}}\u{14}G\u{19}\u{E}\
-        \u{1C}}\"\u{A}%?)\u{12}-l0\u{D}5l9\u{8}=lBKEmM?Q?U\u{E}Z\u{1F}^\u{19}\
-        a\u{8}e\u{E}i^\u{2}\u{13}\u{9}b\u{D}?\u{11}l\u{15}l\u{18}u\u{1D}b!b%\u{8}*\u{17}-?1b4A\
-        9$=lAlE\u{8}M0Q\u{D}V\u{19}Y?]\u{F}`}d}i\u{14}\u{0}A\u{4}A\u{9}?\u{D}l\
-        \u{11}?\u{15}\\\u{1A}\u{A}\u{1D}l!?&\u{A})\u{15}1U5\u{15}9\u{17}=?A?F<I?R<Y?\
-        ]?`\u{15}dki?\u{1}-\u{5}\u{8}\u{9}b\u{D}\u{10}\u{11}z\u{15}?\u{19}z\u{1E}\u{A}!?%\u{17})l-\u{D}\
-        1b5^9^=lA\u{12}I?M\u{E}Q?U\u{15}Z\u{A}^\u{4}`Fdzhz\u{5}l\u{9}\u{12}\
-        \u{D}&\u{11}\u{6}\u{1A}<%\\*\u{A}.<6r9\\=\u{8}@\u{15}E?IlQlYB]la\u{10}\
-        f\u{1F}il\u{0}<\u{6}\u{17}\u{9}m\u{D}l\u{11}?\u{15}0\u{19}\u{12}\u{1D}l\"\u{19}%\\)m-m2\u{19}5\u{F}\
-        9m=?F\u{A}I\u{8}M\\Q?TkXG\\Faleli\u{8}\u{5}\u{3}\u{9}?\u{D}\u{12}\u{11}?\
-        \u{15}l\u{19}?%\\-z1?5?9Z=,A?I\u{15}M\\U?Y?]\u{8}a?e\u{E}\
-        i?\u{2}\u{1B}\u{5}m\u{A}+\u{D}[\u{10}a\u{14}F\u{1E}\u{17} \u{15}%Z*\u{18}1\u{E}6'9bB\u{A}F\u{1F}\
-        I0N\u{B}U?]?aBil\u{1}N\u{9}l\u{14}A\u{18}F%\u{15}*u1m4F9J<u\
-        ElHGR\u{1F}UlYl]?a?d}h}\u{D}?\u{11}?\u{15}?\u{19}? z1?5l\
-        BpE?M?\u{5}\u{12}\u{9}b\u{11}b\u{1D}b!b%\u{10})b-b1b53:)=bAb\
-        Eb\u{5}\u{E}\u{A}'\u{D}\u{7}\u{11}\u{E}\u{15}\u{3}\u{19}0\"'%l)\u{E}-l1\u{E}5\u{15}:\u{7}=\u{15}B*\
-        ElIlM\u{E}QlUlY?]?a?e?hA\u{5}\u{15}:)\u{2}\u{18}\u{5}z\u{9}z\u{1E}\u{18}\
-        \"\u{1F}%?. 1z5\u{E}9&>\u{5}E0IzQlUzi\u{E}\u{6}\u{1F}!?%\u{16}4G\
-        9\\N`R U\u{16}\u{1}d\u{6}\u{1}\u{9}l\u{D}\u{16}\u{11}l\u{15}\u{E}\u{18}G\u{1D}0!l)D-\u{E}1\u{D}\
-        =?A0E&ILN-U|YO]?a?e\u{F}i\u{E}\u{4}}\u{15}?%?1?A?\
-        \\}`}\u{6}\u{F}\u{9}G\u{E}\u{1F}\u{11}\u{8}\u{16}\u{18}\"s$\u{D})\\1l4}: =GJ\u{5}MG\
-        R\u{19}T}f\u{5}\u{5}b\u{9}]\u{D}3\u{11}D\u{15}l\u{19}l\u{1D}?%\u{10}(}-\\1l5?:\u{A}\
-        B E?Uza(\u{5}3\u{A} \u{C}}\u{11}|\u{16}\u{A}\u{19}?\u{1D}l G%\u{E})?-B2 \
-        :k=DA\u{15}E?I?V Y(^\u{19}a\u{15}e?\u{1}\u{E}\u{5}\u{F}\u{9}^\u{11}?\u{1D}>!\\\
-        %l(}1\u{F}5l: M\u{15}Ub\\}i\u{E}\u{0}u\u{5}?\u{9}\u{3}\u{D}m\u{15}?\u{1D}\u{E}\"\u{5}\
-        %\u{12})l.\u{1}1\u{E}5L9Z=\u{E}AbE\u{E}I\u{12}MlR\u{5}V\u{19}]\\a?dG\
-        j'\u{6} \u{15}?9U>Kb\u{5}J\u{5}\u{5}\\\u{C}\u{D}\u{1C}}%G,\u{15}0\u{D}5G9?=|\
-        Q?Z j \u{4}\u{D}\u{10}a\u{15}\u{E}%U6\u{18}IlL\u{15}\u{1}M\u{C}\\\u{1D}O\"\u{18}%?9\u{8}\
-        =GMGU?\u{1}\u{E}\u{5}\u{E}\u{E}\u{18}\u{11}w\u{16}'\u{19}l [&\u{19})\u{E}.s2\u{5}4z:'\
-        =GA,E\u{19}I?MBR\u{19}TGX\u{14}]\u{15}eGh\u{D}\u{1}O\u{6}\u{F}%J-z1\u{E}\
-        U?\u{5}\u{E}\u{15}?\u{1D}G\"\u{1F}2r6p>\u{5}Q?^ 5l\u{6}s:' \\2 9U\
-        j\u{13}\u{5}[\u{9}[\u{11}?\u{15}b\u{19}\u{15}\u{1C}F$F)[-?5792E[MGQ[U[\
-        Y\u{8}]0a?i[\u{5}m\u{9}m\u{D}\u{8}\u{11}m\u{19}~!l%m)\u{8}-l1\u{8}5\u{10}9\u{17}\
-        =\u{15}A\u{17}ElI\u{17}MmQmUbY3]lald\u{15}i[\u{5}s\u{9}j\u{D}l\u{11}j\
-        \u{15}[\u{19}j\u{1E}\u{1D}\"\u{1D}%l)b,z1\u{17}5\\:\u{A}=[A\u{15}ElIlM\u{15}Q\u{15}\
-        U\u{15}Yl^\u{A}a\u{F}elil\u{5}b\u{9}l\u{D}l\u{11}\u{15}\u{14}\u{19}\u{18}A\u{1E}\u{A}!m%\u{E})\u{E}\
-        -\u{E}5\u{E}9\u{F}A\u{E}E\u{E}I?MlQ\u{10}U\u{10}Y[]\u{10}`LdLi\u{8}\u{5}\u{15}\u{9}l\
-        \u{C}}\u{11}l\u{15}l![)?-l1\\4}:\u{1}=\\@}E\u{15}IGN\u{A}QlUl\
-        YL]bd\u{7}j\u{19}\u{4}\u{1A}\u{9}?\u{D}\u{E}\u{11}\u{15}\u{15}Y\u{19}\u{15}\u{1D}3!\u{15}$\u{5})\u{15}-\u{15}1b\
-        5b9b=bA?F\u{B}H}QlTzZ\u{2}]la&e[j\u{5}\u{1}R\u{4}w\u{A}\u{A}\
-        \u{E}\u{5}\u{12}\u{5}\u{16}\u{A}\u{19}?\u{1D}\u{15}!]%b)b-?1l6\u{F}9\u{F}=\u{15}@GF\u{17}J'\
-        N\u{17}QlUlZ\u{17}^\u{17}f\u{17}j\u{17}\u{1}S\u{9},\u{D}[\u{12}\u{17}\u{15}\\\u{19}l\u{1C}}&\u{18}(\u{3}\
-        -\u{15}1l5]9D>'A?F\u{19}M?R\u{1D}UB]\u{B}aUe?i?\u{1}h\u{6}\u{19}\
-        \u{9}[\u{D}\u{D}\u{12}0\u{15}[\u{19}\u{15}\u{1D}[![%[)\u{15}.\u{19}1[5[9?=[A[Ec\
-        I[Q[U[]la[e[i[\u{A}\u{F}\u{D}[\u{12}\u{19}\u{16}\u{A}\u{1D}\u{16}\"\u{17}%\u{16})l-l\
-        0F5l9lF6J6MbPFVkZ6]Ba\u{1}f\u{19}hG\u{0}>\u{5}\u{12}\u{8}F\
-        \u{D}l\u{14}F\u{19}b$\u{15}))-\u{15}1\u{5}6r9?=bAlIlM[Q_Z ]\u{10}\
-        ame?j\u{F}\u{2}6\u{6} \u{9}\u{15}\u{E}\u{1F}\u{15}l\u{1A}q!l%?*\u{A}-G2 9z>\u{2}\
-        AlI\u{15}M|UzZ ]\u{15}b im\u{5}b\u{9}?\u{D}[\u{11}\u{16}\u{16} \u{19}b\u{1E} !\u{8}\
-        %l6 9m=lAlElI\u{16}QlU\u{15}Y\u{8}^ alf\u{A}i\u{E}\u{0}?\u{5}l\
-        \u{9}?\u{E}8\u{11}\u{8}\u{16}\u{A}\u{19}\u{15}\u{1E}\u{1F}!\u{E}$,(\u{3}-22 5l:\u{1F}A\u{16}E\\J\u{19}\
-        LAU?Yz^<a?e]i?\u{1}u\u{5}\u{12}\u{C}{\u{12}\u{19}\u{15}\u{D}\u{1D}?!\u{D}%b)\u{10}\
-        -?5c>\u{1F}A\u{C}E?I|M\u{3}Q\u{17}V\u{A}Z\u{19}]\u{10}ale&j\u{A}\u{6}\u{17}\u{8}}\
-        \u{C}}\u{11}\u{8}\u{15}&\u{1E}\u{A} }%\u{15}(}.\u{A}1l5[9l=lAlE\u{8}IzMl\
-        QlU\u{8}Yl]\u{8}ale?jr\u{5}?\u{9}\u{15}\u{D}?\u{15}l\u{19}?\u{1D}?![%?)?\
-        -m1\u{5}5k9?=?A?E\\I?M?R\u{C}V\u{5}Yl]la?e?il\
-        \u{0}F\u{6}r\u{A} \u{E}\u{19}\u{10}G\u{19}?\u{1D}B!B(A-_1)6 9z>9B Ek\
-        HFN QbU\u{15}Yk]ma?emi?\u{1}\\\u{9}m\u{16}\u{A}\u{19}?\u{1D}?!R%\\\
-        )\u{E}-m1?5m: =?A\u{8}E_M?UlY\u{15}]9alelil\u{1}X\
-        \u{5}m\u{9}\u{12}\u{D}l\u{11}?\u{15}z\u{19}l\u{1D}?!?%l)?-\u{15}1b4A9c=[A\u{7}\
-        F\u{1F}HFMjR U[Yl]ma[el\u{5}\u{15}\u{A}\u{A}\u{D}\u{15}\u{10}A\u{15}!\u{1D}\u{15}\"\u{5}\
-        %?*\u{A}.v5l=\u{15}E\u{16}J\u{5}N\u{19}PFUGZgale\u{15}hL\u{5}l\u{11}?\
-        \u{14}\u{15}\u{1A}8\u{1D}[\"\u{A}-l0}9l=zA?ElI?M?R V\u{A}Y\\^\u{17}\
-        a?d\u{15}hL\u{5}l\u{9}l\u{D}l\u{16}\u{17}\u{18}}\u{1D}l!l& -T1q6\u{A}:'> \
-        @}EUHFMGR<V\u{5}Y?\\gi\u{E}\u{5}[\u{9}[\u{E}(\u{11}?\u{16} \u{19}\u{15}\u{1C}z\
-        !\u{E}%%)B-l1\u{5}5l9?>'A[E[I\\M[Q[U\u{15}Y[]l\
-        a\u{12}e[i?\u{2}<\u{A}\u{A}\u{D}\u{E}\u{15},\u{19}&\u{1D}\u{15}\"\u{19}*\u{5}-T1?4LA\u{8}Ij\
-        U\u{8}XA]lb\u{18}e\u{17}j1\u{5}[\u{8}\u{7}\u{11}\u{15}\u{15}l {%[)L-b1[5b\
-        8\u{D}=\u{8}A\u{7}E?I\u{8}Q\\UlY\u{F}]0a:il\u{1}f\u{5}?\u{9}\u{8}\u{D}l\u{15}?\
-        \u{19}l\u{1D}B)3-l1l4}8[<GADE^IbMlQb]0ald}\
-        i[\u{1}e\u{4}z\u{9}b\u{D}B\u{11}\u{E}\u{15}B!b%B(}-l5\u{F}9?=bAbE?\
-        IbQBUBY\u{15}]\u{E}el\u{5}l\u{9}B\u{D}l\u{10}G\u{15}l\u{19}l\u{1D}\u{D}![%[)[\
-        ,}1[5l9l=lDuI\u{15}QBU0a[j\u{19}\u{2}(\u{5}\u{10}\u{9}\u{15}\u{D}]\u{11}b\
-        \u{18}A\u{1E}\u{17}\"\u{17}%b*\u{17}-\u{E}1\u{E}6\u{A}9\u{10}B\u{18}DzIbM\u{1E}Q\u{E}U\u{15}Z\u{2}\
-        ]\u{E}a?e\u{F}j\u{5}\u{0}G\u{5}?\u{9}\u{12}\u{D}?\u{11}b\u{15}_\u{1C}A\"s&~)l-_5_\
-        9_>\u{1F}E[I?QlV)\\Gale\u{12}j\u{19}\u{5}?\u{11}b1zI0U\u{15}\u{1}^\
-        \u{5}\u{E}\u{9}\u{E}\u{D}\u{E}\u{11}\u{F}\u{15}\u{15}\u{1D}\u{F}\"&%b)\u{15},}1]5)9\u{15}B\u{17}F\u{17}Iz\
-        MbPuU[Y\u{15}]babe\u{15}i\u{10}\u{4}}\u{9}\u{12}\u{D}[\u{11}s\u{15}[\u{18}}\u{1D}[%[\
-        -[5[9[=lA[E[I\u{B}Q[U\u{15}Y[][a[e[i[\u{5}?\u{9}l\
-        \u{10}}\u{16}\u{A}\u{19}l\u{1C}}\"\u{17}%l)?1?6\u{17}9b<AEGI?MlRkUg\
-        XA]la\u{E}e\u{E}il\u{5}b\u{9}B\u{12}\u{17}!B$})\u{15}2\u{5}5B9B=BIb\
-        M?R\u{4}T}a\u{10}e\u{15}iB\u{6}'\u{9}B\u{D}\u{15}\u{11}B\u{15}z\u{19}B\u{1D}l!B%B)?\
-        . 5l8z=0E0I)M?R\u{17}U\u{12}YZ]\u{E}abib\u{1}d\u{5}\u{15}\u{D}?\
-        \u{15}G\u{1D}z$\u{3})\u{E}-?4\u{15}=\u{E}EUU0Y[\\}`Fd}iz\u{5}B\u{A} \
-        \u{E}\u{A}\u{11},\u{15}B\u{19}B\u{1D}\u{15}!B%b)\u{F}. 1\u{15}4G9\u{B}=B@}F(I\u{15}\
-        N Q)V\u{19}X}]lalj\u{B}\u{1}e\u{4}}\u{9}\u{E}\u{E}\u{A}\u{12} \u{14}z\u{19}l\u{1D}B!\u{15}\
-        %?)&-l1B5l:\u{A}B{F\u{17}H}R\u{19}U0X}]\u{3}d}i\u{15}\u{1}e\
-        \u{5}\u{17}\u{D}l\u{10}t\u{14}F\u{19}l\u{1C}A!l$F)\u{17}.\u{19}:QAlE\u{E}N\u{7F}QjUl\
-        Z)^\u{17}f\u{A}\u{A}s\u{1D}U!B1[9l=BM?UBaze?\u{1D}\u{5}-\u{5}0z\
-        5?9l>?EUQbeU\u{2}&\u{5},\u{9}$\u{15}B\u{19}E\u{1E} %B,}0}5\\\
-        :PADU\u{16}`}il\u{5}B\u{A}&\u{D}b\u{12}\u{7F}\u{16}'\u{1A}\u{7F}\u{1E}\u{17}!\u{15},15B9l\
-        >&F\u{19}MlRwU[Z\u{7F}^ `ze?j\u{19}\u{11}\\\u{1C}}%\u{3}(}.\u{17}5\u{5}\
-        =\u{E}A[I0UzaUg\u{0}h\u{D}\u{5}_\u{D}\u{8}\u{11}l\u{15}\u{F}\u{19}\u{16}\u{1C}}!b%5*\u{18}\
-        -\u{D}6\u{12}9U>\u{1F}AbElIlN\u{5}R\u{1F}U\u{E}Y\u{3}])ald}i[\u{2}\u{19}\
-        \" 5l=\u{15}\u{9}\u{12}\u{E}>\u{15}\u{15}\u{1C}}& 6\u{5}<}Il^\u{17}`G\u{6}\u{F}\u{11}\u{E}\u{15}?\
-        \u{1D}?&\u{17}-U1?8}=,E\u{16}Ila?\u{1}Z\u{9}0\u{D}\u{E}\u{11}G\u{14}z\u{19}G\u{1D}\u{E}\
-         }%|)\u{E},z2r6\u{17}:\u{18}>\u{18}B\u{18}D\u{D}IZL}P}U]X}^r\
-        `}f\u{17}\u{5}\u{15}\u{9},\u{11}\u{E}%0-\u{F}5BIbU\u{10}f\u{A}iT\u{4}A\u{C}AJ`XM\
-        &\u{19}-m1\u{15}6I=mJ<Q+Ub\u{1}+\u{5}j=-U[\u{5}b,\u{15}QdUb\
-        MdUb\u{9}b\u{D}b\u{1D}b=bUbR~U>\u{5}?\u{16}\u{5}9l\u{0}1\u{9}\u{D}\u{D}\u{D}L1\
-        Yz]\u{D}\u{5}\u{D}\u{9}b\u{D}\u{E}\u{11}b\u{15}b\u{1C}}%G-l4X<ZIbMbU\u{15}Yl\
-        abhn\u{4}G\u{12}\u{17}\u{16}s,}5b=wJ QMTz\u{1}&\u{6}\u{19}\u{A} \u{D}j\u{1D}j\
-        %\u{E},A1\u{E}=lB:J7QGUj]lb<\u{4}{\u{15}\u{D}\u{1D}l%?)l-l\
-        9l=\u{D}ABIlMlQlV a?\u{12}\u{19}8FJ&\u{5}b-?5l=lQ[\
-        e\u{8}\u{2}D\u{5}z\u{D}G\u{15}j\u{1D}b9\\=lIbM\\RkT\u{15}XA]\u{8}abi?\
-        \u{0}:\u{6}E\u{C}h$i=bA%Q\u{15}Ula\u{1E}\u{4}\u{1E}\u{A}t\u{11}?\u{15}[%\u{8}.C1[\
-        5[9[E[I|M[Q[U\u{8}]\u{D}a[dQi[\u{9}L\u{15}l&F5l\u{11}}\
-        %l1-\u{8}u\u{11}&5\u{8}el5\u{15}\u{0}W\u{9}\u{8}\u{E}\u{1F}\u{11}\u{8}\u{15}\u{E}\u{19}\u{8}\u{1D}m!\u{8}%b\
-        -\u{8}2H5m>\u{19}A\u{1B}DBJ\u{19}M?UrY\u{8}^\u{19}a\u{8}e;i\u{8}\u{9}\u{17}\u{D}:\
-        \u{15}[\u{19}[\u{1E}\u{1D}\"\u{1D}%\u{15}1b5[9b=9A3J\u{17}M[P\u{3}YBel\u{5}[\
-        \u{8}n\u{D}\u{16}\u{11}+\u{16}<\u{1A}6\u{1E}6 F$F*k-B5b9bA\u{7}]b\u{5}l\u{E}\u{19}\
-        9?=?Q\u{D}UU\u{5}?\u{A}\u{19}\u{11}l\u{15}?\u{1E}D%[-l1?5\u{E}>|AlF\u{19}\
-        Z\u{1D}ale?i\\\u{5})\u{15}\u{15}1\u{1E}\u{6}\u{5}\u{10}m\u{1C}F%l. 2A8hMbU?\
-        \u{10}F\u{1E}\u{1F}\"\u{1F}.;0\u{15}5]:J<uH\u{15}RrVrX\u{3}\\G\u{1}-\u{5}[\u{9}j\
-        \u{D},\u{12}\u{1D}\u{19})\u{1D}j!a)\u{17}1\u{5}6\u{19}9l=\u{17}AbI\u{8}MzP}T}Yz\
-        ^\u{17}alebi_P}\u{4}.\u{9}G\u{1D}l!\u{1}8}=GA\u{13}J6U?\u{1}o\u{5}l\
-        \u{A} \u{D}m\u{11}-\u{15}?\u{1C}{!?,\u{15}2<9\u{17}=[I\u{12}M[U\u{8}Ym]mi\\\
-        \u{6} \u{9}\u{E}\u{10}}\u{15}_\u{19}? .%\u{16})\u{16}2\u{11}5\u{15}9\u{15}=?E[IlMDQk\
-        ^\u{19}aBe?i[\u{5}\\\u{D}?\u{10}z\u{15}\\\u{1D}b!\u{13}%?(}-\u{7}1\u{3}5\\9l\
-        =jA?E\u{3}IlM?PSX}\\}e\u{15}i\u{F}\u{D}7\u{15}[\u{19}\u{E}\u{1D}\u{8}!7%[\
-        -\u{8}6\u{19}9)>\u{19}A_E[M[R\u{19}Y9][f\u{17}\u{15}l%[-?2\u{7}5?\
-        9l=lA\u{E}ElM[Ql\u{5}b5\u{D}\u{C}\u{3}\u{10}\u{D}\u{16}\u{6}\u{19}m\u{1D}o!m%_-U\
-        5l=+EjI\u{8}RrU?]l`\u{B}\u{0}\u{3}\u{5}?\u{15}? \u{3}$\u{3}5\u{7}9?El\
-        MlP\u{15}T.^ \u{1}\u{8}\u{5}s!\u{8}$}9?=\u{8}AlJ Q?U?Z \u{5}[\
-        \u{9}B\u{D}?\u{11}?\u{14}{\u{19}?\u{1D}\u{3}%\u{17})?4G>\u{1F}AlE\u{7}I\u{8}Q?U,])\
-        alf\u{19}\u{5}l\u{9}b\u{1D}l5m:\u{16}><HF^r5[\u{15}\u{12}5b9\u{8}V\u{16}b<\
-        eU\u{15}b\"\u{16}9U\u{1}j\u{6}\u{19}\u{9}j\u{D}7\u{11}!\u{19}j\u{1D}!&\u{19}-j1\u{7}57:\u{19}\
-        AjE%IjL{Y7]!ajej\u{5}j\u{D}j\u{15}j!j%!)!1j5j\
-        9j=jAjMj]ji!\u{5}j\u{D}j!j5>MjR\u{19}\u{5}j\u{D}j!j1!\
-        9j=jAjD\u{D}I!QjUj]j\u{6})B\u{19}\u{4}G\u{8}G\u{D}?\u{12}\u{1F}\u{18}G\u{1D}G\
-         ,%l(F-l5\u{8}9?=lA\u{14}I\u{13}XG]Uabeki?\u{A}<-m\
-        1m@}\u{19}t\u{8}\u{D}\u{5}l\u{9}?\u{15}\\\u{1E}\u{17}&D)?1G5j:\u{1F}MbQ?e\u{7}\
-        \u{6} 9DIjN\u{1F}U?\u{1E}NAl\u{5}B\u{19}P1U6\u{17}9bI?P}U?\u{1D}?\
-        $GLG\u{4}n\u{9}\u{8}!\u{13}&<5\u{3}P+\\}\u{1}\u{11}\u{5}c\u{8}}\u{E}\u{0}\u{11}\u{1F}\u{15}-\u{19}'\
-        \u{1D}e!?$&-l1o5?9v=\u{11}AlE%P\u{D}U}]-b\u{1F}j;\u{1}\u{4}\
-        \u{11}\u{E}\u{1D}]1B9?H}^\u{17}\u{1}u\u{9}?\u{E}\u{1F}\u{11}b\u{15}l\u{1A}\u{17}\u{1E}\u{1F}1m5u=l\
-        @}I?V\u{A}]?: Ql%z5h=lP},@]b\u{D}U!?5(\\F\
-        \u{0}A\u{A}\u{18}\u{E}\u{18}\u{14}C\u{1A}\u{17}\u{1D}z&\u{17}-b=<AuE6PAU\\ebib\u{1}x\
-        \u{5}l.\u{17}2\u{17}6\u{18}=lHF\u{10}}\\}Tl\u{0}F\u{6}\u{A}\u{9}i\u{E}\u{19}\u{12}\u{17}\u{15}\u{8}\u{19}0\
-         A)?-,6S=?EGI\u{7}M?RBU?Z\u{2}]?b ebjU\u{6}\u{A}\
-        \u{9}z\u{D}l\u{11}\u{3}\u{15}l\u{1D}?!l%l*\u{A}.\u{17}1m6\u{17}8\u{15}=\\B\u{17}ElI?\
-        M^Q?VuYD],a?f'i\u{F}\u{1}D\u{A}\u{1F}\u{15}\u{16}\u{19}i\u{1D}?!B%K,F\
-        0\u{15}9D=-@GM\u{D}PuVcYb]b`T\u{0}\u{15}\u{5}?\u{8}\u{C}\u{D}D\u{15}b\u{18}\u{C}\
-        \u{1C}\u{3} \u{D})\u{10}-l9D=\\E?H+L\u{1D}U?a\\\u{1}e\u{5}\\\u{9}\u{12}\u{D}\u{D}\u{12}\u{1F}\
-        \u{16}\u{19}\u{19}\u{12}\u{1E}\u{17}!]%[)l-\u{D}0A9\u{3}=lA\u{3}E\u{3}J\u{19}MTQ?U?\
-        Y\u{12}]le!iU\u{15}m6K]0\u{1}\u{F}\u{5}@\u{9}m\u{D}G\u{11}m\u{15}? B%\u{15}(F\
-        5GABH\u{D}MMRsU?\\Ld\u{3}il\u{5}b\u{9}\u{8}\u{D}\u{E}\u{10}\u{15}\u{15}&\u{1D}\u{B}\"\u{19}\
-        &l)|.\u{5}4\u{D}:<=bAjF'I\u{E}M\u{D}R\u{19}T\u{19}X\u{14}]|e iT\
-        \u{2}X\u{4}A\u{9}\\\u{11}&\u{16}'\u{19}\u{3}\u{1D}0!_%B)l-\u{8}105lBuElIb\
-        N\u{19}UlYl]lald\u{D}h\u{8}\u{5}\u{17}\u{9}?\u{C}[\u{10}A\u{15}}\u{1E}\u{A}1B5m@F\
-        IlPAU}^\u{19}\u{2}\u{0}\u{6}\u{19}\u{A}r\u{D}l\u{12}\u{19}\u{16} \u{19}\u{8}\u{1D}R!?%?(G5l\
-        9m=?A\\E\u{3}H\u{15}MlQ\u{E}V Y?]:a?ezi?\u{1}\u{7F}\u{D}\u{17}\u{11}\u{3}\
-        \u{1D}?\"\u{19}%o)\u{8}1l5m:\u{19}A?I\u{16}U?]la\u{E}e?i?\u{2}\"\u{5}}\
-        \u{9}l\u{D}l\u{19}l\u{1D}l\"\u{7F})}-m1m9'BRElI?M'QBTn]?\
-        a\u{E}d\u{D}il\u{2}(\u{D}l\u{15}\\\u{1A}\u{2}\u{1D}\u{E}%j)\u{F}-T1m6\u{18}9\u{17}>\u{19}Al\
-        E,IlN U?Y\\]0alelil\u{2}\u{3}\u{6}i\u{9}?\u{D}\u{E}\u{11}\u{E}\u{15}\u{E}\u{1E}Y\
-        $G.\u{A}1l=\u{E}A\u{E}ElJ\u{A}M\u{3}VrYr]la\u{15}e\u{5}j\u{17}\u{9}?\u{E}\u{1D}\
-        \u{11}l\u{15}l\u{1D}\\%?-l1l5l9s>\u{19}ATEjI?MlRuZD\u{0}y\
-        \u{5}b!b5\u{F}<\u{D}DuP U\u{D}\u{0}@\u{5}l\u{A}Z\u{15}?\u{19}l\u{1D}m \u{6}%\u{17}-\\\
-        1?6\u{4}:\u{4}=DE\u{7}J\u{2}M\u{D}Q?U\u{8}Ym]?`Felh\u{D}\u{2}&\u{9}m\
-        \u{E}\u{17}\u{11}l\u{15}m\u{1A}\u{16}\u{1D}l \u{2})l105\\9G=lE?LuQlUlZ \
-        ale$il\u{2}&\u{6}'\u{9}m\u{15}?\u{19}l\u{1E}\u{1F}!@&\u{1F})\u{3}-l1d5l9z\
-        =\u{D}A[E\u{1E}I\u{D}L\u{3}R\u{1F}TsXL])dA\u{1}?\u{5}l\u{9}\u{E}\u{D}m\u{15}l\u{1D}l\
-        %l*\u{17}.\u{17}=lE&IbM3QcYB^\u{17}e\u{8}hG\u{1}}\u{4}M\u{9}l\u{E}\u{1C}\
-        \u{15}?5DMz\u{2}\u{17}\u{8}!\u{19}\u{E}\u{1D}\u{1E}$Y),-Z5l=\u{8}AlE\u{15}I?M?\
-        Q?U?XF^ a\u{8}f\u{A}\u{9}G\u{15},9?J\u{16}MbVO]\u{5}\u{5}?\u{9}m\u{E}a\
-        %,-b0+5\u{3}:_=HJ^N\u{A}\\Ga,\u{5}\\\u{9}?\u{D}\\\u{1D}\u{E}1o9?\
-        A?Y\u{15}]?f\u{16}\u{2}g\u{6}\u{19}\u{8}A\u{D}[\u{11}?\u{15}\u{8}\u{19}\u{8}\u{1D}|(G-b1b9b\
-        >\u{16}A\u{E}ETI[N\u{1F}V\u{19}Y\u{17}]lb\u{A}f\u{16}i|\u{5}\u{8}\u{D}l\u{11}l\u{15}z\u{19}l\
-        \u{1D}l }%|)l.b1m5\u{E}9\u{17}=lA?MlQ\u{E}U[Yl]mal\
-        e?i\u{5}\u{5}\u{8}\u{A}\u{19}\u{E}\u{17}\u{11}0\u{15}\u{D}\u{19}[\u{1D}?\"\u{9}%l-,5?8G><AU\
-        E?L}U[][bgdpiB\u{6}n\u{8}F\u{D}\u{17}\u{12}d\u{15}T\u{1C}G G%?)?\
-        -b1b5:9?=bEbJ\u{1F}M?R\u{F}YbaRem\u{2}k\u{5}\\\u{9}!\u{D}G\
-        \u{11}\u{12}\u{15}[\u{1D}, {%l-\u{E}6\u{1}9\u{17}>\u{18}A[E|I\u{8}LiR\u{F}V\u{18}Y?\
-        ^\u{19}b\u{5}e|i`%\u{5}:\u{19}=?IiQ?\u{0}B\u{5}G\u{9}\\\u{D}l\u{11}b\u{14}G\u{1A}s\
-        \"\u{14}%l)B9m=lB E\\N QmUlY\u{8}]\u{12}a\u{D}f\u{5}h}\u{2}r\
-        \u{10}}\u{14}G\u{18}G![&e-G0G6rA\u{D}DGHGLGQ\u{D}V\u{5}Y eb\
-        i`\u{0}L\u{D}|\u{19}l\u{1C}K!\\%\u{E}(G-\u{15}2\u{19}5l8A=lA?E\u{3}Mm\
-        Q\u{17}UmYb\\}b\u{19}em\u{5}L\u{1D}?%\u{16}(}2<9\u{12}<\u{7}@}M\u{16}T}\
-        \\}\u{2}\u{10}\u{5}\u{8}\u{8}F\u{12}\u{F}\u{15}]\u{19}\u{8}\u{1D}R2\u{E}AzEbH~L\u{D}PGU[Yl\
-        ]za?j\u{1F}\u{1}m\u{5}[\u{9}?\u{D}[\u{11}?\u{19}l\u{1D}?&\u{19}*\u{18}-?1\u{E}6 9?\
-        A[EUIzN Q?U?Y?ald~\u{6}\u{A}\u{A} \u{E}\u{A}\u{11}l\u{15}\u{8}\u{19}s\u{1D}?\
-        !`& )?1?6\u{1F}9?=\\ElJ]R U?Y\u{E}]\\elj\u{1D}\u{2}&\
-        \u{5}\u{7}\u{9}\u{17}\u{D}\u{17}\u{11}\u{17}\u{1E}\u{A}!l%?. 2 5?: =\u{7}B EpJ\u{2}Ml\
-        Q?X0]?azf\u{17}\u{2}\u{12}\u{8}{\u{D}[\u{11}3\u{19}l\u{1D}Z!]&')[.)2\u{19}\
-        5?=[A[F\u{5}I\u{E}M[V\u{1F}X\u{D}^\u{19}are?i\u{15}\u{5}l\u{D}[\u{15}\u{1}\u{19}?\
-        \u{1D}?%l)s-\u{8}1[509\u{8}A[I\u{8}Q[TnYVa[e\u{8}il\u{9}\u{8}\
-        2 5l:\u{19}=lAlQ[Uz^\u{19}\u{2}\u{13}\u{4}\u{3}\u{9}l\u{D}[\u{15}?\u{1A}\u{14}\u{1C}a!l\
-        &\u{4}*\u{A}1-4\u{3}9\u{7}=BABE[IjM[Q?V\u{13}Z\u{16}\\\u{15}a\\eB\
-        i\u{8}\u{2}&\u{5}\u{10}\u{9}&\u{D}]\u{10}S\u{1D}m!\u{15}%\u{D}*s2\u{1F}A\u{3}J QTV\u{16}Y,\
-        ]bali[\u{0}A\u{9}b\u{D}7\u{11}l\u{15}l\u{19}\u{15} u%?*\u{18}-\u{17}2'5\u{D}9?\
-        <uA?IbNrP~UlYl]\\e?hG\u{5}l\u{A}\u{19}\u{D}l\u{11}\u{8}\u{15}\u{17}\u{19}\u{17}\
-        \u{1E}\u{A}!l%\u{15})?1b5Z:\u{19}=\u{8}F\u{A}M\u{D}V\u{19}YGa\u{8}eGi\u{3}\u{5}z\
-        \u{11}b\u{15}?%b. 2\u{15}5?:<=?MGQBU\u{15}]?b\u{16}\u{6}\u{19}\u{9}m\u{11}d\
-        \u{15}?\u{1A}\u{19}\u{1D}?\"\u{1F}1]6u9\u{15}=\u{B}AlE`I[Q\u{8}U?]la]e?\
-        \u{5}\\\u{15}?\u{1E}h%\u{8})b5?9?>xE?M?Q?U\u{8}a\\eR\u{1}k\u{5}l\
-        \u{15}b\"\u{1F}%\u{10}*\u{1F}2\u{1F}9?@}JjN\u{1F}R\u{1F}U\u{B}XAa\u{10}ebj\u{1F}![\
-        )72)5P9?=[al5\u{8}Il\u{5}b&\u{A}1mIlUlf\u{13}\u{5}b\u{14}A\
-        \u{1E}6$A)?1\u{15}4AU|M?%l\u{0}\u{6}\u{6}y\u{8}}\u{15}z A>r\u{5}b9?\
-        MlY\u{15}%b\u{0}C\u{5}?\u{1D}l!\u{F}&D-UAbEbUbZ\u{5}]bd}\u{5}b\
-        \u{9}b\u{C}A\u{14}{\u{19}?%),}5?9lU?]ceb\u{6}\u{19}\u{8}z\u{10}}\u{1C}}%\\\
-        5b9U=\u{8}@}H}M?\u{5}l\u{15}b\u{1C}}%l-\u{8}6\u{19}8}H,Ul`,\
-        i?:\u{16}%lZ \u{0}$\u{5}j\u{9}\u{8}\u{C}}\u{15}\u{7}\u{18}}\u{1D}l!b%l.r5l9?\
-        =lA\u{8}J QlU\u{8}Yl]lale?i\u{8}\u{5}l \u{15}%\u{1}-\u{15}A7Mb\
-        Ul\u{5}b\u{16}\u{19}!bAzIbUl4RJ \u{15}_!l1l\u{4}}\u{5}b\u{2}\u{1A}L\u{3}\
-        \u{6}g\u{15}\u{F}\u{18}\u{D}\u{1D}0 F&z)^1l5l9l> ABI[LFU\u{E}XF\
-        dG\u{9}?-m\u{2}&\u{D}D5b>\u{19}AwIbH\u{15}\u{2}\u{1F}\u{E}\u{8}\u{12}\u{17}\u{19}\u{10}\u{1D}\u{3}0{\
-        :\u{17}QbYl,F\u{4}}*\u{A}-?1?5\u{8}9b=?ABQ?T}ibB \
-        M\u{2}\u{4}}\u{8}}\u{D}[\u{10}p\u{15}?\u{19}\u{1E}\u{1D}l \u{D}$})[-]0}5[A[E[\
-        I]M?T}]]a[e[i[-z6 B \u{2})IbQw\u{6} =\"Mz\
-        R =?5,:\u{17}Q\u{15}\u{5}\u{16}\u{1}\u{2}\u{6}\u{19}\u{9}l\u{E}\u{19}\u{11}?\u{15}\u{11}\u{19}\u{8}\u{1D}l!?%?\
-        )l0L6\u{19}9\u{12}A:D}ImN\u{19}QlU\u{8}Yb]\u{8}alf\u{4}il\u{6}\u{1D}\
-        \u{9}?\u{15}?\u{19}\u{3}\"\u{17}&\u{17}*\u{17},\u{3}1n5\u{16}@}FkHFP}X}]?\u{5}\u{8}\
-        &\u{B}\u{11},\u{1D}l(},}Q\u{D}T}d}\u{D}\u{12}\u{11}l\u{1C}}!\u{15}%l5\u{5}=?A\u{1E}\
-        IlM\u{15}Q?UU]?\u{1D}?\u{4}}\u{9}l\u{1C}}%l=?T}d}\u{5}?\u{1D}l-?\
-        U?\u{9}\u{3}\u{E}\u{19}\u{14}}\u{18}}\u{1C}} }%l(},}0}4}:\u{19}I\u{8}UlYl\
-        f\u{19}\u{5}b%b\u{6}\u{17}\u{11}?H}\\}d}\u{5}l\u{14}L\u{1C}}\"\u{F}%?5-<\u{A}J \
-        N!T}X{]?a0\u{5}b\u{8}}\u{D}l\u{11}\u{8}\u{14}G\"\u{F}$}5?9_=lM?\
-        P}]]al\u{9}l\u{D}l\u{10}}\u{14}\u{15}\u{1D}?$\u{F}-?4}8}=?AlUl^\u{19}\
-        d}\u{2}\u{2}\u{4}}\u{9}\u{12}\u{D}l\u{11}?\u{15})\u{19}2\u{1D}l%?-\u{15}5b9\u{E}=?I?Ml\
-        ]?\u{E}\u{1D}\u{8}}\u{1C}} }$},}0}4}<}A?H}MlU?Yl\\}\
-        a?h}\u{5}?\u{1C}N& -lIlM0U\u{8}X\u{3}\u{A}\u{17}\u{19}l }%&-l4F\
-        ]?\u{4}}\u{8}}\u{12}\u{B}1?5,:\u{17}H}QlT[Yl`}e?\u{5}\u{5}\u{8}}> \
-        H}]\u{15}\\}\u{8}}$}5o:\u{19}I\u{8}e(\u{5}%\u{9}b\u{1C}\u{0}%\u{8})\u{8}.\u{1D}0A\
-        6&8L>\u{1F}IlLAQ\u{8}U?Y\u{8}^\u{19}e?\u{8}}\u{10}}\u{14}}\u{1C}}%l(}\
-        5+9\\@}I?]\u{8}d}\"\u{19}<5H2\u{4}},}<zDAe?\u{11}\u{15}\u{1E}&\
-        5?I\u{8}MlQ\u{8}Ul\u{9}\u{12}\u{10}}\u{1C}}$}4}T}\\}\u{2}&\u{14}\u{15}4nZ\u{1F}\
-        &&97I\u{8}NDe\u{8}\u{8}}P}\u{4}\u{15}\u{9}\u{5}\u{C}\u{D}\u{11}?\u{15}?\u{1A}s\u{1D}T(\u{D}1?\
-        9?@\u{D}E?I\u{8}M?Q0U\u{10}Y\u{B}]?ale\\i\u{A}\u{5}l\u{E}.\u{12}/dJ\
-        \u{6}\u{3}\u{9}\u{15}\u{D}]\u{11}\u{15}\u{18}M\u{1D}\u{15} })\u{15}5?:2=\u{8}@}D}J5Q?T}\
-        YR]Ra?d}i?\u{6}=\u{A}\u{16}$}*\u{17},}4}9mE]HFR\u{19}T}\
-        d}i#\u{D}b\u{11}?\u{1E}\u{18}%l-\u{8}5|90=\u{8}AlI\u{8}]l\u{4}}\u{8}}\u{10}}\
-        \u{18}}\u{1C}U }&@(}-\u{8}0}4A9\u{8}=[F\u{19}JLP}X}\\}`}\
-        h}\u{5}\u{8}\u{9}\u{3}\u{10}}\u{15}\u{8}\u{1C}}%\u{8}4A8AIDT}]l\u{6}T\u{9}m\u{12}W\u{15}?\
-        !b%l509bAlE]HGV\u{1D}f\u{16}\u{5}[\u{9}[\u{D}|\u{11}[\u{15}? }%[\
-        )[1[5[9[A[D/M[Q[U[X}]\u{8}e[\u{A}g\u{10}}*g0}\
-        5D8}>\u{A}P}U^\u{14}h$\u{3}9%=DMD\u{5}\u{8}\u{10}}\u{15}\u{5}(},}1\u{5}\
-        <AI?P}\\}\u{9}0-?4}I\u{8}Q?\u{4}}\u{8}}(},}1\u{8}P}d}\
-        \"3A[\u{5}j\u{9}\u{8}\u{D}?\u{11}j\u{16}\u{1D}\u{19}\u{E}\u{1D}\u{14}\"\u{D}$B)\u{F}.\u{19}135\u{15}9c\
-        =]A)E[J\u{1D}M\u{15}Q\u{15}V\u{1D}Y\u{15}]\u{8}`zebib\u{5}b\u{9}\u{15}\u{15}\u{16} G\
-        $G)b1b5l9\u{8}=lalel1\u{16}9\u{17}J\u{16}\u{4}}\u{15}l\u{1C}\u{15}-l\u{6}6\
-        \u{D}\u{1E}\u{15}l%\u{15}(S1\u{E}IbMbQ?VkYle\u{B}\u{4}}$}1l5lBK\
-        IlT}]l\u{10}a\u{0}d\u{4}}\u{1E}\u{7F} _$}(}0}5BI?MlZ\u{7F}\u{5}m\
-        \u{1C}A ?%?-l5l=\u{15}Ile\u{F}\u{5}l\u{9}l\u{15}l\u{1D}l%?1lH}Ul\
-        e_\u{9}l\u{15}j\u{1D}\u{E}-]1l6\u{3}9?=lAl\u{6}K\u{9}l\u{10}}\u{1D}\u{E},A1l\
-        EbM\u{E}U\u{17}\u{1}b\u{9}l\u{1D}m$j.\u{19}1@5\u{E}9lQbfr\u{5}l\u{9}l\u{15}\u{12}\
-        ,A1\u{8}4}=\u{8}M?]ld}\u{12}\u{7F}:\u{7F}B\u{7F}HAMlfK]ld}\u{5}[\
-        \u{8}}\u{E}\u{19}\u{10}a\u{14}]\u{1A}\u{19}\u{1C}A%\u{17})l1\u{F}6\u{19}9bA\u{17}E\u{7}J\u{19}Ql]l\
-        `Ai\u{7}\u{5}?R\u{1D}\u{5}l\u{1C}}9\u{8}FKH}VK\\}\u{4}}\u{1C}}0}4}T}\
-        d}H}Ul\u{1}\u{16}\u{5}[\u{9}[\u{D}[\u{11}[\u{15}[\u{19}[\u{1D}|!b*\u{17}.\u{17}5[=[\
-        A[E[I[M[Q[VuY[][a[e&ib\u{4}\"\u{D}\\\u{15}\\Q?Ub\
-        ]\\\u{5}[ Y(\u{F}\u{5}d\u{1D}l Y5b:m\u{6}\u{17}\u{8}Y\"l4Y8YIl\u{0}[\
-        \u{10}Y%b9\u{16}]\u{15}\u{5}l-l136\u{A}:\u{17}^\u{17}ib\u{5}?\u{11}U<AA\u{8}Po\
-        T}hA\u{5}\u{E}(Y5\\8YDYUb\u{4}}\u{9}\u{E}\u{C}}\u{10}}\u{14}}\u{19}\u{E}\u{1C}}!l\
-        %\\(},}0}4}9,=|A\u{E}E\u{E}H}M\u{E}P}T}X}]\u{E}a\u{10}\
-        d}i\u{E}\u{6}\u{A}\u{15}\u{E}\u{1E}\u{1F},}Mb\u{D}[![5B=[E[I[M[\u{5}[\u{9}[\
-        \u{D}[\u{11}[\u{15}[\u{19}[\u{1D}[![%[)[-[1[5[9[=[A[E[I[\
-        M[Q[U[Y[][a[e[i[\u{14}Y\u{1E}D:\u{A}=!@`M?\u{5}lI[\
-        Ul\u{15}[\u{1D}[1[5[9[A[E[M[Q[U[a[e[\u{2}&!l4\u{14}\
-        :\u{19}e\u{15}\u{4}L\u{1C}Y)\u{16}8YAU\u{6}\u{13}(Y
+    /// The third letter of each language, or a space.
+    internal static let languageThirdLetters: StaticString = """
+         abcdefghiklnopqstuwxz abcdefghilmnopqrstuvwxyzabdefhmnpqrstuvwxyzabdefghijlnoqrtuwxyz abceklmqr\
+        suwyz bdehiknopsuzabcdefghijklmnoqrstuvwxyzabghiklmnoprstabcdefgijklmnopqrtwxyaginwz bcdefghiklo\
+        pqrstuvwzacdefhijklmnopqrtuwxyz abcefgijkmnopqrstuvwxyz abcdefghijklmnopqrstuvwxyzabcdefgijklmnr\
+        stxzbcdefghijklmnoprstuvwxyzcdgkmnrtz cdehijklnopqrsuvwxyz abceghijklnorstuvxyzabcdegijklmnopqrs\
+        tuvwxyzacdghijklmnopqrtuwyz bdiklmnostuvabceghikmnorstuvwxybegklmx abcdeghiklnopqstuz bdgmnotz a\
+        bcefghjlnoprsuvwxyabcdefgijklmnopqrstuvwxyabdefghijkmnopqrstuvwyzabcdefghijklmnopqrstuvwxyz abcd\
+        efhijkmopqrstuvwxyzabcdefghjlmnopqstuwxyz abcdfgijnopqrstuvwxyzabcdefghijlmnopqrstuvwyz abdefgkl\
+        mnopqrtuvwxyzabcfghijklmnoprstuvwxyzacdfghijklmnopqrstuvwxyzabcdefhijkmnopqrstvwxyz abcdefghijkl\
+        mnopqrsuvwxz abcdefgijkmnopqrsuvwxyz abefhjklmnopqrtuvwxyzacdeghijklmopqrstuvwxyzabcdfgijklmopqr\
+        stuvwxz abcdfghijklmnopqrstuvwxyz abcefhijklmnopqrstuvwxyacdefghijmnopqrstuvwxyzabcdefghijkmnopq\
+        stuvwxyzabcdefghijkmnoqrtuvwxyzabcdefghijklmopqrstuwxyzabcfghijlmnopqsuvwzabcdefhijklmnprsvwxzab\
+        cdefhijklmnopqrtuvwxyz abcdefghjklmnopqrsvwxyzbcdgijklnoqrstuvwycdeghjlmoprefhijmnorz abgkntyadg\
+        macgk bdfghjklmnopqrtwxyzabcehmnprwyaehikmnopsvyblmnoqrstuvxyzacehijklmotuwyaegilorstabcghiklpqs\
+        twx abcdefghjklmopqtuxzabcginosuxyd abcdfghijklmnoqstvwxyz abhjkmopstvwyzacdeghlmnopstuyz abchij\
+        kloptuvxy gnabdegth abohknt acdeghijklmoqrsuvwxzabdefgijlmnopqtuvwycradegijnorsw cdefghilmnqrsvz\
+        abcdeghiklnrstwxzgilmnorsuvwxabcdfghijlnoprsuwxyzabcdefijkmnoruwagkrsxgmnabcdefgklmorsuvwxyadegi\
+        jknortuvwyabcefhiklnoprstvwxypcegilnoqstuybhiknoqabdhikmoprstuyabcefghiklmnopqrsuvwxyz aakrsuwyz\
+        abdgimnoruy adeglnacgkorury aeialmoyuptvaaegilmopry ekmouabegimnpsuwxz abcdfhlmnoqrvwx tiaghikrs\
+        tw eghimsuy bnorstuxz dehnotaoae abdfghijklmnpruxyzlr imr aeflprtw kvahilnrypubgi dimnrses cdkmo\
+        pqrstbdefhimnqrtuvyrae  abcdefghijklmnopqrstuwxyabdefghijklmnpqrsuvwxyzcdflnrt bcdefghijklmnoqrt\
+        uxabcdfghijklqsvwxyzkabdegkltuwaceknorstabcdeghlmnpqrstxyzkmnruadenopu bcdhjkloruwabdghlmnruvxyz\
+         abcdeghijklmnqrtuwzabcdefghijklnopqrstuvwxyaenanrabcdghijmqrstuvwxyzlnopwau abcdefhiklmnopqrtuw\
+        xz acefjlmnoprsyabcdefgijmnrtuwxxbdefgilmnoryzain acdeghijklmnopqrsvwxyzabnouhy dghimmwiry abdfg\
+        hijklortwxiaehkabdtuabdfjmnpqrstuvwyzadeghijmnos abcdehijlmoprtvwyo acekmoptuwxzbns iosux bcdefg\
+        hiklmprstuvwxyzceknvaco aw  inrabdeghlmnruyahr abcdeirstu abefkmuy beglmnoswbipw ncejns hikloprt\
+        vwxzabgikmopuvilnorsty bghjnopt ruwiouwehiknuxy acdhikmnotu bdeiklmorstvwxyz mbv kmosclaoxhmrz a\
+        bcdefhjklmnoqstuxyzeijkmnortuwtagtbehiklnrtubekoi abcdeglmtuvyeramoueabcdilnrswxadgijlsbdgrwarra\
+        brtuabdhiklmnoprtuwy dn iaey abcdghijkmopqvwxyabcdeghijklmnopqrstuvwxyzabcdefghijklmnopqstuvwyza\
+        cdefghijklmnpqrtwxyzabcdefghiklmnorstuvwxyzabcdefghiklmnopqrsuvwxyz abefjklopqrstuvwxyabcdefghjl\
+        nopqrstuvwxyz abcdefghjlmopqstuvwxyz abcdeghijklmnopqrstuxyz abcdefghijklmopqrstuvwxyz abcdefghi\
+        jklmnopqrstuvwxyz abcdefghijklmnopqstuvwxyz abdefijklmnopqrstuvwxyz acdefghiklopqstuvwyzacdefghi\
+        jklmnoqrstuwxyzabcdefghijklmnopqrstuvwxyz abcdefhijklnoprstuvwxyz bcdefghijklmnopqrstuvwxzabcdef\
+        ghijklmnopqstuvwxyz bcdefghijklmnopqstuvwxyz abcdefghijlmnopqrtvwxyz abcdefghijklmnoprstuvwxyzab\
+        cdfijkmnopqrtvwxyz abcdefghijklmnoqrstuvwxyzabcdefiklmnoprsuvwxyz abcdeghijlmnpqrsuwxz befijlmno\
+        qrtuvwxyzcdefhlmpqsabdghijklmnopqabcdefhijklmnopqrstuvwxyzan abghiklmnoqrtuzahimnstu abcdefghjkl\
+        opqrsuvwxyzaeilpwxabcdehijlmnorstuyabcdefgijklmnpquxabcdefghijklnopqruvwxy abdghijlmnsuwz abcegh\
+        ijklmnopqrstuwxyzaenoxracgiklmnotvzadeimrs cghinosu acdefhijklmnopqrstuvwyz aikluaeghlmotwmanhln\
+        zabdefgijkmnqstuvwxzabcdfhijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijkmnpqrstuvwxyzab\
+        cdehjklmnopqrstuvwyzabcdefghijklmnopqrtuvwxyz abcdefghijklmnopqrstuvwyz bcdefgijklmnopqstuwxyz a\
+        bcdefghijklmnopqrtuwxyzbcdeghijklmnqrstuvwxyz abcefijklmnoprstvwxyz abcefhijklnoprsuvwxzabcdefgh\
+        imnopqrtuvwxyz abcdefghijklmnpqrsuvwxyz acdeghijkmopqrstuvwxyzabcdeghijklmnopqrstuvwxyzabcefghij\
+        klmnopqrstuvwxyz abcdfghjklmnopqrstuvwxyz befghijklmnopqsuvwxyz abcdefghijklmnopqrstuvwxyabcdegh\
+        ijkmoqrstuvxyzadefghklnopqrstuvwxyzabcefghiklmnopqrstuvwzabcdefghijklmnopqrstuvwxyz bcefghjklmpr\
+        uvwxyzabdehijklmnopqrtuvwxz abcefgjklmnopqrstwxyz abcdehijkmnopqrtuvwyabcdefghijklmnoqrtuxz abcd\
+        fghijklmnpqrstuvwxyz abcdeghijkmnoqrtuwxyzadlru abcdeghijklmnpqrstuvwxyzabcdefgikmnopqrtuvwxyzab\
+        defghijlmnoqrstuvwxyzabdhijlmnorstuxyzabcdefghijkmnoqrstuvwxz acegijkmoquvwxyzabcdefghijklmnopqr\
+        stuvwxz abcdefghijklmnpqrtuvwyz acdefghijknpqstuvwybghlnosuxygklmnoqty abefgiklmnpuxzabcdefghkmn\
+        oqstuvwxyzdgijkmopruxyzacdefghijkmnopqrstuvwxyz hmobcegimorwxadegiklnoqrx bcdefghijklmnopqrstuvw\
+        xyabdikmruyzacrviklmortu aouaktusubcgoutuaen bcsvwabcdegikmorsuvxzadekmortu abcgikloprtuwxaegijk\
+        noprstuxdnrakmoty acegnorstuvwxz acioptuxabdeiklmnqrstuwxyzbeimdilbdmym bcdefghiklmopqrsuvwxyzbc\
+        efghilmnoprstvyabcdefghijkmnpwacnotuabdegiklmopqvxyzaeladgiklnsudghklmnortuvw abcdfghjlmnoprstuv\
+        wxyztabghnopru abcdeghklnorsuvwzabdefhijlmnoqrstwxyzacdeghijklmnopqrstvwyzcefghikmnopqstvwyeiklm\
+        nopqstamcdefghikmoqrtuwx aehimnqstuw ahinoprtuvabcdefgijmopqrtuwxyabgmnorwmemnuxyehn abcdfgiklmn\
+        pqrsvwxyacehijlmnopswzachmstachlnopqrtuwapabcdfghijkmnoprvwxyzbklpfbabegijlmnstyanrsugpaflmnrtug\
+        isabhimtw abcdefghiklmnopqtuwxz dglnrw bcdefglmopruwntimotkwchmw bcefgikopqtuyz aklmordwu abcdef\
+        hjkmoqrstuvwxyzabcdeghijklmnopqrstuvwxyz befghiklnopstuvwx abcefghjknoqrsux abcdefghijklnopqrstu\
+        vwyzemw abcdehijmprstuwyzabcdeghijkmnopqrstuvwyz abdefghijklmpqrsuvwxyzabcdeglmprtuw abcdefghijm\
+        nopqrstuvwxyz cdghijlmnpruwxyz abcfghjklnpqrstuwxyz cefgijklmnopqrsuvwxyz abcdegiklopqrsuvwxyzbc\
+        degiklmnopqrstv ahmoqtu abefghiklmnoqrstuvwxyz bcdefghjlmnoqstuvxyz abefghijklmnopqrstuvwy abceg\
+        ijkoqrstvwyz abcems bfgijkmopqrstuvwxybenrsuwabciklmnorswxabcglnpvwy abcdefgjklnopqrsuvwxyzacdef\
+        ghijklmnopstuvwxyzabcdefghikmnopqsuwxyzabcdeghijklmnoqrstvxy abcdeghikmnopqrstuvwxyzinort abcdef\
+        hijnopqstuvwxyz defhiklmpqrstuvyz cfghijklmnopqstuvwxyagijlnopsuw abdefglpqrstuvwxz abcdfgijklmn\
+        pqrstuvxyabcdefghijlmnoqrtuvwyz abcdghiklmnopqrstvwxy bcdfghijklmopqrsuvwxyzacefgijklmnprtuvxyzb\
+        lmnoptuw abcefghijlmnopqrstuvwxyz abcdghijlprtuvwxz bcdefhijklmnoprstuvwyzabcdefghijlmnoqsuvxyza\
+        deiklmnostuwxabdefghlmnopqrtuwxyaegijmnoqstuxy aehijlnprstuvxyzhjlmnoxmrailruyaegijlmusi abehoan\
+        svi aghikpquvwyabcefikmnuwyabdgimnoprsadegikmnruxzniv abcefghikmnoprtuvwxyzahikpsuaehprumrehlaa \
+        saefghijlmnoprsuvybk cmoprr cdfglntvkajklmnoptuzpsabcdefghijklmpqrsuwxyzkmp rtaostomnta abcdefgh\
+        ijlmnpqrstuvwxyzabefhijklmpqrtvwaidgjktuycdghimoprstuwgabgiouyagkubcefghijklmnruvyaiadrwyaeghimo\
+        rsuvwxabcdehimnostwxbcdegikmnopuwy abcdefgikmnorswcbghiklmoprsuvwxzagikrsuvbfhikmwabdlmnrtuvxyab\
+        orwwbimnryabgijklmnorstuvwybdegijmnprwyhorakoqydgmrstubdgimuw emvinrsybtabcdefgjlnpqrstuvwxyzacd\
+        yabcdfghjmnopqrtuvwxyzabijkmnqrtuyzcdgikmnoprwabdfghijklmnoqrtvwxzabdegimnruwabdehimnpqruyabcdeh\
+        ijlmnpqstuvwybdjlmnotueinosadejklortwbkmrtabjkltyhpabcdefghijklmnopqrstuvwxyzabehijlmnoxylnraegk\
+        aceijlrstuvyailmpruwd aghijlmrsvaghikmoryabegilruybegklmnopabdgklqsu bgiklmntyabeklmoswydnprsywy\
+        abcdefgijlmnpqrtwxzatagnqruwaglmuyru abcdefghjkmopqrstuvwxyzacetuwahjaghmnabhmnr dinwaklmnwzadop\
+        tuzajmnquabcdefghijklmnopqrstuvwxyzaegkschmoqrsabcdefghijklmnopqrstuvwxyzegnopsarueglmnpqstuxy h\
+        mnyagjnpaj
         """
 
-    /// The number of bytes in each row of `languageScriptRegions`.
-    internal static let languageScriptRegionWidth = 3
+    /// The index in `pairScripts` and `pairRegions` of the likely script and region of each language, or `noPair`.
+    internal static let pairIndices: InlineArray<7210, UInt16> = [
+        167, 227, 227, 237, 237, 197, 310, 237, 237, 237, 237, 150, 137, 8, 137, 282,
+        280, 83, 237, 237, 192, 192, 58, 147, 150, 238, 238, 142, 221, 237, 28, 147,
+        333, 227, 227, 227, 238, 65, 177, 192, 237, 147, 5, 237, 238, 237, 192, 152,
+        227, 177, 192, 216, 281, 13, 151, 227, 33, 184, 137, 229, 162, 282, 23, 21,
+        157, 253, 177, 272, 150, 268, 21, 126, 281, 195, 147, 195, 192, 237, 177, 192,
+        126, 227, 137, 372, 65, 237, 39, 126, 30, 9, 4, 224, 150, 288, 22, 126,
+        282, 151, 237, 237, 237, 295, 17, 237, 227, 177, 237, 237, 227, 227, 237, 220,
+        177, 192, 235, 227, 227, 237, 237, 192, 237, 143, 70, 76, 238, 237, 237, 238,
+        237, 150, 235, 150, 238, 184, 238, 251, 65, 238, 238, 177, 289, 76, 192, 147,
+        214, 268, 147, 227, 1, 147, 70, 227, 282, 251, 7, 237, 126, 237, 237, 121,
+        350, 97, 227, 237, 195, 108, 315, 192, 4, 192, 137, 167, 237, 144, 262, 134,
+        224, 126, 227, 195, 177, 192, 192, 227, 187, 227, 192, 237, 237, 381, 238, 261,
+        177, 237, 289, 268, 237, 150, 65, 145, 282, 227, 149, 147, 282, 227, 126, 237,
+        238, 117, 310, 289, 292, 192, 192, 142, 65, 65, 251, 76, 237, 126, 143, 76,
+        137, 227, 235, 235, 167, 126, 279, 267, 192, 237, 237, 227, 237, 192, 235, 106,
+        237, 220, 192, 352, 126, 126, 126, 166, 152, 235, 227, 192, 224, 177, 174, 237,
+        65, 237, 227, 214, 195, 227, 152, 70, 70, 70, 152, 126, 76, 150, 227, 237,
+        147, 237, 263, 237, 286, 237, 237, 237, 237, 126, 237, 224, 192, 237, 237, 289,
+        192, 43, 187, 192, 251, 25, 24, 237, 238, 192, 71, 137, 282, 282, 282, 282,
+        137, 237, 289, 237, 237, 195, 137, 137, 282, 192, 137, 237, 65, 213, 227, 227,
+        192, 238, 224, 244, 137, 9, 37, 126, 126, 152, 282, 137, 137, 235, 149, 136,
+        282, 8, 137, 23, 137, 167, 261, 137, 19, 9, 44, 280, 142, 192, 342, 227,
+        235, 192, 150, 4, 192, 137, 237, 70, 150, 166, 137, 143, 237, 192, 192, 237,
+        151, 235, 238, 237, 227, 147, 142, 238, 238, 238, 14, 150, 238, 192, 137, 282,
+        238, 262, 65, 282, 137, 289, 238, 251, 162, 251, 134, 296, 237, 18, 237, 289,
+        227, 237, 227, 237, 192, 237, 236, 192, 192, 237, 32, 65, 237, 14, 147, 120,
+        9, 126, 177, 137, 235, 237, 262, 137, 70, 237, 227, 137, 126, 192, 237, 126,
+        237, 76, 227, 192, 192, 137, 192, 192, 237, 237, 192, 124, 126, 137, 144, 126,
+        38, 224, 136, 237, 134, 235, 126, 227, 268, 33, 227, 227, 18, 33, 244, 13,
+        237, 238, 238, 227, 192, 127, 14, 220, 220, 220, 220, 150, 238, 220, 65, 251,
+        186, 192, 286, 150, 150, 138, 192, 22, 192, 152, 71, 125, 150, 227, 150, 150,
+        41, 192, 134, 237, 192, 237, 143, 237, 173, 150, 150, 150, 77, 143, 237, 132,
+        144, 150, 237, 227, 227, 227, 237, 150, 150, 150, 151, 259, 192, 150, 237, 180,
+        237, 147, 126, 126, 237, 227, 237, 143, 76, 142, 227, 143, 237, 227, 150, 227,
+        259, 259, 192, 152, 237, 227, 237, 221, 262, 253, 262, 127, 192, 267, 150, 267,
+        280, 288, 221, 280, 144, 150, 324, 192, 192, 126, 22, 57, 142, 150, 150, 192,
+        70, 237, 134, 192, 24, 237, 296, 237, 192, 145, 364, 267, 147, 192, 147, 192,
+        262, 237, 280, 262, 70, 151, 150, 192, 144, 192, 237, 150, 144, 150, 272, 132,
+        150, 359, 151, 22, 373, 324, 238, 70, 70, 56, 227, 192, 70, 70, 150, 195,
+        238, 150, 22, 180, 22, 70, 195, 238, 251, 227, 192, 70, 85, 192, 192, 70,
+        70, 192, 70, 22, 237, 237, 59, 70, 71, 237, 21, 348, 70, 192, 192, 211,
+        150, 70, 70, 192, 192, 143, 192, 289, 126, 132, 267, 237, 186, 237, 238, 227,
+        177, 227, 237, 143, 237, 237, 237, 195, 177, 150, 70, 70, 143, 143, 126, 237,
+        349, 186, 237, 167, 70, 237, 237, 13, 192, 144, 237, 237, 129, 259, 150, 267,
+        147, 238, 126, 237, 227, 150, 238, 143, 144, 150, 289, 144, 373, 192, 150, 192,
+        150, 143, 137, 192, 238, 143, 238, 227, 145, 272, 227, 192, 142, 251, 142, 192,
+        186, 192, 205, 143, 192, 316, 262, 238, 134, 251, 237, 151, 192, 362, 123, 238,
+        238, 134, 192, 213, 227, 143, 237, 180, 144, 258, 143, 237, 267, 71, 237, 143,
+        211, 237, 150, 237, 213, 152, 225, 237, 150, 145, 237, 237, 43, 192, 221, 238,
+        192, 192, 192, 182, 143, 238, 289, 182, 279, 238, 237, 192, 289, 70, 192, 192,
+        237, 143, 221, 150, 372, 235, 200, 150, 132, 143, 237, 145, 227, 227, 237, 213,
+        237, 237, 137, 262, 280, 177, 237, 132, 144, 213, 289, 150, 144, 237, 192, 65,
+        237, 143, 224, 126, 237, 192, 192, 192, 238, 238, 126, 237, 192, 237, 70, 44,
+        192, 134, 192, 134, 150, 180, 268, 14, 259, 144, 237, 150, 150, 227, 192, 192,
+        237, 150, 143, 147, 227, 227, 150, 172, 70, 110, 187, 71, 143, 136, 22, 150,
+        289, 24, 140, 143, 153, 371, 192, 237, 251, 192, 227, 288, 117, 112, 70, 237,
+        237, 128, 192, 135, 259, 150, 227, 4, 150, 227, 22, 227, 192, 152, 267, 180,
+        205, 227, 150, 76, 192, 180, 167, 227, 221, 227, 150, 42, 227, 267, 147, 221,
+        192, 192, 42, 238, 238, 237, 221, 289, 192, 227, 227, 72, 238, 192, 192, 192,
+        65, 267, 294, 268, 142, 143, 192, 151, 145, 227, 237, 150, 258, 237, 192, 237,
+        227, 237, 143, 237, 173, 227, 258, 227, 267, 182, 251, 251, 192, 267, 150, 227,
+        262, 227, 192, 150, 237, 267, 144, 126, 192, 192, 286, 227, 145, 238, 192, 224,
+        169, 296, 237, 316, 237, 222, 150, 286, 132, 237, 143, 237, 167, 192, 132, 227,
+        143, 150, 177, 143, 151, 132, 145, 251, 262, 182, 237, 143, 237, 126, 126, 132,
+        63, 126, 227, 150, 227, 150, 312, 267, 213, 237, 238, 150, 227, 192, 237, 227,
+        71, 143, 227, 151, 192, 126, 75, 227, 237, 227, 150, 71, 237, 237, 205, 192,
+        211, 153, 213, 237, 237, 370, 141, 228, 192, 143, 192, 143, 192, 192, 126, 120,
+        192, 150, 227, 213, 227, 227, 166, 184, 188, 184, 282, 259, 142, 244, 235, 136,
+        184, 215, 224, 237, 136, 136, 195, 286, 136, 136, 136, 136, 142, 136, 152, 152,
+        152, 152, 162, 134, 238, 214, 370, 227, 227, 235, 235, 235, 235, 152, 238, 152,
+        235, 137, 222, 227, 227, 186, 280, 221, 220, 48, 264, 363, 195, 70, 86, 70,
+        71, 70, 91, 227, 44, 65, 282, 238, 244, 214, 227, 227, 214, 227, 227, 227,
+        214, 237, 238, 281, 371, 185, 152, 220, 220, 29, 282, 220, 170, 282, 65, 282,
+        282, 142, 220, 52, 235, 222, 71, 282, 220, 192, 134, 282, 227, 70, 197, 137,
+        220, 224, 282, 286, 15, 288, 282, 65, 123, 51, 237, 235, 153, 248, 237, 91,
+        13, 227, 189, 214, 177, 267, 237, 224, 65, 282, 279, 150, 227, 184, 227, 142,
+        220, 22, 177, 214, 195, 177, 282, 220, 214, 238, 65, 220, 288, 132, 347, 152,
+        192, 288, 214, 197, 295, 373, 214, 288, 151, 214, 235, 214, 220, 91, 150, 192,
+        220, 214, 174, 172, 126, 220, 220, 235, 152, 162, 370, 200, 220, 220, 282, 282,
+        142, 54, 282, 235, 259, 235, 220, 220, 235, 235, 83, 231, 177, 132, 238, 235,
+        151, 235, 151, 49, 167, 285, 289, 282, 152, 142, 67, 263, 49, 49, 49, 49,
+        220, 282, 124, 252, 124, 195, 288, 142, 227, 282, 158, 220, 240, 316, 214, 259,
+        282, 220, 91, 282, 282, 214, 49, 214, 282, 220, 282, 327, 220, 43, 214, 220,
+        282, 71, 152, 220, 238, 359, 220, 359, 220, 65, 288, 152, 220, 200, 152, 235,
+        234, 137, 286, 282, 220, 114, 150, 220, 220, 65, 195, 220, 280, 222, 49, 280,
+        221, 259, 227, 174, 220, 136, 238, 91, 94, 220, 214, 160, 267, 237, 237, 150,
+        177, 237, 267, 253, 282, 200, 227, 214, 70, 65, 147, 267, 200, 238, 126, 192,
+        213, 227, 227, 192, 192, 213, 227, 221, 126, 227, 192, 227, 227, 150, 213, 213,
+        227, 213, 237, 12, 287, 126, 262, 145, 272, 237, 126, 134, 65, 126, 213, 192,
+        159, 253, 237, 205, 14, 227, 22, 192, 282, 192, 142, 144, 44, 137, 237, 143,
+        177, 213, 238, 132, 237, 237, 227, 132, 144, 24, 126, 142, 132, 126, 126, 237,
+        237, 126, 71, 126, 123, 86, 86, 126, 280, 126, 224, 71, 126, 237, 262, 147,
+        262, 126, 200, 220, 150, 192, 253, 262, 227, 262, 227, 195, 223, 262, 289, 192,
+        143, 126, 126, 267, 126, 225, 126, 126, 126, 261, 213, 126, 192, 126, 237, 126,
+        371, 227, 192, 221, 262, 150, 65, 189, 195, 173, 213, 237, 126, 150, 308, 221,
+        22, 22, 150, 150, 192, 192, 192, 221, 126, 222, 192, 192, 237, 280, 60, 192,
+        147, 192, 132, 143, 237, 192, 316, 316, 192, 137, 237, 237, 151, 280, 237, 227,
+        70, 192, 237, 237, 143, 134, 251, 132, 227, 297, 150, 76, 177, 221, 242, 374,
+        221, 227, 126, 192, 221, 71, 76, 229, 279, 71, 159, 200, 267, 227, 192, 324,
+        213, 151, 221, 142, 126, 213, 213, 213, 213, 221, 221, 213, 213, 213, 71, 150,
+        86, 237, 238, 224, 200, 70, 237, 237, 238, 229, 192, 238, 192, 192, 150, 71,
+        151, 192, 192, 213, 238, 150, 367, 237, 227, 324, 167, 120, 126, 237, 126, 71,
+        132, 126, 126, 238, 147, 213, 126, 259, 227, 132, 126, 371, 227, 227, 126, 267,
+        371, 143, 126, 192, 227, 238, 145, 147, 200, 83, 55, 177, 227, 143, 227, 147,
+        197, 280, 227, 73, 227, 192, 237, 237, 186, 227, 227, 192, 227, 130, 150, 222,
+        227, 227, 107, 83, 237, 237, 227, 200, 237, 227, 192, 176, 71, 237, 220, 150,
+        234, 282, 70, 192, 172, 150, 282, 237, 200, 288, 192, 65, 65, 244, 174, 227,
+        192, 237, 192, 227, 227, 244, 120, 147, 227, 359, 289, 227, 237, 289, 126, 151,
+        192, 192, 166, 136, 79, 14, 282, 147, 282, 282, 238, 163, 227, 289, 150, 237,
+        227, 104, 227, 227, 192, 166, 220, 65, 227, 65, 150, 166, 282, 200, 227, 227,
+        14, 237, 182, 237, 251, 237, 227, 237, 237, 150, 150, 227, 182, 259, 251, 192,
+        166, 14, 14, 238, 262, 259, 237, 213, 267, 168, 24, 227, 250, 238, 280, 227,
+        254, 237, 169, 227, 230, 282, 192, 227, 150, 126, 143, 295, 150, 70, 289, 295,
+        267, 171, 134, 237, 143, 134, 237, 279, 182, 237, 172, 282, 192, 159, 172, 172,
+        172, 237, 159, 159, 289, 6, 290, 134, 180, 225, 267, 227, 137, 225, 197, 289,
+        143, 227, 237, 253, 224, 223, 229, 193, 177, 267, 195, 238, 286, 237, 210, 237,
+        237, 237, 192, 272, 237, 91, 237, 237, 324, 237, 86, 237, 363, 237, 167, 192,
+        144, 126, 126, 237, 237, 144, 134, 192, 324, 70, 86, 70, 262, 144, 144, 227,
+        134, 126, 144, 126, 134, 227, 14, 237, 126, 181, 175, 237, 176, 286, 174, 324,
+        126, 237, 227, 227, 238, 126, 144, 126, 267, 167, 267, 237, 65, 293, 237, 126,
+        227, 70, 227, 237, 205, 227, 192, 227, 142, 192, 268, 227, 227, 144, 192, 173,
+        227, 260, 143, 76, 237, 251, 205, 126, 126, 22, 126, 237, 237, 147, 237, 18,
+        174, 71, 214, 251, 364, 22, 237, 374, 126, 227, 295, 150, 147, 22, 126, 202,
+        237, 65, 237, 288, 288, 150, 142, 143, 126, 150, 22, 126, 177, 126, 22, 237,
+        237, 150, 227, 126, 180, 295, 166, 227, 267, 65, 4, 267, 14, 126, 227, 205,
+        267, 227, 126, 251, 227, 237, 159, 118, 150, 150, 126, 237, 76, 280, 300, 227,
+        244, 132, 195, 166, 150, 227, 268, 227, 126, 147, 140, 126, 237, 126, 221, 126,
+        237, 237, 136, 144, 147, 152, 237, 147, 371, 76, 280, 159, 237, 70, 70, 205,
+        70, 169, 192, 192, 192, 229, 80, 150, 147, 280, 143, 267, 227, 177, 237, 227,
+        137, 267, 70, 205, 83, 227, 237, 227, 251, 205, 221, 237, 8, 192, 44, 76,
+        205, 237, 237, 205, 237, 259, 237, 144, 237, 146, 137, 126, 86, 227, 137, 152,
+        147, 126, 126, 152, 136, 167, 282, 152, 137, 152, 126, 244, 177, 153, 286, 134,
+        132, 200, 194, 244, 137, 237, 237, 137, 267, 227, 126, 137, 137, 71, 237, 126,
+        147, 227, 22, 167, 280, 22, 227, 142, 140, 126, 227, 281, 4, 126, 126, 177,
+        147, 237, 126, 227, 126, 144, 150, 167, 234, 187, 71, 136, 126, 227, 253, 14,
+        192, 227, 282, 14, 192, 167, 177, 237, 142, 195, 91, 288, 237, 280, 237, 192,
+        280, 76, 142, 143, 282, 142, 280, 4, 143, 227, 253, 97, 272, 220, 76, 97,
+        267, 192, 280, 142, 143, 223, 237, 237, 259, 237, 70, 227, 235, 282, 69, 227,
+        237, 355, 150, 192, 238, 140, 137, 382, 289, 137, 192, 280, 143, 12, 237, 237,
+        70, 288, 214, 101, 151, 213, 331, 288, 45, 151, 102, 151, 45, 195, 151, 237,
+        192, 288, 151, 151, 151, 150, 22, 70, 123, 140, 151, 103, 91, 238, 22, 261,
+        237, 251, 237, 70, 227, 227, 21, 282, 70, 123, 262, 143, 282, 267, 237, 192,
+        89, 70, 316, 189, 195, 237, 288, 192, 151, 288, 126, 353, 195, 237, 137, 14,
+        159, 91, 21, 190, 192, 152, 280, 192, 382, 191, 235, 140, 192, 220, 237, 235,
+        149, 237, 192, 237, 143, 282, 142, 220, 71, 235, 220, 192, 235, 97, 65, 190,
+        220, 224, 192, 220, 147, 282, 227, 38, 150, 38, 223, 120, 224, 237, 237, 221,
+        227, 126, 227, 238, 288, 238, 227, 227, 227, 192, 227, 134, 227, 152, 192, 200,
+        195, 227, 134, 227, 237, 262, 227, 272, 227, 163, 238, 238, 268, 289, 238, 145,
+        238, 238, 227, 227, 227, 237, 227, 237, 136, 237, 120, 227, 192, 227, 192, 126,
+        383, 126, 227, 227, 134, 227, 227, 282, 227, 227, 227, 227, 227, 227, 126, 142,
+        227, 227, 281, 280, 192, 296, 126, 151, 238, 221, 238, 238, 192, 227, 237, 282,
+        237, 237, 192, 197, 262, 302, 192, 152, 282, 65, 152, 238, 237, 235, 316, 120,
+        76, 237, 282, 237, 237, 235, 227, 192, 192, 227, 280, 137, 359, 192, 238, 196,
+        237, 235, 238, 227, 227, 4, 192, 280, 227, 189, 150, 197, 238, 192, 136, 238,
+        98, 65, 227, 136, 237, 227, 238, 238, 227, 192, 238, 184, 49, 151, 238, 238,
+        97, 238, 237, 192, 237, 220, 184, 227, 150, 145, 248, 227, 227, 227, 106, 137,
+        227, 184, 10, 237, 227, 221, 251, 221, 192, 199, 126, 126, 192, 224, 4, 192,
+        192, 126, 224, 97, 126, 192, 237, 227, 18, 120, 192, 137, 150, 126, 67, 373,
+        22, 65, 235, 71, 288, 192, 147, 192, 227, 227, 237, 267, 143, 77, 227, 150,
+        221, 100, 150, 227, 188, 227, 227, 126, 237, 150, 280, 151, 162, 151, 88, 227,
+        192, 316, 237, 227, 253, 237, 227, 280, 192, 227, 71, 214, 177, 227, 237, 220,
+        355, 22, 126, 227, 167, 70, 70, 143, 147, 22, 136, 213, 99, 97, 235, 288,
+        97, 227, 227, 286, 137, 227, 147, 227, 126, 227, 71, 253, 324, 227, 137, 137,
+        160, 227, 227, 324, 192, 192, 261, 192, 177, 372, 97, 267, 77, 68, 161, 214,
+        227, 221, 144, 227, 227, 238, 200, 213, 65, 235, 137, 40, 192, 137, 126, 137,
+        137, 65, 126, 373, 152, 192, 143, 237, 267, 237, 144, 262, 268, 237, 167, 173,
+        237, 22, 192, 237, 237, 20, 227, 65, 237, 227, 192, 227, 227, 227, 227, 227,
+        186, 297, 237, 144, 281, 237, 253, 227, 227, 237, 280, 143, 143, 8, 280, 126,
+        280, 126, 280, 237, 143, 268, 281, 281, 224, 227, 227, 297, 227, 44, 206, 370,
+        192, 227, 192, 150, 155, 173, 253, 280, 282, 268, 253, 237, 192, 184, 143, 272,
+        150, 281, 267, 227, 65, 268, 310, 237, 70, 363, 227, 112, 70, 363, 112, 359,
+        195, 112, 310, 359, 70, 150, 14, 150, 147, 70, 70, 70, 70, 70, 195, 195,
+        70, 70, 132, 143, 147, 192, 192, 237, 71, 137, 126, 253, 137, 192, 192, 126,
+        227, 237, 192, 192, 192, 374, 195, 358, 192, 192, 192, 369, 372, 192, 227, 237,
+        70, 47, 192, 213, 195, 237, 315, 123, 65, 22, 143, 143, 237, 200, 267, 253,
+        282, 150, 267, 71, 192, 237, 237, 227, 65, 282, 71, 192, 237, 237, 276, 280,
+        237, 195, 192, 280, 223, 192, 184, 192, 237, 192, 117, 65, 251, 127, 192, 71,
+        288, 126, 70, 316, 282, 192, 237, 370, 282, 237, 237, 371, 61, 227, 192, 237,
+        227, 180, 373, 238, 115, 280, 150, 251, 192, 227, 253, 126, 143, 227, 227, 71,
+        227, 192, 145, 192, 126, 142, 178, 282, 220, 150, 126, 71, 267, 238, 237, 192,
+        14, 227, 238, 237, 200, 227, 237, 237, 71, 239, 237, 205, 289, 192, 237, 192,
+        192, 110, 177, 123, 151, 238, 150, 237, 237, 237, 227, 70, 238, 238, 195, 237,
+        237, 150, 167, 237, 192, 237, 137, 143, 237, 227, 14, 112, 227, 238, 192, 238,
+        186, 227, 184, 258, 192, 137, 70, 258, 150, 221, 237, 221, 137, 180, 237, 223,
+        192, 143, 132, 113, 237, 227, 192, 262, 227, 152, 145, 65, 70, 237, 281, 237,
+        173, 170, 150, 267, 227, 227, 282, 237, 227, 152, 192, 205, 237, 170, 177, 192,
+        137, 227, 143, 288, 137, 268, 192, 237, 192, 65, 192, 237, 237, 65, 281, 237,
+        237, 237, 350, 238, 237, 132, 280, 237, 237, 134, 237, 147, 296, 205, 267, 137,
+        221, 180, 221, 295, 192, 237, 150, 76, 295, 227, 71, 282, 65, 272, 137, 289,
+        227, 258, 238, 65, 248, 205, 205, 227, 110, 262, 225, 70, 110, 205, 259, 127,
+        192, 35, 280, 238, 237, 237, 150, 251, 159, 237, 237, 282, 237, 227, 238, 227,
+        144, 227, 237, 205, 132, 315, 143, 316, 192, 70, 288, 76, 227, 126, 71, 143,
+        126, 267, 192, 147, 237, 14, 237, 137, 237, 331, 238, 192, 192, 143, 288, 282,
+        137, 143, 223, 276, 227, 192, 237, 237, 117, 227, 227, 137, 280, 192, 227, 65,
+        165, 237, 237, 137, 177, 142, 282, 192, 144, 126, 126, 149, 65, 65, 192, 237,
+        192, 221, 267, 237, 192, 267, 150, 214, 150, 152, 192, 192, 316, 192, 316, 192,
+        192, 22, 107, 192, 174, 137, 227, 145, 251, 192, 251, 267, 192, 152, 237, 142,
+        227, 223, 223, 237, 147, 192, 143, 192, 150, 267, 261, 70, 123, 123, 237, 147,
+        167, 135, 316, 221, 267, 316, 370, 221, 137, 22, 192, 237, 237, 195, 237, 145,
+        288, 237, 60, 280, 238, 237, 192, 177, 147, 237, 282, 221, 238, 238, 282, 144,
+        238, 192, 267, 137, 221, 192, 107, 71, 70, 237, 237, 137, 132, 192, 147, 192,
+        237, 192, 221, 251, 192, 192, 219, 173, 192, 150, 221, 192, 192, 137, 192, 143,
+        192, 284, 238, 299, 220, 97, 70, 280, 22, 219, 281, 143, 296, 227, 267, 288,
+        177, 268, 192, 192, 195, 237, 207, 237, 65, 70, 150, 373, 238, 70, 203, 117,
+        237, 71, 288, 237, 237, 192, 192, 126, 126, 192, 192, 192, 192, 123, 192, 237,
+        368, 192, 192, 147, 227, 227, 227, 227, 145, 227, 227, 227, 180, 120, 227, 227,
+        227, 143, 296, 136, 143, 132, 177, 296, 237, 143, 237, 143, 150, 264, 150, 298,
+        237, 237, 143, 237, 237, 192, 192, 192, 192, 65, 150, 120, 281, 251, 251, 281,
+        288, 192, 289, 251, 143, 167, 262, 177, 251, 237, 251, 143, 288, 192, 151, 71,
+        221, 352, 289, 151, 229, 258, 237, 151, 237, 143, 71, 177, 237, 197, 143, 142,
+        192, 177, 167, 205, 301, 253, 208, 192, 192, 144, 143, 126, 192, 192, 192, 192,
+        126, 126, 272, 200, 288, 137, 281, 371, 14, 221, 237, 126, 289, 200, 262, 200,
+        282, 126, 262, 227, 222, 180, 197, 237, 237, 192, 145, 126, 221, 237, 192, 267,
+        289, 192, 251, 169, 180, 289, 126, 253, 267, 192, 237, 71, 143, 192, 195, 289,
+        363, 197, 150, 192, 192, 289, 169, 282, 150, 192, 143, 144, 223, 192, 191, 221,
+        237, 126, 144, 237, 289, 150, 227, 126, 143, 117, 192, 132, 238, 192, 143, 262,
+        147, 237, 258, 143, 205, 219, 143, 227, 143, 147, 237, 262, 282, 221, 192, 71,
+        296, 289, 192, 214, 331, 262, 262, 221, 14, 126, 200, 22, 14, 200, 192, 253,
+        192, 289, 289, 14, 97, 143, 214, 281, 237, 22, 206, 92, 208, 281, 192, 137,
+        200, 200, 192, 143, 143, 281, 248, 296, 237, 91, 282, 143, 371, 262, 123, 296,
+        200, 173, 154, 192, 195, 282, 71, 21, 150, 200, 14, 208, 272, 203, 251, 143,
+        192, 143, 192, 200, 288, 370, 368, 262, 192, 289, 237, 371, 296, 92, 289, 214,
+        276, 220, 220, 192, 227, 150, 70, 70, 220, 192, 184, 179, 220, 200, 220, 220,
+        137, 177, 192, 220, 238, 238, 137, 238, 255, 237, 238, 137, 237, 137, 145, 152,
+        150, 152, 237, 152, 238, 238, 227, 180, 237, 237, 22, 220, 244, 235, 237, 235,
+        220, 235, 286, 286, 237, 227, 123, 152, 221, 267, 220, 150, 237, 237, 150, 150,
+        150, 237, 267, 144, 237, 237, 227, 237, 237, 150, 26, 65, 267, 238, 143, 143,
+        143, 143, 144, 143, 143, 192, 237, 145, 145, 220, 145, 76, 76, 137, 150, 237,
+        126, 237, 237, 220, 192, 237, 221, 126, 258, 221, 126, 150, 200, 267, 237, 237,
+        205, 227, 8, 282, 27, 192, 143, 150, 218, 150, 180, 150, 6, 150, 150, 227,
+        227, 227, 227, 192, 268, 126, 237, 123, 259, 237, 167, 220, 262, 211, 119, 267,
+        262, 262, 267, 192, 150, 222, 227, 227, 192, 237, 272, 144, 150, 71, 280, 296,
+        280, 237, 237, 280, 280, 280, 280, 212, 173, 220, 280, 221, 237, 126, 281, 4,
+        150, 237, 222, 197, 296, 192, 282, 192, 286, 195, 140, 214, 192, 192, 233, 282,
+        220, 142, 304, 220, 150, 220, 220, 220, 150, 282, 220, 220, 192, 220, 220, 228,
+        220, 220, 220, 237, 220, 220, 220, 272, 220, 282, 267, 151, 280, 151, 237, 237,
+        70, 237, 237, 310, 310, 227, 70, 363, 310, 195, 130, 282, 71, 62, 147, 70,
+        237, 70, 227, 22, 170, 150, 134, 370, 192, 227, 237, 237, 220, 224, 289, 145,
+        238, 192, 272, 310, 289, 150, 288, 237, 369, 237, 192, 267, 200, 289, 251, 259,
+        237, 150, 253, 251, 289, 150, 289, 238, 227, 192, 220, 151, 289, 227, 289, 137,
+        237, 289, 238, 237, 237, 237, 151, 237, 150, 137, 289, 237, 267, 143, 63, 237,
+        192, 312, 137, 267, 150, 288, 143, 44, 4, 179, 289, 237, 288, 151, 221, 282,
+        65, 192, 251, 316, 192, 222, 192, 246, 147, 124, 282, 142, 192, 142, 227, 145,
+        192, 228, 288, 141, 192, 253, 132, 152, 267, 282, 145, 237, 167, 267, 280, 126,
+        126, 137, 167, 267, 126, 150, 126, 267, 237, 220, 237, 237, 237, 137, 251, 237,
+        237, 137, 237, 137, 237, 192, 370, 192, 150, 192, 237, 192, 192, 220, 192, 192,
+        238, 134, 236, 192, 192, 192, 221, 192, 192, 269, 262, 237, 237, 192, 192, 237,
+        70, 370, 289, 282, 71, 192, 195, 195, 65, 224, 170, 289, 251, 313, 289, 236,
+        70, 289, 227, 150, 236, 238, 192, 238, 192, 221, 238, 267, 192, 192, 211, 221,
+        143, 238, 192, 238, 289, 192, 137, 224, 192, 237, 150, 186, 237, 237, 237, 217,
+        238, 147, 237, 192, 251, 237, 192, 192, 237, 192, 150, 227, 65, 228, 220, 136,
+        288, 70, 235, 289, 220, 237, 238, 220, 237, 150, 267, 150, 65, 162, 150, 262,
+        192, 267, 374, 237, 150, 151, 262, 282, 70, 200, 359, 237, 150, 76, 237, 192,
+        22, 312, 220, 267, 237, 126, 237, 251, 192, 237, 192, 192, 289, 267, 221, 280,
+        192, 22, 76, 237, 237, 237, 280, 126, 237, 237, 289, 213, 242, 267, 296, 289,
+        126, 214, 70, 200, 316, 262, 192, 103, 143, 220, 220, 297, 192, 289, 150, 123,
+        143, 166, 195, 237, 134, 237, 192, 296, 220, 220, 221, 220, 220, 150, 220, 237,
+        147, 220, 192, 316, 267, 143, 173, 167, 150, 282, 262, 213, 192, 76, 137, 235,
+        137, 65, 237, 281, 152, 305, 220, 8, 150, 237, 124, 220, 205, 227, 220, 227,
+        14, 137, 136, 192, 137, 221, 237, 144, 177, 187, 237, 231, 192, 137, 237, 192,
+        237, 195, 180, 237, 237, 126, 91, 71, 197, 223, 227, 237, 227, 177, 237, 126,
+        220, 230, 123, 227, 195, 143, 195, 227, 195, 126, 237, 144, 192, 227, 227, 192,
+        227, 195, 195, 150, 143, 237, 237, 195, 237, 71, 237, 237, 142, 220, 220, 220,
+        126, 220, 237, 237, 237, 117, 150, 195, 177, 220, 282, 297, 145, 150, 222, 227,
+        65, 280, 280, 227, 280, 143, 143, 267, 145, 281, 123, 227, 159, 143, 150, 259,
+        143, 192, 144, 262, 71, 192, 147, 192, 227, 224, 65, 371, 382, 237, 224, 224,
+        224, 288, 220, 192, 237, 120, 71, 237, 147, 282, 192, 227, 251, 177, 150, 223,
+        143, 143, 143, 144, 150, 144, 295, 227, 150, 126, 222, 170, 150, 280, 280, 251,
+        227, 117, 220, 150, 227, 227, 150, 145, 126, 147, 220, 244, 220, 126, 220, 220,
+        220, 220, 220, 237, 220, 220, 140, 220, 150, 220, 220, 220, 220, 220, 192, 237,
+        126, 267, 237, 126, 280, 237, 192, 192, 280, 227, 65, 200, 192, 237, 363, 232,
+        65, 237, 143, 143, 237, 227, 195, 280, 195, 126, 150, 262, 195, 195, 195, 227,
+        192, 261, 126, 145, 150, 195, 296, 195, 150, 195, 251, 195, 237, 195, 195, 192,
+        289, 237, 123, 177, 177, 170, 192, 280, 147, 219, 143, 227, 227, 229, 150, 192,
+        200, 251, 4, 143, 192, 22, 143, 214, 177, 220, 126, 70, 126, 251, 195, 289,
+        267, 173, 195, 195, 150, 195, 227, 144, 289, 150, 71, 140, 195, 126, 297, 150,
+        289, 170, 282, 126, 237, 237, 268, 230, 126, 143, 267, 289, 123, 237, 195, 150,
+        192, 167, 237, 195, 237, 267, 379, 280, 126, 282, 177, 126, 132, 126, 150, 230,
+        152, 237, 116, 70, 237, 65, 237, 70, 152, 282, 337, 237, 143, 383, 235, 237,
+        120, 280, 267, 371, 214, 195, 220, 237, 195, 192, 195, 251, 192, 134, 134, 123,
+        192, 237, 319, 214, 227, 214, 295, 173, 165, 195, 198, 289, 195, 126, 126, 221,
+        336, 197, 151, 126, 237, 195, 295, 227, 383, 296, 383, 280, 150, 49, 195, 237,
+        295, 282, 237, 375, 220, 383, 289, 123, 192, 282, 221, 126, 132, 126, 280, 134,
+        143, 220, 177, 251, 214, 384, 14, 224, 137, 237, 144, 151, 126, 227, 182, 281,
+        142, 275, 214, 288, 227, 237, 237, 262, 288, 143, 132, 170, 237, 126, 220, 282,
+        289, 237, 150, 147, 318, 150, 126, 289, 262, 126, 237, 280, 71, 272, 143, 192,
+        192, 280, 214, 192, 126, 173, 151, 237, 192, 219, 177, 143, 200, 123, 200, 143,
+        126, 253, 143, 123, 370, 280, 281, 281, 281, 14, 219, 126, 126, 222, 126, 370,
+        126, 280, 150, 173, 143, 177, 144, 195, 227, 145, 267, 213, 65, 65, 352, 77,
+        282, 238, 150, 329, 238, 316, 172, 227, 172, 235, 174, 220, 227, 22, 229, 227,
+        229, 227, 227, 227, 227, 227, 227, 382, 191, 192, 262, 237, 49, 142, 142, 49,
+        251, 142, 142, 227, 143, 227, 227, 126, 200, 237, 88, 90, 227, 227, 150, 237,
+        227, 110, 71, 280, 371, 126, 227, 248, 289, 206, 123, 167, 282, 289, 235, 235,
+        143, 65, 143, 237, 314, 311, 200, 235, 237, 316, 124, 142, 237, 192, 237, 237,
+        237, 142, 195, 237, 237, 237, 289, 192, 282, 70, 295, 227, 192, 237, 237, 220,
+        137, 324, 251, 200, 235, 227, 221, 237, 227, 221, 363, 22, 65, 137, 227, 192,
+        58, 325, 104, 105, 227, 166, 150, 237, 159, 31, 372, 192, 220, 137, 323, 220,
+        220, 220, 220, 253, 220, 220, 137, 142, 220, 81, 220, 205, 237, 326, 237, 254,
+        237, 174, 117, 167, 137, 237, 150, 87, 137, 288, 137, 143, 137, 238, 137, 227,
+        137, 328, 238, 282, 156, 66, 282, 192, 243, 137, 282, 137, 188, 137, 152, 187,
+        220, 220, 286, 286, 150, 227, 220, 227, 186, 180, 280, 220, 4, 195, 237, 220,
+        110, 151, 172, 316, 310, 310, 70, 70, 363, 195, 227, 227, 136, 227, 237, 282,
+        192, 192, 142, 214, 192, 282, 237, 192, 324, 220, 237, 192, 143, 380, 237, 282,
+        286, 237, 192, 221, 170, 150, 159, 262, 109, 70, 237, 289, 321, 104, 227, 192,
+        70, 288, 288, 315, 22, 222, 330, 117, 22, 370, 370, 4, 71, 174, 220, 235,
+        173, 286, 170, 235, 226, 152, 134, 282, 237, 152, 227, 137, 251, 126, 126, 251,
+        280, 237, 227, 224, 126, 46, 200, 237, 130, 126, 200, 148, 310, 192, 240, 237,
+        289, 238, 174, 192, 124, 192, 22, 316, 152, 220, 147, 220, 137, 238, 238, 221,
+        289, 143, 126, 224, 192, 46, 151, 151, 274, 150, 150, 192, 220, 237, 197, 236,
+        282, 195, 192, 220, 221, 192, 123, 221, 227, 148, 192, 126, 136, 132, 221, 237,
+        235, 192, 132, 237, 192, 83, 126, 126, 150, 144, 184, 220, 143, 137, 184, 220,
+        137, 282, 170, 282, 224, 220, 220, 282, 186, 220, 280, 237, 220, 192, 264, 192,
+        237, 237, 143, 237, 220, 237, 227, 142, 4, 14, 263, 238, 240, 238, 224, 214,
+        237, 172, 235, 137, 370, 192, 237, 12, 4, 192, 192, 4, 4, 136, 192, 237,
+        237, 22, 46, 289, 137, 244, 137, 126, 192, 137, 237, 289, 192, 192, 289, 220,
+        195, 192, 192, 124, 192, 132, 152, 192, 71, 288, 237, 136, 137, 192, 173, 170,
+        237, 282, 237, 227, 237, 238, 279, 316, 70, 370, 220, 147, 227, 137, 279, 316,
+        214, 227, 279, 214, 235, 282, 235, 184, 162, 235, 162, 282, 235, 136, 184, 282,
+        235, 166, 235, 124, 184, 162, 235, 235, 235, 235, 235, 235, 162, 162, 235, 235,
+        235, 235, 235, 235, 235, 162, 235, 235, 235, 191, 235, 282, 235, 235, 235, 162,
+        235, 235, 235, 14, 162, 235, 235, 235, 120, 282, 71, 71, 192, 288, 71, 200,
+        44, 237, 70, 237, 137, 192, 237, 149, 148, 71, 214, 227, 236, 192, 316, 238,
+        238, 126, 245, 14, 237, 192, 221, 280, 324, 192, 200, 235, 288, 227, 192, 136,
+        289, 197, 235, 288, 192, 334, 237, 195, 209, 214, 280, 227, 192, 126, 192, 192,
+        71, 71, 110, 137, 148, 316, 132, 43, 126, 146, 228, 126, 257, 160, 174, 168,
+        230, 192, 38, 237, 240, 192, 247, 146, 237, 166, 14, 254, 174, 288, 315, 133,
+        143, 222, 195, 192, 126, 280, 246, 192, 288, 227, 237, 280, 288, 238, 246, 237,
+        126, 192, 267, 192, 289, 237, 251, 233, 237, 126, 64, 227, 214, 192, 169, 70,
+        65, 281, 281, 67, 280, 251, 280, 227, 189, 246, 183, 65, 221, 227, 227, 249,
+        237, 280, 280, 281, 237, 70, 126, 126, 108, 70, 267, 234, 282, 280, 137, 177,
+        65, 192, 173, 339, 192, 200, 136, 192, 322, 192, 259, 192, 289, 227, 341, 267,
+        251, 237, 132, 237, 192, 237, 237, 267, 280, 238, 280, 22, 221, 280, 237, 192,
+        223, 192, 373, 197, 173, 192, 296, 144, 197, 288, 151, 234, 192, 195, 204, 70,
+        22, 197, 174, 71, 142, 117, 355, 227, 227, 84, 22, 192, 13, 197, 227, 13,
+        4, 14, 145, 237, 197, 221, 192, 43, 30, 192, 221, 230, 221, 147, 142, 288,
+        282, 147, 280, 222, 220, 237, 142, 65, 132, 237, 132, 132, 282, 213, 192, 192,
+        147, 237, 162, 214, 238, 331, 177, 144, 193, 238, 200, 238, 192, 66, 150, 70,
+        200, 195, 14, 206, 371, 192, 76, 4, 237, 227, 137, 143, 22, 167, 140, 282,
+        364, 253, 262, 14, 316, 227, 235, 296, 143, 142, 282, 26, 21, 253, 161, 213,
+        344, 65, 221, 167, 296, 132, 177, 224, 195, 237, 137, 177, 237, 373, 237, 227,
+        282, 237, 237, 237, 237, 14, 9, 152, 192, 91, 65, 254, 267, 195, 238, 70,
+        237, 65, 254, 282, 257, 282, 370, 237, 282, 289, 137, 211, 192, 192, 71, 237,
+        238, 192, 221, 132, 22, 237, 143, 289, 192, 187, 192, 251, 192, 256, 152, 132,
+        192, 282, 240, 137, 237, 238, 282, 192, 151, 192, 237, 143, 192, 192, 291, 254,
+        237, 237, 237, 237, 383, 254, 238, 238, 168, 338, 237, 192, 168, 195, 110, 192,
+        143, 14, 237, 297, 237, 221, 259, 143, 235, 144, 213, 238, 281, 152, 282, 237,
+        173, 237, 289, 192, 221, 177, 237, 237, 237, 260, 361, 192, 143, 143, 143, 345,
+        71, 267, 237, 143, 143, 237, 267, 132, 370, 243, 237, 150, 134, 280, 192, 286,
+        237, 237, 221, 192, 237, 237, 237, 244, 282, 213, 235, 192, 237, 373, 324, 122,
+        227, 227, 144, 14, 117, 33, 142, 64, 237, 346, 192, 237, 238, 7, 152, 221,
+        192, 261, 261, 197, 136, 259, 142, 192, 137, 238, 192, 70, 237, 14, 295, 238,
+        280, 237, 238, 279, 237, 3, 237, 177, 221, 200, 237, 192, 117, 237, 237, 289,
+        237, 165, 237, 295, 296, 238, 192, 237, 288, 193, 288, 132, 237, 229, 237, 251,
+        142, 220, 159, 142, 4, 288, 115, 76, 170, 65, 192, 237, 143, 238, 237, 237,
+        237, 280, 280, 237, 167, 227, 180, 228, 195, 280, 137, 71, 254, 77, 237, 285,
+        192, 197, 251, 280, 34, 143, 159, 89, 173, 219, 237, 137, 237, 150, 192, 192,
+        192, 192, 70, 289, 137, 267, 200, 173, 192, 279, 227, 335, 134, 192, 238, 353,
+        173, 227, 43, 132, 351, 201, 350, 267, 71, 173, 221, 192, 221, 143, 240, 192,
+        192, 150, 192, 279, 359, 282, 65, 220, 192, 137, 137, 253, 71, 227, 227, 227,
+        279, 143, 213, 220, 288, 282, 152, 237, 267, 279, 253, 137, 237, 237, 251, 237,
+        237, 126, 253, 237, 354, 238, 143, 152, 237, 192, 237, 143, 220, 237, 238, 237,
+        192, 134, 137, 282, 280, 177, 142, 220, 192, 266, 237, 173, 192, 71, 316, 214,
+        192, 126, 220, 220, 359, 112, 195, 366, 70, 152, 356, 213, 71, 71, 192, 192,
+        227, 227, 187, 192, 227, 227, 288, 192, 272, 227, 211, 238, 363, 221, 162, 200,
+        147, 220, 173, 124, 237, 143, 258, 152, 281, 220, 253, 137, 105, 272, 281, 192,
+        282, 262, 253, 225, 134, 282, 192, 234, 192, 66, 200, 221, 237, 227, 71, 371,
+        277, 237, 195, 238, 237, 289, 221, 289, 238, 237, 137, 147, 142, 262, 126, 370,
+        126, 71, 71, 220, 357, 200, 71, 370, 142, 71, 71, 71, 142, 262, 161, 227,
+        225, 76, 253, 237, 75, 221, 143, 71, 150, 282, 237, 65, 237, 192, 132, 238,
+        152, 238, 227, 126, 282, 238, 205, 192, 151, 126, 316, 147, 8, 126, 151, 126,
+        126, 273, 137, 70, 272, 222, 137, 211, 271, 251, 227, 127, 14, 71, 220, 237,
+        251, 192, 288, 238, 220, 192, 220, 192, 237, 192, 282, 281, 192, 143, 289, 192,
+        220, 214, 251, 289, 192, 192, 192, 237, 127, 267, 289, 267, 237, 137, 244, 192,
+        225, 289, 192, 192, 288, 192, 221, 237, 349, 289, 192, 143, 221, 237, 286, 295,
+        136, 152, 152, 152, 267, 237, 192, 289, 289, 192, 289, 136, 289, 241, 259, 237,
+        192, 48, 192, 251, 280, 275, 124, 220, 180, 237, 219, 222, 296, 220, 120, 282,
+        192, 220, 220, 262, 143, 220, 288, 14, 282, 243, 192, 150, 237, 220, 130, 192,
+        192, 237, 244, 137, 220, 177, 137, 220, 137, 220, 110, 215, 220, 137, 237, 137,
+        289, 237, 282, 237, 237, 220, 251, 282, 276, 4, 237, 220, 192, 277, 97, 237,
+        261, 267, 174, 4, 136, 195, 195, 220, 235, 220, 192, 276, 279, 22, 221, 195,
+        137, 295, 145, 167, 222, 83, 238, 150, 142, 371, 288, 132, 289, 213, 279, 173,
+        227, 237, 220, 65, 227, 184, 237, 237, 150, 117, 192, 281, 152, 296, 142, 192,
+        117, 192, 227, 370, 127, 237, 237, 221, 192, 71, 237, 282, 237, 137, 152, 152,
+        267, 237, 150, 192, 227, 219, 282, 137, 267, 142, 282, 200, 137, 200, 132, 251,
+        227, 192, 227, 289, 278, 192, 316, 192, 200, 195, 150, 192, 279, 282, 238, 229,
+        192, 282, 192, 288, 222, 373, 150, 140, 237, 225, 220, 137, 192, 237, 222, 192,
+        221, 192, 360, 137, 227, 192, 192, 376, 192, 192, 192, 137, 221, 211, 236, 237,
+        227, 288, 145, 288, 288, 192, 126, 362, 288, 288, 140, 65, 145, 227, 288, 220,
+        184, 120, 209, 192, 220, 237, 137, 237, 227, 267, 238, 237, 237, 276, 227, 65,
+        310, 65, 192, 150, 65, 253, 192, 237, 7, 377, 126, 251, 65, 370, 227, 192,
+        237, 150, 227, 67, 192, 237, 144, 324, 214, 227, 227, 227, 262, 227, 126, 227,
+        227, 65, 124, 192, 170, 126, 192, 237, 192, 228, 227, 282, 123, 126, 126, 221,
+        227, 214, 137, 126, 126, 192, 237, 65535, 227, 126, 237, 137, 282, 126, 44, 237,
+        44, 192, 279, 237, 289, 36, 235, 137, 126, 136, 126, 237, 227, 237, 370, 237,
+        192, 237, 137, 289, 237, 137, 237, 237, 237, 192, 137, 237, 22, 130, 150, 184,
+        227, 237, 227, 282, 227, 251, 227, 237, 82, 289, 224, 237, 237, 126, 227, 283,
+        4, 359, 144, 14, 177, 70, 378, 223, 237, 237, 237, 289, 195, 220, 70, 143,
+        70, 71, 192, 238, 295, 197, 227, 282, 248, 227, 22, 288, 265, 280, 145, 132,
+        124, 280, 227, 237, 70, 126, 267, 192, 192, 137, 227, 192, 195, 192, 126, 227,
+        289, 131, 126, 126, 220, 112, 192, 159, 237, 14, 126, 220, 222, 126, 220, 220,
+        220, 222, 192, 126, 222, 220, 220, 220, 251, 289, 289, 120, 227, 248, 289, 163,
+        251, 289, 192, 173, 280, 150, 151, 131, 282, 237, 282, 192, 146, 137, 237, 192,
+        192, 237, 76, 282, 147, 187, 126, 238, 282, 237, 137, 227, 137, 237, 261, 237,
+        286, 192, 192, 132, 280, 280, 280, 4, 239, 151, 126, 363, 70, 126, 126, 192,
+        137, 268, 173, 237, 126, 126, 142, 126, 126, 147, 237, 126, 150, 237, 134, 192,
+        159, 237, 150, 192, 214, 192, 192, 126, 237, 126, 237, 192, 126, 126, 192, 237,
+        192, 192, 132, 282, 126, 126, 126, 126, 237, 126, 126, 126, 126, 282, 137, 237,
+        237, 282, 227, 227, 280, 192, 126, 126, 126, 237, 76, 126, 272, 192, 174, 11,
+        289, 290, 126, 124, 192, 177, 227, 126, 237, 137, 71, 272, 126, 192, 224, 237,
+        192, 126, 222, 237, 237, 237, 126, 22, 192, 16, 192, 126, 126, 192, 237, 237,
+        282, 126, 259, 126, 147, 237, 192, 170, 179, 237, 192, 150, 227, 143, 192, 192,
+        237, 192, 286, 126, 126, 126, 126, 126, 126, 126, 126, 192, 126, 237, 192, 237,
+        126, 192, 126, 192, 78, 289, 237, 237, 177, 137, 4, 280, 237, 126, 167, 237,
+        70, 192, 126, 126, 268, 192, 173, 280, 126, 237, 91, 237, 126, 192, 134, 126,
+        289, 126, 150, 126, 126, 126, 240, 282, 137, 169, 166, 227, 0, 137, 137, 286,
+        65, 295, 76, 288, 237, 65, 137, 192, 137, 282, 192, 126, 126, 126, 126, 237,
+        126, 172, 221, 126, 192, 137, 126, 282, 53, 50, 126, 126, 123, 65, 192, 150,
+        295, 192, 137, 237, 137, 237, 147, 126, 126, 126, 126, 126, 126, 295, 22, 110,
+        288, 295, 184, 137, 324, 137, 126, 126, 22, 134, 14, 192, 192, 371, 213, 14,
+        192, 192, 14, 192, 137, 192, 177, 145, 140, 192, 237, 221, 139, 237, 302, 303,
+        74, 260, 150, 222, 150, 77, 150, 126, 150, 192, 306, 137, 126, 126, 309, 192,
+        126, 211, 211, 192, 126, 192, 317, 279, 126, 280, 126, 126, 238, 222, 70, 282,
+        126, 126, 164, 227, 192, 281, 237, 137, 253, 177, 137, 237, 137, 237, 126, 126,
+        126, 126, 85, 126, 320, 126, 137, 126, 65, 137, 220, 282, 332, 126, 126, 126,
+        126, 126, 137, 132, 126, 137, 126, 137, 65, 65, 197, 126, 237, 340, 238, 343,
+        192, 227, 237, 177, 227, 237, 222, 71, 286, 279, 220, 220, 253, 220, 192, 126,
+        220, 220, 220, 220, 220, 220, 47, 220, 220, 220, 126, 137, 220, 359, 126, 359,
+        126, 197, 126, 267, 126, 223, 104, 4, 166, 197, 197, 137, 126, 134, 126, 126,
+        134, 65, 192, 126, 126, 177, 192, 126, 137, 192, 126, 126, 126, 126, 137, 126,
+        126, 307, 220, 235, 137, 192, 235, 286, 143, 149, 270, 66, 144, 282, 180, 150,
+        228, 222, 170, 220, 286, 150, 150, 286, 150, 137, 123, 227, 227, 227, 150, 151,
+        71, 71, 227, 227, 237, 137, 237, 237, 237, 151, 152, 279, 126, 237, 22, 237,
+        310, 159, 237, 150, 83, 143, 227, 227, 192, 363, 237, 140, 126, 126, 237, 237,
+        331, 237, 126, 237, 97, 100, 126, 383, 95, 126, 126, 126, 195, 192, 237, 383,
+        238, 65, 63, 192, 237, 237, 150, 237, 144, 237, 237, 237, 237, 192, 237, 126,
+        237, 224, 237, 235, 143, 222, 237, 260, 192, 237, 237, 331, 237, 126, 143, 65,
+        237, 227, 143, 152, 227, 237, 238, 106, 282, 193, 143, 237, 227, 370, 237, 237,
+        147, 65, 137, 126, 137, 192, 237, 126, 383, 383, 383, 65, 237, 331, 237, 126,
+        220, 126, 282, 97, 93, 282, 65, 152, 237, 144, 282, 227, 152, 136, 282, 237,
+        237, 65, 136, 192, 286, 237, 126, 137, 331, 126, 331, 126, 126, 126, 126, 126,
+        126, 126, 126, 237, 151, 220, 220, 220, 220, 220, 220, 253, 227, 280, 280, 220,
+        220, 220, 220, 220, 220, 220, 373, 220, 220, 220, 167, 227, 2, 221, 221, 192,
+        227, 221, 220, 89, 16, 229, 237, 89, 227, 365, 280, 89, 364, 89, 89, 237,
+        91, 89, 227, 151, 150, 237, 237, 180, 267, 280, 280, 227, 192, 214, 65, 137,
+        111, 126, 65, 143, 89, 221, 89, 89, 227, 126, 143, 126, 126, 126, 143, 126,
+        237, 221, 126, 126, 126, 126, 173, 253, 143, 143, 126, 143, 126, 126, 126, 143,
+        145, 126, 143, 267, 143, 288, 126, 227, 220, 220, 195, 220, 220, 220, 220, 220,
+        220, 220, 220, 220, 220, 220, 220, 220, 220, 220, 220, 220, 220, 220, 220, 220,
+        220, 220, 220, 220, 220, 220, 220, 220, 220, 89, 324, 267, 162, 96, 192, 237,
+        220, 237, 220, 220, 220, 220, 220, 220, 220, 220, 220, 220, 220, 220, 295, 237,
+        21, 282, 150, 76, 89, 151, 89, 214, 276, 89,
+    ]
 
-    /// The likely script and region of the languages in `languageRows`, sorted, each script and region once.
-    internal static let languageScriptRegions: StaticString = """
-        \u{0}\u{2}\u{D}\u{0}\u{4}`\u{0}\u{6}\u{1}\u{0}\u{6}\u{2}\u{0}\u{6}\u{14}\u{0}\u{6}+\u{0}\u{6},\u{0}\u{6}8\u{0}\u{6}<\u{0}\u{6}N\
-        \u{0}\u{6}\\\u{0}\u{6}`\u{0}\u{6}a\u{0}\u{6}b\u{0}\u{6}k\u{0}\u{6}m\u{0}\u{6}p\u{0}\u{6}{\u{0}\u{6}|\u{0}\u{7}\u{14}\
-        \u{0}\u{7}\u{1E}\u{0}\u{7}$\u{0}\u{7}2\u{0}\u{7}5\u{0}\u{7}D\u{0}\u{7}F\u{0}\u{7}I\u{0}\u{7}J\u{0}\u{7}M\u{0}\u{7}N\
-        \u{0}\u{7}P\u{0}\u{7}Y\u{0}\u{7}c\u{0}\u{7}d\u{0}\u{7}h\u{0}\u{8}`\u{0}\u{9}$\u{0}\u{A}b\u{0}\u{C}\u{5}\u{0}\u{E}b\
-        \u{0}\u{10}\\\u{0}\u{12}+\u{0}\u{16}\\\u{0}\u{18}\u{10}\u{0}\u{18}`\u{0}\u{1E},\u{0} `\u{0} b\u{0}(\u{10}\u{0}*\"\
-        \u{0}-P\u{0}/^\u{0}1W\u{0}3Y\u{0}4<\u{0}82\u{0}:\u{13}\u{0}: \u{0}:I\u{0}:^\
-        \u{0}:j\u{0}:q\u{0};\u{3}\u{0};\u{6}\u{0};/\u{0};0\u{0};J\u{0};U\u{0};Y\u{0}<B\
-        \u{0}<`\u{0}=\u{1A}\u{0}=$\u{0}D<\u{0}Hb\u{0}J>\u{0}J@\u{0}NI\u{0}R`\u{0}T`\
-        \u{0}WU\u{0}X`\u{0}ZI\u{0}ZQ\u{0}Zd\u{0}[P\u{0}\\`\u{0}``\u{0}do\u{0}f,\
-        \u{0}fo\u{0}j,\u{0}l,\u{0}lV\u{0}p3\u{0}p4\u{0}pE\u{0}p^\u{0}pd\u{0}q(\
-        \u{0}qU\u{0}uP\u{0}v,\u{0}yW\u{0}|d\u{1}\u{0}\\\u{1}\u{2}h\u{1}\u{5}\u{5}\u{1}\u{6}h\u{1}\u{B}$\
-        \u{1}\u{C}k\u{1}\u{10},\u{1}\u{12}`\u{1}\u{14}o\u{1}\u{1A},\u{1}\u{1B}\u{5}\u{1}\u{1B}I\u{1}\u{1C}r\u{1}\u{1E}4\u{1} ]\
-        \u{1}\"\u{3}\u{1}\"\u{4}\u{1}\"\u{6}\u{1}\"\u{7}\u{1}\"\u{9}\u{1}\"\u{A}\u{1}\"\u{D}\u{1}\"\u{E}\u{1}\"\u{F}\u{1}\"\u{10}\
-        \u{1}\"\u{11}\u{1}\"\u{12}\u{1}\"\u{15}\u{1}\"\u{16}\u{1}\"\u{18}\u{1}\"\u{19}\u{1}\"\u{1B}\u{1}\"\u{1C}\u{1}\"\u{1D}\u{1}\"\u{1F}\
-        \u{1}\"!\u{1}\"\"\u{1}\"$\u{1}\"%\u{1}\"&\u{1}\"'\u{1}\"(\u{1}\")\u{1}\"*\u{1}\"+\
-        \u{1}\",\u{1}\"-\u{1}\".\u{1}\"/\u{1}\"0\u{1}\"1\u{1}\"2\u{1}\"3\u{1}\"4\u{1}\"6\
-        \u{1}\"8\u{1}\":\u{1}\";\u{1}\"<\u{1}\">\u{1}\"?\u{1}\"@\u{1}\"A\u{1}\"B\u{1}\"C\
-        \u{1}\"D\u{1}\"E\u{1}\"F\u{1}\"G\u{1}\"H\u{1}\"J\u{1}\"K\u{1}\"L\u{1}\"M\u{1}\"N\
-        \u{1}\"O\u{1}\"P\u{1}\"Q\u{1}\"R\u{1}\"S\u{1}\"T\u{1}\"U\u{1}\"W\u{1}\"X\u{1}\"Y\
-        \u{1}\"Z\u{1}\"\\\u{1}\"]\u{1}\"_\u{1}\"`\u{1}\"c\u{1}\"d\u{1}\"e\u{1}\"f\u{1}\"i\
-        \u{1}\"k\u{1}\"l\u{1}\"r\u{1}\"u\u{1}\"v\u{1}\"x\u{1}\"y\u{1}\"z\u{1}\"|\u{1}\"~\
-        \u{1}#\u{1}\u{1}#\u{2}\u{1}#\u{4}\u{1}#\u{5}\u{1}#\u{8}\u{1}#\u{9}\u{1}#\u{B}\u{1}#\u{C}\u{1}#\u{E}\u{1}#\u{F}\
-        \u{1}#\u{10}\u{1}#\u{11}\u{1}#\u{12}\u{1}#\u{13}\u{1}#\u{14}\u{1}#\u{15}\u{1}#\u{16}\u{1}#\u{17}\u{1}#\u{18}\u{1}#\u{19}\
-        \u{1}#\u{1B}\u{1}#\u{1C}\u{1}#\u{1D}\u{1}#\u{1F}\u{1}# \u{1}#!\u{1}#\"\u{1}##\u{1}#$\u{1}#%\
-        \u{1}#'\u{1}#)\u{1}#*\u{1}#+\u{1}#-\u{1}#.\u{1}#/\u{1}#0\u{1}#1\u{1}#2\
-        \u{1}#3\u{1}#4\u{1}#5\u{1}#6\u{1}#7\u{1}#8\u{1}#:\u{1}#;\u{1}#=\u{1}#>\
-        \u{1}#?\u{1}#@\u{1}#A\u{1}#B\u{1}#C\u{1}#E\u{1}#F\u{1}#H\u{1}#I\u{1}#J\
-        \u{1}#K\u{1}#L\u{1}#M\u{1}#N\u{1}#O\u{1}#P\u{1}#Q\u{1}#R\u{1}#S\u{1}#T\
-        \u{1}#V\u{1}#W\u{1}#Y\u{1}#Z\u{1}#[\u{1}#\\\u{1}#]\u{1}#^\u{1}#_\u{1}#`\
-        \u{1}#a\u{1}#b\u{1}#c\u{1}#d\u{1}#e\u{1}#f\u{1}#g\u{1}#h\u{1}$`\u{1}(Q\
-        \u{1}*Q\u{1},,\u{1}/P\u{1}1P\u{1}6a\u{1}6b\u{1}8,\u{1}:,\u{1}=\u{16}\u{1}A5\
-        \u{1}D`\u{1}F`\u{1}H,\u{1}J\u{10}\u{1}L`\u{1}P`\u{1}Q\u{5}\u{1}W2\u{1}[\u{1A}\u{1}\\N\
-        \u{1}^G\u{1}^]\u{1}``\u{1}e\u{6}\u{1}f`\u{1}iW\u{1}l,\u{1}q\u{5}\u{1}vb\u{1}zg\
-        \u{1}zs\u{1}|,\u{1}~b\u{2}\u{0}\\\u{2}\u{3}\u{5}\u{2}\u{4}4\u{2}\u{4}G\u{2}\u{5}6\u{2}\u{6}^\u{2}\u{7}(\
-        \u{2}\u{9}c\u{2}\u{A}`\u{2}\u{D}W\u{2}\u{15}P\u{2}\u{18}u\u{2}\u{1B}Y\u{2}\u{1E}`\u{2}!\u{6}\u{2}(I\u{2}(^\
-        \u{2}(a\u{2}(b\u{2})D\u{2})P\u{2}+#\u{2},`\u{2}.,\u{2}.r\u{2}0,\u{2}2`\
-        \u{2}4,\u{2}7I\u{2}7^\u{2}:`\u{2}<|\u{2}=\u{A}\u{2}=\u{14}\u{2}A\u{D}\u{2}B,\u{2}Br\
-        \u{2}CI\u{2}D\u{1D}\u{2}D,\u{2}D`\u{2}E\u{1A}\u{2}H`\u{2}N`\u{2}SD\u{2}Tv\u{2}Z`\
-        \u{2}\\b\u{2}^a\u{2}_P\u{2}b,\u{2}c^
-        """
+    /// The element of `pairIndices` for a language without a likely script and region of its own, such as "und".
+    internal static let noPair: UInt16 = 65535
 
-    /// The number of bytes of the identifier, and of its likely subtags, in each row of `otherRows`.
-    internal static let otherIdentifierWidth = 5
+    /// The script index of each likely script and region of a language.
+    internal static let pairScripts: InlineArray<385, UInt8> = [
+        1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+        3, 3, 3, 4, 4, 5, 6, 7, 8, 9, 11, 12, 12, 15, 16, 16,
+        20, 21, 22, 23, 24, 25, 26, 28, 29, 29, 29, 29, 29, 29, 29, 29,
+        29, 29, 29, 29, 29, 30, 30, 30, 30, 34, 36, 37, 37, 39, 41, 42,
+        43, 44, 45, 45, 45, 45, 46, 48, 50, 51, 51, 53, 54, 54, 56, 56,
+        56, 56, 56, 56, 56, 58, 59, 60, 62, 64, 65, 66, 67, 69, 70, 72,
+        73, 74, 77, 77, 77, 78, 79, 80, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 82, 84, 85, 86, 87, 88,
+        91, 91, 92, 93, 94, 96, 98, 99, 100, 101, 102, 104, 104, 107, 109, 110,
+        111, 111, 112, 114, 115, 116, 118, 120, 123, 125, 125, 126, 127, 128, 129, 130,
+        130, 130, 131, 131, 132, 133, 134, 138, 140, 141, 143, 144, 148, 148, 148, 148,
+        148, 148, 149, 150, 151, 151, 152, 153, 154, 155, 155, 157, 158, 158, 158, 160,
+        161, 161, 161, 162, 162, 162, 162, 164, 167, 169, 170, 173, 174, 175, 175, 177,
+        177,
+    ]
 
-    /// The number of bytes in each row of `otherRows`.
-    internal static let otherRowWidth = 10
+    /// The region index of each likely script and region of a language.
+    internal static let pairRegions: InlineArray<385, UInt8> = [
+        15, 98, 0, 3, 4, 22, 45, 46, 58, 62, 80, 94, 98, 99, 100, 109,
+        111, 114, 125, 126, 150, 160, 166, 180, 183, 198, 200, 203, 204, 207, 208, 210,
+        219, 229, 230, 98, 166, 100, 7, 100, 94, 45, 94, 18, 98, 46, 98, 100,
+        18, 36, 210, 224, 217, 219, 62, 52, 21, 34, 75, 96, 108, 115, 133, 136,
+        177, 178, 204, 215, 219, 68, 98, 156, 166, 62, 100, 64, 66, 75, 98, 98,
+        215, 98, 75, 83, 102, 210, 98, 98, 113, 46, 113, 46, 46, 88, 53, 54,
+        71, 96, 102, 170, 215, 210, 46, 217, 102, 94, 106, 135, 106, 166, 109, 46,
+        98, 113, 46, 135, 203, 116, 54, 95, 0, 5, 6, 8, 9, 11, 12, 15,
+        16, 17, 18, 19, 20, 23, 24, 26, 27, 29, 30, 31, 33, 35, 36, 38,
+        39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54,
+        56, 58, 60, 61, 62, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74,
+        76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 89, 90, 91, 92,
+        94, 95, 97, 98, 101, 102, 103, 104, 107, 109, 110, 116, 119, 120, 122, 123,
+        124, 126, 128, 131, 132, 134, 135, 138, 139, 141, 142, 144, 145, 146, 147, 148,
+        149, 150, 151, 152, 153, 154, 155, 157, 158, 159, 161, 162, 163, 164, 165, 166,
+        167, 169, 171, 172, 173, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185,
+        186, 188, 189, 191, 192, 193, 194, 195, 196, 197, 199, 200, 202, 203, 204, 205,
+        206, 207, 208, 209, 210, 211, 212, 213, 214, 216, 217, 219, 220, 221, 222, 223,
+        224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 98, 83, 83, 46, 210, 210,
+        99, 100, 46, 46, 152, 183, 98, 98, 46, 18, 98, 98, 135, 180, 156, 80,
+        73, 95, 98, 136, 98, 217, 46, 135, 100, 105, 117, 46, 100, 94, 135, 54,
+        73, 184, 96, 170, 229, 98, 217, 210, 119, 219, 98, 136, 75, 96, 99, 100,
+        198, 210, 165, 98, 46, 116, 46, 98, 46, 203, 224, 98, 126, 140, 150, 143,
+        46, 116, 203, 31, 46, 98, 156, 98, 98, 198, 120, 98, 100, 99, 210, 46,
+        224,
+    ]
 
-    /// The identifiers that are not in `languageRows`, sorted, each followed by its likely subtags.
-    internal static let otherRows: StaticString = """
-        \u{0}\u{19}\u{0}\u{1}Q\u{0}\u{19}\u{1}%Q\u{0}\u{19}\u{1}$\u{0}\u{0}\u{19}\u{1}%Q\u{0}&\u{8}p\u{0}\u{0}&\u{8}pb\
-        \u{0}&\u{9}Z\u{0}\u{0}&\u{9}Zh\u{0}&\u{9}p\u{0}\u{0}&\u{9}qE\u{0},\\\u{0}b\u{0},\\\u{8}b\
-        \u{0},\\\u{0}c\u{0},\\\u{8}c\u{0},\\\u{1}1\u{0},\\=1\u{0},\\\u{8}\u{0}\u{0},\\\u{8}c\
-        \u{0}.u\u{18}\u{0}\u{0}.u\u{18}a\u{0}2-$\u{0}\u{0}2-$}\u{0}V\u{8}R\u{0}\u{0}V\u{8}R\u{14}\
-        \u{0}}^\u{10}\u{0}\u{0}}^\u{10}H\u{1}\u{D}`\u{2}\u{0}\u{1}\u{D}`\u{2}O\u{1}7\u{C}\u{0},\u{1}7\u{C}\u{8},\
-        \u{1}7\u{C}\u{1}6\u{1}7\u{C}\u{9}6\u{1}78\u{1}T\u{1}78oT\u{1}78n\u{0}\u{1}78oT\
-        \u{1}B0x\u{0}\u{1}B0xs\u{2}\u{3}p\u{0}\u{3}\u{2}\u{3}p\u{8}\u{3}\u{2}\u{3}p\u{0}-\u{2}\u{3}p\u{8}-\
-        \u{2}\u{3}p\u{0}c\u{2}\u{3}p\u{8}c\u{2}\u{3}p\u{1}\u{7}\u{2}\u{3}p\u{9}\u{7}\u{2}\u{3}p\u{8}\u{0}\u{2}\u{3}p\u{8}-\
-        \u{2}\u{A}P\u{8}\u{0}\u{2}\u{A}P\u{8}a\u{2}\u{A}P\u{A}\u{0}\u{2}\u{A}P\u{A}a\u{2}\u{A}P>\u{0}\u{2}\u{A}P>a\
-        \u{2}\u{C}(\u{0}\u{6}\u{2}\u{C}(<\u{6}\u{2}\u{C}(\u{0}\u{E}\u{2}\u{C}(<\u{E}\u{2}\u{C}(\u{0}J\u{2}\u{C}(<J\
-        \u{2}\u{C}(\u{0}b\u{2}\u{C}(\u{8}b\u{2}\u{C}(\u{0}c\u{2}\u{C}(\u{8}c\u{2}\u{C}(\u{0}t\u{2}\u{C}(\u{8}t\
-        \u{2}\u{C}(\u{1}N\u{2}\u{C}(=N\u{2}\u{C}(\u{8}\u{0}\u{2}\u{C}(\u{8}b\u{2}\u{C}(<\u{0}\u{2}\u{C}(<\u{6}\
-        \u{2}\u{C}*b\u{0}\u{2}\u{C}*bJ\u{2}\u{F}X\u{0}-\u{2}\u{F}X\u{8}-\u{2}\u{F}X\u{1}Q\u{2}\u{F}Y%Q\
-        \u{2}\u{F}X\u{8}\u{0}\u{2}\u{F}X\u{8}-\u{2}\u{F}Y$\u{0}\u{2}\u{F}Y%Q\u{2}\u{19}\u{15}(\u{0}\u{2}\u{19}\u{15}(a\
-        \u{2}(\u{10}\u{0}J\u{2}(\u{10}PJ\u{2}(\u{10}P\u{0}\u{2}(\u{10}PJ\u{2})9^\u{0}\u{2})9^O\
-        \u{2}-\u{14}\u{1}>\u{2}-\u{15}%>\u{2}-\u{15}$\u{0}\u{2}-\u{15}%>\u{2}3|\u{0}-\u{2}3}J-\
-        \u{2}3}J\u{0}\u{2}3}J-\u{2}8\u{18}\u{0}$\u{2}8\u{18}\u{8}$\u{2}8\u{18}\u{0}]\u{2}8\u{19}$]\
-        \u{2}@\u{1C}\u{1}\u{8}\u{2}@\u{1C}o\u{8}\u{2}@\u{1C}\u{1}T\u{2}@\u{1C}oT\u{2}@\u{1C}n\u{0}\u{2}@\u{1C}oT\
-        \u{2}m,\u{1}%\u{2}m,\u{B}%\u{2}m,\u{8}\u{0}\u{2}m,\u{9}%\u{2}m,\u{A}\u{0}\u{2}m,\u{B}%\
-        \u{2}m]z\u{0}\u{2}m]z-\u{2}t\u{C}\u{0}a\u{2}t\u{C}>a\u{2}t\u{C}\u{0}v\u{2}t\u{E}\u{1A}v\
-        \u{2}t\u{C}\u{1}\u{6}\u{2}t\u{D}S\u{6}\u{2}t\u{C}\u{1}J\u{2}t\u{E}EJ\u{2}t\u{C}>\u{0}\u{2}t\u{C}>a\
-        \u{2}t\u{D}R\u{0}\u{2}t\u{D}S\u{6}\u{2}t\u{E}\u{1A}\u{0}\u{2}t\u{E}\u{1A}v\u{2}t\u{E}D\u{0}\u{2}t\u{E}EJ\
-        \u{2}xx\u{1}1\u{2}xx=1\u{2}xx\u{1}Q\u{2}xy%Q\u{2}xx<\u{0}\u{2}xx=1\
-        \u{2}xy$\u{0}\u{2}xy%Q\u{3}4\u{1C}\u{0}a\u{3}4\u{1C}>a\u{3}4\u{1C}>\u{0}\u{3}4\u{1C}>a\
-        \u{3}4\u{1D}\u{10}\u{0}\u{3}4\u{1D}\u{10}a\u{3}4\u{1E}\u{18}\u{0}\u{3}4\u{1E}\u{18}a\u{3}@\u{4}\u{1}\u{0}\u{3}@\u{5}%\u{0}\
-        \u{3}@\u{4}\u{1}/\u{3}@\u{5}%/\u{3}@\u{4}\u{1}Q\u{3}@\u{5}%Q\u{3}B0\u{0}-\u{3}B20-\
-        \u{3}B20\u{0}\u{3}B20-\u{3}MD\u{1}%\u{3}MD\u{9}%\u{3}MD\u{8}\u{0}\u{3}MD\u{9}%\
-        \u{3}d(\u{0}r\u{3}d(<r\u{3}d(\u{1}\u{7}\u{3}d(=\u{7}\u{3}d(<\u{0}\u{3}d(<r\
-        \u{3}j,\u{0}\u{0}\u{0}}]%X\u{3}j,\u{0}\u{1}\u{0}E\u{19}$\u{1}\u{3}j,\u{0}\u{2}\u{0}%|\u{8}\u{2}\
-        \u{3}j,\u{0}\u{3}\u{1}\u{9}D\u{8}\u{3}\u{3}j,\u{0}\u{5}\u{3}?\u{19}$\u{5}\u{3}j,\u{0}\u{6}\u{1}K,\u{E}\u{6}\
-        \u{3}j,\u{0}\u{7}\u{2}}1$\u{7}\u{3}j,\u{0}\u{8}\u{1}\u{1}y$\u{8}\u{3}j,\u{0}\u{9}\u{3};i$\u{9}\
-        \u{3}j,\u{0}\u{A}\u{0}_-$\u{A}\u{3}j,\u{0}\u{C}\u{2}I\u{9}$\u{C}\u{3}j,\u{0}\u{D}\u{3}C5$\u{D}\
-        \u{3}j,\u{0}\u{E}\u{0},]$\u{E}\u{3}j,\u{0}\u{F}\u{0}=M$\u{F}\u{3}j,\u{0}\u{11}\u{0}90\u{1A}\u{11}\
-        \u{3}j,\u{0}\u{12}\u{2}I\u{9}$\u{12}\u{3}j,\u{0}\u{13}\u{1}\u{17}q$\u{13}\u{3}j,\u{0}\u{14}\u{0}3<<\u{14}\
-        \u{3}j,\u{0}\u{15}\u{0}%|\u{8}\u{15}\u{3}j,\u{0}\u{16}\u{3}%q$\u{16}\u{3}j,\u{0}\u{17}\u{1}\u{17}q$\u{17}\
-        \u{3}j,\u{0}\u{18}\u{1}\u{17}q$\u{18}\u{3}j,\u{0}\u{19}\u{2}8\u{19}$\u{19}\u{3}j,\u{0}\u{1A}\u{1}\u{1}y$\u{1A}\
-        \u{3}j,\u{0}\u{1B}\u{2}mm$\u{1B}\u{3}j,\u{0}\u{1C}\u{2}}1$\u{1C}\u{3}j,\u{0}\u{1E}\u{0}q\u{A}F\u{1E}\
-        \u{3}j,\u{0}\u{1F}\u{2}KM$\u{1F}\u{3}j,\u{0}!\u{3}+d<!\u{3}j,\u{0}$\u{2}8\u{18}\u{8}$\
-        \u{3}j,\u{0}%\u{1}\u{17}q$%\u{3}j,\u{0}&\u{3}6a$&\u{3}j,\u{0}'\u{1}\u{17}q$'\
-        \u{3}j,\u{0}(\u{0}_-$(\u{3}j,\u{0})\u{1}\u{17}q$)\u{3}j,\u{0}+\u{1}\u{1}y$+\
-        \u{3}j,\u{0},\u{1}\u{17}q$,\u{3}j,\u{0}-\u{4}W\u{8}l-\u{3}j,\u{0}.\u{1}\u{1}y$.\
-        \u{3}j,\u{0}/\u{1}\u{1}y$/\u{3}j,\u{0}0\u{1}\u{1}y$0\u{3}j,\u{0}1\u{2}}1$1\
-        \u{3}j,\u{0}2\u{2}mm$2\u{3}j,\u{0}3\u{0}|\u{4}\\3\u{3}j,\u{0}4\u{0}T1$4\
-        \u{3}j,\u{0}5\u{0}_-$5\u{3}j,\u{0}6\u{1}\u{17}q$6\u{3}j,\u{0}7\u{0}[}$7\
-        \u{3}j,\u{0}8\u{1}\u{1}y$8\u{3}j,\u{0}9\u{0}%|\u{8}9\u{3}j,\u{0}:\u{1}\u{1}y$:\
-        \u{3}j,\u{0};\u{1}\u{1}y$;\u{3}j,\u{0}<\u{1}\u{2}e$<\u{3}j,\u{0}=\u{0}%|\u{8}=\
-        \u{3}j,\u{0}>\u{0}%|\u{8}>\u{3}j,\u{0}?\u{3}O\u{1C}L?\u{3}j,\u{0}@\u{1}\u{1}y$@\
-        \u{3}j,\u{0}A\u{0}!`LA\u{3}j,\u{0}B\u{1}\u{10}%$B\u{3}j,\u{0}E\u{1}\u{15}-$E\
-        \u{3}j,\u{0}F\u{1}\u{17}q$F\u{3}j,\u{0}G\u{1}\u{17}q$G\u{3}j,\u{0}J\u{1}{8PJ\
-        \u{3}j,\u{0}K\u{1}\u{17}q$K\u{3}j,\u{0}L\u{0} \u{9}$L\u{3}j,\u{0}M\u{2}\u{4}]$M\
-        \u{3}j,\u{0}O\u{1}\u{17}q$O\u{3}j,\u{0}P\u{1}\u{17}q$P\u{3}j,\u{0}Q\u{1}\u{1}y$Q\
-        \u{3}j,\u{0}R\u{0}|\u{4}\\R\u{3}j,\u{0}S\u{1}\u{1}y$S\u{3}j,\u{0}U\u{2}}1$U\
-        \u{3}j,\u{0}W\u{4}W\u{8}nW\u{3}j,\u{0}X\u{1}\u{1}y$X\u{3}j,\u{0}Y\u{1}E9$Y\
-        \u{3}j,\u{0}Z\u{1}G\u{11}$Z\u{3}j,\u{0}[\u{1}G}$[\u{3}j,\u{0}\\\u{1}\u{1}y$\\\
-        \u{3}j,\u{0}]\u{1}P5$]\u{3}j,\u{0}_\u{1}:<r_\u{3}j,\u{0}a\u{1}=l>a\
-        \u{3}j,\u{0}b\u{0}%|\u{8}b\u{3}j,\u{0}c\u{1}\u{9}D\u{8}c\u{3}j,\u{0}d\u{1}]\u{9}$d\
-        \u{3}j,\u{0}e\u{1}]u$e\u{3}j,\u{0}h\u{0}%|\u{8}h\u{3}j,\u{0}i\u{1}dU\u{4}i\
-        \u{3}j,\u{0}j\u{3}D!$j\u{3}j,\u{0}k\u{2}\u{F}X<k\u{3}j,\u{0}l\u{2}\u{5}I\u{E}l\
-        \u{3}j,\u{0}n\u{0}%|\u{8}n\u{3}j,\u{0}o\u{2}\u{7}!\u{16}o\u{3}j,\u{0}p\u{2}\u{7}!\u{16}p\
-        \u{3}j,\u{0}q\u{0}%|\u{8}q\u{3}j,\u{0}r\u{3}+d<r\u{3}j,\u{0}s\u{2}\u{1E}\u{5}\u{1E}s\
-        \u{3}j,\u{0}t\u{0}%|\u{8}t\u{3}j,\u{0}u\u{0}_-$u\u{3}j,\u{0}v\u{3}8:\u{1A}v\
-        \u{3}j,\u{0}x\u{3}A]$x\u{3}j,\u{0}y\u{2}\"!$y\u{3}j,\u{0}z\u{1}\u{17}q$z\
-        \u{3}j,\u{0}{\u{2}#y${\u{3}j,\u{0}|\u{0}%|\u{8}|\u{3}j,\u{0}}\u{0}%|\u{8}}\
-        \u{3}j,\u{0}~\u{1}\u{17}q$~\u{3}j,\u{0}\u{7F}\u{3}&]$\u{7F}\u{3}j,\u{1}\u{0}\u{3}@\u{5}%\u{0}\
-        \u{3}j,\u{1}\u{1}\u{1}\u{17}q%\u{1}\u{3}j,\u{1}\u{2}\u{2}.\u{9}%\u{2}\u{3}j,\u{1}\u{4}\u{2}18=\u{4}\
-        \u{3}j,\u{1}\u{5}\u{0}8E%\u{5}\u{3}j,\u{1}\u{6}\u{2}=!S\u{6}\u{3}j,\u{1}\u{7}\u{2}3|=\u{7}\
-        \u{3}j,\u{1}\u{8}\u{4}W\u{8}o\u{8}\u{3}j,\u{1}\u{A}\u{1}\u{17}q%\u{A}\u{3}j,\u{1}\u{B}\u{0}%|\u{9}\u{B}\
-        \u{3}j,\u{1}\u{C}\u{2}9\u{5}%\u{C}\u{3}j,\u{1}\u{D}\u{1}\u{17}q%\u{D}\u{3}j,\u{1}\u{E}\u{0}mZC\u{E}\
-        \u{3}j,\u{1}\u{10}\u{1}\u{1}y%\u{10}\u{3}j,\u{1}\u{11}\u{2}8\u{19}%\u{11}\u{3}j,\u{1}\u{12}\u{2}}1%\u{12}\
-        \u{3}j,\u{1}\u{13}\u{0}\u{1B}m%\u{13}\u{3}j,\u{1}\u{14}\u{1}\u{17}q%\u{14}\u{3}j,\u{1}\u{15}\u{1}7\u{D}%\u{15}\
-        \u{3}j,\u{1}\u{18}\u{1}\u{1}y%\u{18}\u{3}j,\u{1}\u{19}\u{2}I\u{9}%\u{19}\u{3}j,\u{1}\u{1A}\u{2}@Q%\u{1A}\
-        \u{3}j,\u{1}\u{1B}\u{2}C\u{14}?\u{1B}\u{3}j,\u{1}\u{1F}\u{0}%|\u{9}\u{1F}\u{3}j,\u{1} \u{1}\u{1}y% \
-        \u{3}j,\u{1}!\u{1}\u{1}y%!\u{3}j,\u{1}\"\u{1}\u{17}q%\"\u{3}j,\u{1}#\u{3}U5%#\
-        \u{3}j,\u{1}$\u{1}\u{10}U%$\u{3}j,\u{1}%\u{3}mL\u{B}%\u{3}j,\u{1}&\u{2}vQ%&\
-        \u{3}j,\u{1}'\u{1}\u{17}q%'\u{3}j,\u{1}(\u{1}\u{1}y%(\u{3}j,\u{1})\u{0}%|\u{9})\
-        \u{3}j,\u{1}*\u{2}}1%*\u{3}j,\u{1}+\u{2}n\u{1}%+\u{3}j,\u{1},\u{1}+%%,\
-        \u{3}j,\u{1}-\u{0}%|\u{9}-\u{3}j,\u{1}.\u{1}\u{17}q%.\u{3}j,\u{1}/\u{3}&]%/\
-        \u{3}j,\u{1}0\u{3}@\u{4}=0\u{3}j,\u{1}1\u{3}+d=1\u{3}j,\u{1}2\u{3}-=%2\
-        \u{3}j,\u{1}3\u{0}%|\u{9}3\u{3}j,\u{1}5\u{1}\u{17}q%5\u{3}j,\u{1}6\u{0}%|\u{9}6\
-        \u{3}j,\u{1}7\u{3}C5%7\u{3}j,\u{1}9\u{3}:}%9\u{3}j,\u{1}:\u{2}@Q%:\
-        \u{3}j,\u{1};\u{3}:\u{11}%;\u{3}j,\u{1}=\u{1}]u%=\u{3}j,\u{1}>\u{4}\u{18}Q%>\
-        \u{3}j,\u{1}?\u{3}=A%?\u{3}j,\u{1}@\u{2}I\u{9}%@\u{3}j,\u{1}A\u{0}%|\u{9}A\
-        \u{3}j,\u{1}B\u{2}}1%B\u{3}j,\u{1}C\u{1}\u{1}y%C\u{3}j,\u{1}E\u{0}%|\u{9}E\
-        \u{3}j,\u{1}G\u{0}%|\u{9}G\u{3}j,\u{1}H\u{1}\u{17}q%H\u{3}j,\u{1}I\u{1}\u{17}q%I\
-        \u{3}j,\u{1}J\u{3}N2EJ\u{3}j,\u{1}K\u{3}MD=K\u{3}j,\u{1}L\u{3}Q%%L\
-        \u{3}j,\u{1}M\u{2}}1%M\u{3}j,\u{1}N\u{3}Pu%N\u{3}j,\u{1}O\u{0}%|\u{9}O\
-        \u{3}j,\u{1}P\u{3}T%%P\u{3}j,\u{1}Q\u{3}Vi%Q\u{3}j,\u{1}S\u{3}ZI%S\
-        \u{3}j,\u{1}T\u{4}W\u{8}oT\u{3}j,\u{1}U\u{3}D!%U\u{3}j,\u{1}V\u{3}gX=V\
-        \u{3}j,\u{1}W\u{3}D!%W\u{3}j,\u{1}Y\u{1}\u{1}y%Y\u{3}j,\u{1}Z\u{3}t-%Z\
-        \u{3}j,\u{1}[\u{1}]u%[\u{3}j,\u{1}]\u{1}\u{1}y%]\u{3}j,\u{1}_\u{3}|e%_\
-        \u{3}j,\u{1}`\u{0}5\u{15}%`\u{3}j,\u{1}a\u{1}\u{17}q%a\u{3}j,\u{1}b\u{3};i%b\
-        \u{3}j,\u{1}c\u{3}?\u{19}%c\u{3}j,\u{1}d\u{0}%|\u{9}d\u{3}j,\u{1}e\u{1}\u{17}q%e\
-        \u{3}j,\u{1}h\u{3}<U%h\u{3}j,\u{1}j\u{1}\u{1}y%j\u{3}j,\u{2}\u{0}\u{1}\u{D}`\u{2}O\
-        \u{3}j,\u{4}\u{0}\u{4}#h\u{4}\u{E}\u{3}j,\u{6}\u{0}\u{0}\u{1E}\u{0}\u{6}a\u{3}j,\u{8}\u{0}\u{0}%|\u{8}=\
-        \u{3}j,\u{8}\u{3}\u{1}\u{9}D\u{8}\u{3}\u{3}j,\u{8}\u{E}\u{0},\\\u{8}\u{E}\u{3}j,\u{8}\u{19}\u{2}8\u{18}\u{8}\u{19}\
-        \u{3}j,\u{8}$\u{2}8\u{18}\u{8}$\u{3}j,\u{8}-\u{3}d(\u{8}-\u{3}j,\u{8}H\u{2}\u{A}P\u{8}H\
-        \u{3}j,\u{8}]\u{2}8\u{18}\u{8}]\u{3}j,\u{8}a\u{3}mL\u{8}a\u{3}j,\u{8}c\u{1}\u{9}D\u{8}c\
-        \u{3}j,\u{8}l\u{0}Lh\u{8}l\u{3}j,\u{9}\u{6}\u{3}!\u{4}\u{9}\u{6}\u{3}j,\u{9}\u{7}\u{2}\u{3}p\u{9}\u{7}\
-        \u{3}j,\u{9}\u{D}\u{3}mL\u{9}\u{D}\u{3}j,\u{9}\u{17}\u{1}7\u{C}\u{9}\u{17}\u{3}j,\u{9}%\u{3}mL\u{9}%\
-        \u{3}j,\u{9}J\u{2}- \u{9}J\u{3}j,\u{9}K\u{1}\u{9}D\u{9}K\u{3}j,\u{9}Q\u{0}$0\u{9}Q\
-        \u{3}j,\u{9}e\u{3}D(\u{9}e\u{3}j,\u{A}\u{0}\u{3}mL\u{B}%\u{3}j,\u{A}a\u{2}\u{A}P\u{A}a\
-        \u{3}j,\u{B}%\u{3}mL\u{B}%\u{3}j,\u{C}\u{0}\u{0}&\u{8}\u{C}c\u{3}j,\u{E}\u{0}\u{1}K,\u{E}\u{6}\
-        \u{3}j,\u{10}\u{0}\u{0}\u{1B}\u{0}\u{10}c\u{3}j,\u{12}\u{0}\u{0}.l\u{12}]\u{3}j,\u{14}\u{0}\u{0}/\u{14}\u{14},\
-        \u{3}j,\u{16}\u{0}\u{0}>\u{10}\u{16}w\u{3}j,\u{18}\u{0}\u{0}/,\u{18}]\u{3}j,\u{1A}\u{0}\u{0}90\u{1A}\u{11}\
-        \u{3}j,\u{1C}\u{0}\u{4}Q0\u{1D}6\u{3}j,\u{1E}\u{0}\u{3}1X\u{1E}a\u{3}j, \u{0}\u{4}W\u{8}!T\
-        \u{3}j,\"\u{0}\u{2}uh\"a\u{3}j,$\u{0}\u{1}\u{17}p$F\u{3}j,&\u{0}\u{0}?@&]\
-        \u{3}j,(\u{0}\u{0}7@)$\u{3}j,*\u{0}\u{0}G0*\u{11}\u{3}j,,\u{0}\u{1}^`,#\
-        \u{3}j,.\u{0}\u{4}%l/Q\u{3}j,0\u{0}\u{0}M\u{18}1_\u{3}j,2\u{0}\u{0}KT3X\
-        \u{3}j,4\u{0}\u{4}%`5Z\u{3}j,6\u{0}\u{0}Q@6=\u{3}j,8\u{0}\u{3}j,83\
-        \u{3}j,:\u{0}\u{0}u\u{1C}:3\u{3}j,<\u{0}\u{3}+d=1\u{3}j,<\u{3}\u{1}{<<\u{3}\
-        \u{3}j,<\u{5}\u{2}18<\u{5}\u{3}j,<\u{E}\u{0},\\<\u{E}\u{3}j,<\u{F}\u{3}@\u{4}<\u{F}\
-        \u{3}j,<\u{14}\u{0}3<<\u{14}\u{3}j,<J\u{0}\u{18}<<J\u{3}j,<R\u{2}18<R\
-        \u{3}j,<c\u{1}{<<c\u{3}j,<k\u{2}\u{F}X<k\u{3}j,<\u{7F}\u{3}gX<\u{7F}\
-        \u{3}j,=\u{0}\u{3}@\u{4}=\u{0}\u{3}j,=\u{4}\u{2}18=\u{4}\u{3}j,=\u{7}\u{2}3|=\u{7}\
-        \u{3}j,=/\u{0}3<=/\u{3}j,=0\u{3}@\u{4}=0\u{3}j,=;\u{3}gX=;\
-        \u{3}j,=K\u{3}MD=K\u{3}j,=Q\u{1}|4=Q\u{3}j,=V\u{3}gX=V\
-        \u{3}j,=Z\u{3}t,=Z\u{3}j,=c\u{3}@\u{4}=c\u{3}j,>\u{0}\u{1}=l>a\
-        \u{3}j,>\u{1E}\u{2}C\u{14}>\u{1E}\u{3}j,>C\u{1}>\u{4}>C\u{3}j,?\u{D}\u{0}4d?\u{D}\
-        \u{3}j,?\u{1B}\u{2}C\u{14}?\u{1B}\u{3}j,?%\u{0}?\u{10}?%\u{3}j,@\u{0}\u{0}mXA\u{E}\
-        \u{3}j,B\u{0}\u{0}h\u{8}Ba\u{3}j,D\u{0}\u{1}\u{17}pDF\u{3}j,F\u{0}\u{0}xLF=\
-        \u{3}j,H\u{0}\u{3}?\u{18}H\u{5}\u{3}j,J\u{0}\u{0}&\u{8}Jc\u{3}j,L\u{0}\u{0}!`LA\
-        \u{3}j,L?\u{3}O\u{1C}L?\u{3}j,N\u{0}\u{4}\u{18}PO>\u{3}j,P\u{0}\u{1}{8PJ\
-        \u{3}j,R\u{0}\u{0}V\u{8}R\u{14}\u{3}j,T\u{0}\u{4}\u{1C}\u{1C}Ta\u{3}j,V\u{0}\u{1}\u{2}\u{14}Va\
-        \u{3}j,X\u{0}\u{1},`YV\u{3}j,Z\u{0}\u{3}1XZa\u{3}j,\\\u{0}\u{0}|\u{4}\\R\
-        \u{3}j,]Q\u{0}4\u{1C}]Q\u{3}j,^\u{0}\u{1}1\u{18}^a\u{3}j,`\u{0}\u{1}2La\u{1B}\
-        \u{3}j,b\u{0}\u{2}m,ba\u{3}j,d\u{0}\u{4}W\u{8}eT\u{3}j,f\u{0}\u{2}\u{7} fp\
-        \u{3}j,h\u{0}\u{4}W\u{8}h-\u{3}j,j\u{0}\u{1}B@k$\u{3}j,l\u{0}\u{4}W\u{8}l-\
-        \u{3}j,n\u{0}\u{4}W\u{8}oT\u{3}j,n#\u{4}K4n#\u{3}j,n-\u{4}K4n-\
-        \u{3}j,p\u{0}\u{0}&\u{8}pb\u{3}j,r\u{0}\u{1}:<r_\u{3}j,s7\u{4}A\u{10}s7\
-        \u{3}j,sV\u{4}A\u{10}sV\u{3}j,sX\u{4}A\u{10}sX\u{3}j,t\u{0}\u{1}dTti\
-        \u{3}j,v\u{0}\u{1}A\u{4}wQ\u{3}j,x\u{0}\u{1}B0xs\u{3}j,z\u{0}\u{2}<${X\
-        \u{3}j,z\u{B}\u{1}B0z\u{B}\u{3}j,zF\u{1}B0zF\u{3}j,zK\u{1}B0zK\
-        \u{3}j,zs\u{1}B0zs\u{3}j,{\u{6}\u{1}B0{\u{6}\u{3}j,{@\u{1}B0{@\
-        \u{3}j,{J\u{1}B0{J\u{3}j,|\u{0}\u{1}G||[\u{3}j,~\u{0}\u{1}\u{3}4~e\
-        \u{3}j-\u{0}\u{0}\u{2}\u{7}!\u{0}p\u{3}j-\u{2}\u{0}\u{1}v1\u{2}]\u{3}j-\u{4}\u{0}\u{1}dU\u{4}i\
-        \u{3}j-\u{6}\u{0}\u{0}{}\u{7}\u{6}\u{3}j-\u{8}\u{0}\u{1}dU\u{8}i\u{3}j-\u{A}\u{0}\u{1}|\u{15}\u{A}]\
-        \u{3}j-\u{C}\u{0}\u{2}rE\u{D}%\u{3}j-\u{E}\u{0}\u{2}\u{5}I\u{E}l\u{3}j-\u{10}\u{0}\u{3}4\u{1D}\u{10}a\
-        \u{3}j-\u{12}\u{0}\u{4}Z\u{1D}\u{12}-\u{3}j-\u{14}\u{0}\u{2}\u{6}5\u{14}a\u{3}j-\u{16}\u{0}\u{2}\u{7}!\u{16}p\
-        \u{3}j-\u{18}\u{0}\u{0}.u\u{18}a\u{3}j-\u{1A}\u{0}\u{0}4e\u{1A}a\u{3}j-\u{1C}\u{0}\u{2}K]\u{1D}J\
-        \u{3}j-\u{1D}\u{6}\u{3}B1\u{1D}\u{6}\u{3}j-\u{1E}\u{0}\u{2}\u{1E}\u{5}\u{1E}s\u{3}j-$\u{2}\u{0}}]$\u{2}\
-        \u{3}j-$\u{3}\u{3}Pu$\u{3}\u{3}j-$\u{6}\u{2}\u{C})$\u{6}\u{3}j-$\u{11}\u{0}}]$\u{11}\
-        \u{3}j-$\u{14}\u{0}}]$\u{14}\u{3}j-$\u{1E}\u{0}}]$\u{1E}\u{3}j-$$\u{0}}]$$\
-        \u{3}j-$-\u{4}Q\u{15}$-\u{3}j-$3\u{3}Vi$3\u{3}j-$9\u{1}\u{17}q$9\
-        \u{3}j-$=\u{0}}]$=\u{3}j-$?\u{0}}]$?\u{3}j-$A\u{0}}]$A\
-        \u{3}j-$R\u{0}}]$R\u{3}j-$W\u{0}}]$W\u{3}j-$_\u{0}}]$_\
-        \u{3}j-$a\u{0}}]$a\u{3}j-$b\u{0}}]$b\u{3}j-$c\u{3}Pu$c\
-        \u{3}j-$h\u{0}}]$h\u{3}j-$n\u{1}\u{17}q$n\u{3}j-$r\u{0}}]$r\
-        \u{3}j-$t\u{0}}]$t\u{3}j-$v\u{0}}]$v\u{3}j-$}\u{1}\u{17}q$}\
-        \u{3}j-%\u{4}\u{3}?\u{19}%\u{4}\u{3}j-%\u{6}\u{1}{E%\u{6}\u{3}j-%\u{8}\u{0}}]%\u{8}\
-        \u{3}j-%\u{B}\u{1}\u{17}q%\u{B}\u{3}j-%\u{E}\u{0}}]%\u{E}\u{3}j-%\u{1B}\u{0}}]%\u{1B}\
-        \u{3}j-%%\u{0}}]%%\u{3}j-%1\u{2}\u{A}\u{15}%1\u{3}j-%6\u{0}}]%6\
-        \u{3}j-%A\u{0}}]%A\u{3}j-%E\u{2}\u{C})%E\u{3}j-%G\u{1}\u{17}q%G\
-        \u{3}j-%J\u{0}}]%J\u{3}j-%O\u{1}\u{17}q%O\u{3}j-%T\u{3}WA%T\
-        \u{3}j-%V\u{2}vQ%V\u{3}j-%d\u{0}}]%d\u{3}j-&\u{0}\u{2}\u{16}\u{D}&a\
-        \u{3}j-(\u{0}\u{2}\u{19}\u{15}(a\u{3}j-*\u{0}\u{2}\u{12}%*R\u{3}j-,\u{0}\u{1}+\u{1D},R\
-        \u{3}j-.\u{0}\u{2}\u{19}I.-\u{3}j-0\u{0}\u{4},}1Q\u{3}j-2\u{0}\u{4}-\u{1}3Q\
-        \u{3}j-4\u{0}\u{1}=m4a\u{3}j-6\u{0}\u{2})-6]\u{3}j-8\u{0}\u{2}>\u{9}8c\
-        \u{3}j-:\u{0}\u{4}.\u{15}:-\u{3}j-<\u{0}\u{0}:\u{1D}<-\u{3}j->\u{0}\u{0}f%?\u{17}\
-        \u{3}j-@\u{0}\u{2},iA<\u{3}j-B\u{0}\u{4}.%C6\u{3}j-D\u{0}\u{4}.%E6\
-        \u{3}j-F\u{0}\u{2}2%Fa\u{3}j-H\u{0}\u{2}7-Ha\u{3}j-J\u{0}\u{2}3}J-\
-        \u{3}j-L\u{0}\u{2}7iL\u{11}\u{3}j-N\u{0}\u{2}4!Na\u{3}j-P\u{0}\u{3}:YQ%\
-        \u{3}j-R\u{0}\u{2}=!S\u{6}\u{3}j-Ra\u{2}\u{1}}Ra\u{3}j-SJ\u{2}4YSJ\
-        \u{3}j-T\u{0}\u{3}jeTa\u{3}j-V\u{0}\u{3}1YVa\u{3}j-X\u{0}\u{4}.MY3\
-        \u{3}j-Z\u{0}\u{0}&\u{9}Zh\u{3}j-\\\u{0}\u{2}Cq]\u{1B}\u{3}j-^\u{0}\u{2})9^O\
-        \u{3}j-_\u{5}\u{0}8E_\u{5}\u{3}j-`\u{0}\u{3}6e`^\u{3}j-b\u{0}\u{3}2)ba\
-        \u{3}j-d\u{0}\u{3}jeda\u{3}j-f\u{0}\u{2}fyg\u{7}\u{3}j-h\u{0}\u{2}duha\
-        \u{3}j-j\u{0}\u{2}eekX\u{3}j-l\u{0}\u{3}=Am?\u{3}j-n\u{0}\u{2}g]n-\
-        \u{3}j-p\u{0}\u{0}&\u{9}qE\u{3}j-r\u{0}\u{0}U-s\u{6}\u{3}j-t\u{0}\u{2}\u{D}\u{15}u1\
-        \u{3}j-v\u{0}\u{2}'Iv-\u{3}j-x\u{0}\u{2}m]xc\u{3}j-z\u{0}\u{2}m]z-\
-        \u{3}j-|\u{0}\u{2}sY|t\u{3}j-~\u{0}\u{1}A-~-\u{3}j.\u{0}\u{0}\u{4}0j\u{0}c\
-        \u{3}j.\u{2}\u{0}\u{3}\u{1E}N\u{2}]\u{3}j.\u{4}\u{0}\u{3}!\u{6}\u{5}\u{6}\u{3}j.\u{6}\u{0}\u{2}L\u{6}\u{7}7\
-        \u{3}j.\u{8}\u{0}\u{3}<*\u{8}_\u{3}j.\u{A}\u{0}\u{4}2j\u{B}d\u{3}j.\u{C}\u{0}\u{3}2B\u{C}a\
-        \u{3}j.\u{E}\u{0}\u{0}&~\u{F}X\u{3}j.\u{10}\u{0}\u{0}}^\u{10}H\u{3}j.\u{12}\u{0}\u{3}1Z\u{12}a\
-        \u{3}j.\u{14}\u{0}\u{3}1Z\u{14}a\u{3}j.\u{16}\u{0}\u{4}2v\u{17}Q\u{3}j.\u{18}\u{0}\u{3}4\u{1E}\u{18}a\
-        \u{3}j.\u{1A}\u{0}\u{3}8:\u{1A}v\u{3}j.\u{1C}\u{0}\u{3}=^\u{1D}Z\u{3}j.\u{1E}\u{0}\u{3}=^\u{1F}Z\
-        \u{3}j. \u{0}\u{3}@\u{E} a\u{3}j.\"\u{0}\u{0}OF#\u{7}\u{3}j.$\u{0}\u{3}BJ$]\
-        \u{3}j.&\u{0}\u{3}C2'\u{1B}\u{3}j.(\u{0}\u{3}F*(\u{11}\u{3}j.*\u{0}\u{3}FB*b\
-        \u{3}j.,\u{0}\u{3}J\u{6}-$\u{3}j..\u{0}\u{0}h\u{A}.a\u{3}j.0\u{0}\u{3}K\u{12}0-\
-        \u{3}j.2\u{0}\u{2}\u{1}62-\u{3}j.4\u{0}\u{3}H>4a\u{3}j.6\u{0}\u{3}\\\u{E}6-\
-        \u{3}j.8\u{0}\u{0}8*9_\u{3}j.:\u{0}\u{3}]\u{6};_\u{3}j.<\u{0}\u{3}Kn<a\
-        \u{3}j.>\u{0}\u{4}V>>}\u{3}j.@\u{0}\u{1}\u{10}VA$\u{3}j.B\u{0}\u{0}mZC\u{E}\
-        \u{3}j.D\u{0}\u{3}N2EJ\u{3}j.D-\u{2}\u{14}6D-\u{3}j.Dl\u{1}~NDl\
-        \u{3}j.Ds\u{1}~NDs\u{3}j.F\u{0}\u{0}:\u{1E}F-\u{3}j.F\u{1E}\u{0}q\u{A}F\u{1E}\
-        \u{3}j.H\u{0}\u{2})&Ha\u{3}j.J\u{0}\u{2}ONJa\u{3}j.L\u{0}\u{3}?\u{1A}L\u{5}\
-        \u{3}j.N\u{0}\u{2}\u{A}:Na\u{3}j.P\u{0}\u{3}\\.Pa\u{3}j.R\u{0}\u{3}1ZRa\
-        \u{3}j.T\u{0}\u{3}d.UE\u{3}j.V\u{0}\u{3}v*Vw\u{3}j.X\u{0}\u{3}?\u{1A}X\u{5}\
-        \u{3}j.Z\u{0}\u{1}C\u{2}Za\u{3}j.\\\u{0}\u{2}K\"\\a\u{3}j.^\u{0}\u{2}q\u{1A}^c\
-        \u{3}j.`\u{0}\u{0} 6`b\u{3}j.b\u{0}\u{2}\u{C}*bJ\u{3}j.d\u{0}\u{1}TRd-\
-        \u{3}j.f\u{0}\u{0}OFg\u{7}\u{3}jd\u{1}\u{1B}\u{3}jd?\u{1B}\u{3}jd>\u{0}\u{3}jd?\u{1B}\
-        \u{3}mL\u{0}a\u{3}mL\u{A}a\u{3}mL\u{1}%\u{3}mL\u{B}%\u{3}mL\u{8}\u{0}\u{3}mL\u{9}%\
-        \u{3}mL\u{A}\u{0}\u{3}mL\u{B}%\u{3}t,\u{0}\u{3}\u{3}t,\u{8}\u{3}\u{3}t,\u{0}-\u{3}t,<-\
-        \u{3}t,\u{8}\u{0}\u{3}t,\u{8}\u{3}\u{4}K4\u{0}-\u{4}K4l-\u{4}K4l\u{0}\u{4}K4l-\
-        \u{4}W\u{8}\u{0}\u{B}\u{4}W\u{8}n\u{B}\u{4}W\u{8}\u{0}\u{19}\u{4}W\u{8}n\u{19}\u{4}W\u{8}\u{0}H\u{4}W\u{8}nH\
-        \u{4}W\u{8}\u{0}K\u{4}W\u{8}nK\u{4}W\u{8}\u{0}W\u{4}W\u{8}nW\u{4}W\u{8}\u{0}]\u{4}W\u{8}n]\
-        \u{4}W\u{8}\u{1}\u{8}\u{4}W\u{8}o\u{8}\u{4}W\u{8}\u{1}\u{11}\u{4}W\u{8}m\u{11}\u{4}W\u{8}\u{1} \u{4}W\u{8}o \
-        \u{4}W\u{8}\u{1}\"\u{4}W\u{8}o\"\u{4}W\u{8}\u{1}$\u{4}W\u{8}o$\u{4}W\u{8}\u{1}@\u{4}W\u{8}o@\
-        \u{4}W\u{8}\u{1}J\u{4}W\u{8}oJ\u{4}W\u{8}\u{1}T\u{4}W\u{8}oT\u{4}W\u{8}\u{1}X\u{4}W\u{8}mX\
-        \u{4}W\u{8}\u{1}_\u{4}W\u{8}o_\u{4}W\u{8} \u{0}\u{4}W\u{8}!T\u{4}W\u{8}d\u{0}\u{4}W\u{8}eT\
-        \u{4}W\u{8}n\u{0}\u{4}W\u{8}oT
-        """
+    /// The language index of each key.
+    internal static let keyLanguages: InlineArray<595, UInt16> = [
+        37, 37, 326, 326, 326, 469, 469, 469, 469, 490, 586, 1337, 1702, 1781, 2161, 2161,
+        2170, 2170, 2251, 2844, 2844, 2844, 2844, 2844, 3041, 3041, 3041, 3091, 3091, 3091, 3091, 3091,
+        3091, 3091, 3091, 3091, 3091, 3186, 3186, 3186, 3186, 3354, 3552, 3552, 3563, 3666, 3666, 3854,
+        3854, 3977, 3977, 4166, 4166, 4166, 4775, 4775, 4775, 4785, 4877, 4877, 4877, 4877, 4877, 4877,
+        4877, 4877, 4965, 4965, 4965, 4965, 5338, 5338, 5338, 5338, 5591, 5591, 5591, 5654, 5654, 5849,
+        5849, 6232, 6232, 6232, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279, 6279,
+        6279, 6279, 6279, 6279, 6279, 6286, 6286, 6293, 6293, 6293, 6293, 6335, 6335, 6335, 7012, 7012,
+        7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088,
+        7088, 7088, 7088,
+    ]
+
+    /// The script index of each key, or `noScript`.
+    internal static let keyScripts: InlineArray<595, UInt8> = [
+        81, 255, 55, 108, 119, 3, 255, 255, 255, 75, 81, 40, 135, 0, 255, 255,
+        54, 255, 59, 3, 255, 255, 255, 255, 3, 4, 30, 3, 29, 176, 255, 255,
+        255, 255, 255, 255, 255, 3, 81, 255, 255, 83, 39, 255, 110, 81, 255, 100,
+        255, 255, 255, 54, 255, 255, 3, 4, 255, 124, 30, 104, 140, 161, 255, 255,
+        255, 255, 29, 81, 255, 255, 30, 71, 139, 255, 255, 255, 255, 151, 255, 3,
+        255, 29, 255, 255, 0, 1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 5, 6,
+        7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+        23, 24, 25, 26, 27, 28, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29,
+        29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 30, 30, 30, 30,
+        30, 30, 31, 32, 33, 34, 35, 36, 37, 37, 38, 39, 40, 41, 42, 43,
+        44, 45, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 54, 54, 55, 56,
+        56, 56, 56, 57, 58, 59, 60, 60, 60, 60, 60, 60, 60, 60, 61, 62,
+        63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 77,
+        78, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 82, 83, 84, 85, 86,
+        87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102,
+        103, 104, 104, 104, 105, 106, 107, 108, 109, 110, 110, 111, 112, 113, 114, 115,
+        116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131,
+        132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147,
+        148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 161, 161,
+        161, 162, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175,
+        176, 177, 178, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 30, 255, 3, 4, 255, 255, 3, 255, 255, 53, 255,
+        15, 49, 54, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255,
+    ]
+
+    /// The region index of each key, or `noRegion`.
+    internal static let keyRegions: InlineArray<595, UInt8> = [
+        255, 210, 255, 255, 255, 255, 99, 100, 178, 255, 255, 255, 255, 255, 45, 183,
+        255, 213, 255, 255, 4, 46, 100, 136, 255, 255, 255, 255, 255, 255, 7, 15,
+        75, 99, 100, 117, 207, 255, 255, 46, 210, 255, 255, 75, 255, 255, 191, 255,
+        46, 37, 94, 255, 137, 213, 255, 255, 166, 255, 255, 255, 255, 255, 98, 119,
+        135, 203, 255, 255, 178, 210, 255, 255, 255, 98, 129, 176, 210, 255, 46, 255,
+        166, 255, 115, 136, 255, 255, 255, 4, 15, 26, 37, 46, 73, 94, 98, 100,
+        109, 135, 136, 142, 152, 166, 203, 204, 210, 230, 255, 98, 166, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 4, 6, 15, 16, 21, 75, 83, 100, 108, 128,
+        129, 133, 136, 176, 177, 188, 204, 210, 215, 219, 228, 255, 31, 68, 142, 156,
+        166, 255, 255, 255, 255, 255, 255, 255, 64, 255, 255, 255, 255, 255, 255, 255,
+        255, 210, 255, 255, 255, 255, 255, 255, 255, 255, 255, 36, 46, 255, 255, 184,
+        215, 217, 255, 255, 255, 255, 12, 71, 76, 116, 135, 193, 203, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 135, 255,
+        255, 3, 4, 7, 18, 21, 31, 37, 46, 52, 58, 62, 64, 66, 83, 88,
+        96, 98, 99, 100, 105, 111, 115, 117, 119, 126, 133, 135, 137, 140, 143, 156,
+        166, 178, 183, 194, 198, 200, 203, 208, 213, 215, 229, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 98, 203, 255, 255, 255, 255, 255, 255, 134, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 46, 109, 116,
+        255, 31, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 255, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 13, 14, 15,
+        16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31, 32, 34,
+        37, 38, 39, 40, 41, 42, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53,
+        54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71,
+        72, 75, 76, 77, 78, 80, 81, 82, 83, 84, 86, 88, 89, 90, 91, 92,
+        93, 94, 96, 98, 99, 100, 101, 102, 105, 106, 107, 108, 109, 111, 112, 113,
+        114, 115, 116, 117, 118, 119, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130,
+        131, 133, 134, 135, 136, 137, 139, 140, 141, 142, 143, 145, 146, 147, 148, 149,
+        150, 153, 154, 155, 156, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170,
+        171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 182, 183, 184, 186, 187, 188,
+        190, 191, 192, 193, 194, 195, 196, 198, 200, 201, 202, 203, 204, 205, 206, 207,
+        208, 209, 210, 212, 213, 214, 215, 216, 218, 219, 220, 222, 224, 225, 226, 227,
+        228, 229, 230, 233, 255, 255, 156, 255, 255, 98, 166, 255, 4, 46, 255, 46,
+        255, 255, 255, 12, 26, 73, 76, 88, 94, 137, 146, 161, 163, 165, 193, 203,
+        213, 217, 224,
+    ]
+
+    /// The element of `keyScripts` for an identifier without a script.
+    internal static let noScript: UInt8 = 255
+
+    /// The element of `keyRegions` for an identifier without a region.
+    internal static let noRegion: UInt8 = 255
+
+    /// The language index of the likely subtags of each key.
+    internal static let valueLanguages: InlineArray<595, UInt16> = [
+        37, 37, 326, 326, 326, 469, 469, 469, 469, 490, 586, 1337, 1702, 1781, 2161, 2161,
+        2170, 2170, 2251, 2844, 2844, 2844, 2844, 2844, 3041, 3041, 3041, 3091, 3091, 3091, 3091, 3091,
+        3091, 3091, 3091, 3091, 3091, 3186, 3186, 3186, 3186, 3354, 3552, 3552, 3563, 3666, 3666, 3854,
+        3854, 3977, 3977, 4166, 4166, 4166, 4775, 4775, 4775, 4785, 4877, 4877, 4877, 4877, 4877, 4877,
+        4877, 4877, 4965, 4965, 4965, 4965, 5338, 5338, 5338, 5338, 5591, 5591, 5591, 5654, 5654, 5849,
+        5849, 6232, 6232, 6232, 1781, 6636, 148, 1760, 469, 3977, 3977, 6232, 3041, 3977, 6293, 1760,
+        1188, 5173, 2844, 6293, 2161, 6293, 3668, 1760, 293, 5684, 325, 3041, 6293, 6293, 326, 2327,
+        86, 488, 496, 912, 500, 780, 7051, 5273, 7088, 4901, 1818, 950, 726, 1129, 2476, 6665,
+        1193, 1171, 6664, 1265, 6279, 1658, 2621, 3789, 469, 5591, 617, 22, 3789, 2621, 3186, 6243,
+        5591, 3789, 3854, 617, 5591, 6243, 5849, 2641, 6243, 6335, 5591, 5248, 4244, 2206, 652, 4244,
+        939, 2202, 1622, 1552, 1818, 1667, 5583, 326, 5889, 223, 6562, 2620, 1337, 6596, 1732, 2054,
+        5273, 636, 1683, 2092, 2125, 4775, 7088, 2947, 7088, 2253, 7088, 7012, 7012, 7088, 326, 6933,
+        6933, 6933, 2191, 2494, 2227, 2251, 2251, 2251, 2251, 2251, 2251, 2251, 2251, 4087, 2297, 1745,
+        2947, 2612, 2494, 1682, 2494, 2635, 4856, 2897, 5338, 7104, 2923, 2947, 490, 652, 5654, 4450,
+        3449, 1702, 5921, 3091, 1702, 1702, 1702, 1702, 7044, 6056, 1818, 1702, 1702, 1702, 1702, 1702,
+        1702, 1702, 1702, 5921, 1702, 1818, 1702, 1702, 1702, 1818, 5583, 2623, 1702, 1818, 1702, 1702,
+        1702, 3028, 1702, 1702, 3091, 1818, 1702, 1818, 6076, 4910, 1702, 3311, 3354, 3235, 2014, 3364,
+        6718, 6719, 2202, 3561, 4133, 6730, 804, 1518, 3656, 6734, 6734, 3811, 3952, 3854, 3965, 3863,
+        5476, 2790, 3875, 4115, 6286, 5273, 6742, 326, 4262, 755, 3563, 5384, 5288, 6286, 4750, 4721,
+        4737, 5545, 4765, 326, 1323, 3116, 3549, 4785, 4785, 4870, 2230, 6780, 5161, 5173, 4458, 5513,
+        6797, 5294, 350, 1702, 5273, 5273, 6799, 5338, 5424, 5551, 5551, 5593, 1230, 5658, 5675, 5714,
+        5718, 5774, 1552, 5802, 2775, 5732, 6178, 749, 6195, 5820, 7084, 1789, 1622, 3280, 2703, 2703,
+        5871, 1643, 804, 3559, 4515, 5583, 3035, 6183, 5273, 6233, 6342, 5583, 2259, 4438, 4845, 189,
+        3091, 2384, 1230, 1730, 1078, 325, 1760, 5583, 2327, 5028, 1730, 5502, 1424, 4381, 5676, 469,
+        897, 780, 4381, 1818, 617, 325, 5215, 1818, 1818, 3977, 1730, 4788, 5028, 1643, 4447, 5248,
+        3977, 1818, 5383, 1818, 1424, 1818, 1730, 1818, 7088, 1730, 1730, 1730, 5028, 4788, 1683, 1306,
+        1424, 1818, 1371, 1730, 325, 1730, 1730, 1739, 325, 325, 5889, 1730, 223, 1785, 1809, 1818,
+        1818, 2620, 1818, 180, 2870, 1818, 1818, 1730, 1683, 1730, 5028, 7088, 1730, 2275, 2291, 2297,
+        1730, 2350, 2191, 2202, 325, 1760, 2447, 2459, 325, 2494, 5683, 3186, 2897, 325, 2947, 2947,
+        325, 5248, 3449, 325, 1424, 5424, 5635, 3498, 1818, 3531, 325, 325, 1818, 5222, 5591, 1818,
+        3693, 3789, 755, 4115, 3854, 7088, 1818, 325, 3999, 1818, 1622, 1730, 3977, 5028, 101, 1818,
+        2161, 1730, 4381, 4177, 4244, 325, 1730, 1730, 1818, 6033, 1789, 6293, 4910, 1818, 1730, 325,
+        5028, 4792, 2016, 325, 1818, 5222, 5591, 5248, 5263, 325, 1818, 325, 5676, 5485, 4177, 5460,
+        2459, 6562, 5545, 4381, 325, 5028, 1730, 325, 325, 1818, 1818, 5871, 5849, 5928, 5028, 5921,
+        325, 6005, 6056, 6148, 7088, 5683, 6243, 5683, 1730, 6335, 2459, 1730, 6363, 663, 1818, 5502,
+        5583, 325, 1818, 5523, 1702, 6286, 6286, 6293, 6293, 6293, 6293, 6335, 6335, 6335, 7012, 7012,
+        7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088, 7088,
+        7088, 7088, 7088,
+    ]
+
+    /// The script index of the likely subtags of each key.
+    internal static let valueScripts: InlineArray<595, UInt8> = [
+        81, 81, 55, 108, 119, 3, 3, 3, 29, 75, 81, 40, 135, 0, 3, 3,
+        54, 54, 59, 3, 3, 3, 3, 3, 3, 4, 30, 3, 29, 176, 29, 29,
+        29, 3, 3, 3, 29, 3, 81, 3, 81, 83, 39, 39, 110, 81, 81, 100,
+        100, 3, 81, 54, 54, 54, 3, 4, 4, 124, 30, 104, 140, 161, 30, 140,
+        104, 161, 29, 81, 29, 81, 30, 71, 139, 30, 81, 81, 81, 151, 151, 3,
+        3, 29, 29, 29, 0, 1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 5, 6,
+        7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+        23, 24, 25, 26, 27, 28, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29,
+        29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 30, 30, 30, 30,
+        30, 30, 31, 32, 33, 34, 35, 36, 37, 37, 38, 39, 40, 41, 42, 43,
+        44, 45, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 54, 54, 55, 56,
+        56, 56, 56, 57, 58, 59, 60, 60, 60, 60, 60, 60, 60, 60, 61, 62,
+        63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 77,
+        78, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 81, 82, 83, 84, 85, 86,
+        87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102,
+        103, 104, 104, 104, 105, 106, 107, 108, 109, 110, 110, 111, 112, 113, 114, 115,
+        116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131,
+        132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147,
+        148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 161, 161,
+        161, 162, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175,
+        176, 177, 178, 81, 81, 3, 3, 81, 6, 81, 81, 81, 81, 81, 81, 81,
+        81, 12, 81, 81, 29, 3, 81, 81, 81, 81, 81, 81, 81, 162, 81, 29,
+        3, 81, 81, 81, 81, 81, 81, 81, 53, 81, 81, 81, 81, 81, 45, 81,
+        81, 81, 81, 81, 3, 81, 81, 81, 3, 3, 37, 81, 37, 81, 81, 81,
+        81, 39, 81, 81, 81, 81, 81, 81, 45, 81, 81, 54, 81, 81, 81, 81,
+        81, 81, 56, 30, 3, 3, 81, 81, 3, 65, 81, 29, 70, 3, 74, 74,
+        3, 29, 78, 3, 81, 140, 81, 81, 81, 81, 3, 3, 81, 81, 81, 81,
+        81, 29, 81, 104, 29, 54, 81, 3, 81, 81, 160, 81, 81, 81, 81, 81,
+        81, 81, 81, 81, 30, 3, 81, 81, 81, 81, 81, 4, 81, 81, 81, 3,
+        81, 81, 81, 3, 81, 81, 29, 29, 81, 3, 81, 3, 81, 81, 81, 81,
+        81, 81, 81, 81, 3, 81, 81, 3, 3, 81, 81, 161, 29, 81, 81, 81,
+        3, 81, 81, 81, 54, 81, 29, 81, 81, 81, 81, 81, 81, 81, 81, 81,
+        81, 3, 81, 81, 81, 30, 30, 3, 4, 4, 4, 3, 3, 29, 53, 53,
+        15, 49, 54, 54, 54, 54, 54, 54, 54, 54, 53, 54, 54, 54, 54, 54,
+        54, 53, 54,
+    ]
+
+    /// The region index of the likely subtags of each key.
+    internal static let valueRegions: InlineArray<595, UInt8> = [
+        210, 210, 99, 105, 198, 100, 99, 100, 178, 98, 126, 21, 73, 80, 45, 183,
+        213, 213, 116, 46, 4, 46, 100, 136, 98, 98, 98, 99, 7, 75, 7, 15,
+        75, 99, 100, 117, 207, 46, 210, 46, 210, 98, 75, 75, 80, 191, 191, 46,
+        46, 37, 94, 213, 137, 213, 166, 166, 166, 46, 98, 135, 119, 203, 98, 119,
+        135, 203, 178, 210, 178, 210, 98, 98, 98, 98, 129, 176, 210, 46, 46, 166,
+        166, 115, 115, 136, 80, 15, 98, 4, 15, 26, 37, 46, 73, 94, 98, 100,
+        109, 135, 136, 142, 152, 166, 203, 204, 210, 230, 62, 98, 166, 166, 100, 7,
+        100, 94, 45, 120, 94, 18, 183, 98, 213, 98, 71, 94, 165, 18, 36, 210,
+        224, 217, 219, 62, 52, 52, 4, 6, 15, 16, 21, 75, 83, 100, 108, 128,
+        129, 133, 136, 176, 177, 188, 204, 210, 215, 219, 228, 178, 31, 68, 142, 156,
+        166, 98, 143, 98, 71, 62, 6, 100, 64, 66, 191, 75, 21, 98, 98, 215,
+        98, 210, 83, 98, 156, 98, 213, 113, 46, 165, 46, 36, 46, 213, 99, 184,
+        215, 217, 96, 106, 210, 116, 12, 71, 76, 116, 135, 193, 203, 217, 92, 102,
+        113, 94, 106, 135, 106, 94, 166, 109, 98, 46, 98, 113, 98, 98, 135, 203,
+        116, 3, 4, 7, 18, 21, 31, 37, 46, 52, 58, 62, 64, 66, 83, 88,
+        96, 98, 99, 100, 105, 111, 115, 117, 119, 126, 133, 135, 137, 140, 143, 156,
+        166, 178, 183, 194, 198, 200, 203, 208, 213, 215, 229, 98, 98, 83, 83, 46,
+        210, 210, 98, 94, 100, 46, 46, 152, 189, 183, 183, 98, 98, 46, 18, 98,
+        166, 98, 203, 135, 98, 98, 180, 105, 156, 134, 80, 95, 98, 98, 136, 98,
+        217, 192, 46, 198, 135, 178, 46, 100, 46, 117, 46, 100, 94, 135, 184, 96,
+        229, 98, 217, 73, 98, 98, 210, 98, 119, 219, 219, 98, 136, 94, 156, 18,
+        99, 165, 98, 46, 46, 98, 46, 224, 224, 98, 126, 165, 143, 46, 109, 116,
+        203, 31, 46, 98, 98, 6, 98, 98, 98, 198, 120, 6, 98, 98, 100, 99,
+        75, 46, 136, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 13, 14, 15,
+        16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31, 32, 34,
+        37, 38, 39, 40, 41, 42, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53,
+        54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71,
+        72, 75, 76, 77, 78, 80, 81, 82, 83, 84, 86, 88, 89, 90, 91, 92,
+        93, 94, 96, 98, 99, 100, 101, 102, 105, 106, 107, 108, 109, 111, 112, 113,
+        114, 115, 116, 117, 118, 119, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130,
+        131, 133, 134, 135, 136, 137, 139, 140, 141, 142, 143, 145, 146, 147, 148, 149,
+        150, 153, 154, 155, 156, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170,
+        171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 182, 183, 184, 186, 187, 188,
+        190, 191, 192, 193, 194, 195, 196, 198, 200, 201, 202, 203, 204, 205, 206, 207,
+        208, 209, 210, 212, 213, 214, 215, 216, 218, 219, 220, 222, 224, 225, 226, 227,
+        228, 229, 230, 233, 217, 156, 156, 166, 166, 98, 166, 4, 4, 46, 46, 46,
+        213, 213, 213, 12, 26, 73, 76, 88, 94, 137, 146, 161, 163, 165, 193, 203,
+        213, 217, 224,
+    ]
 
 }

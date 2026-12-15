@@ -24,8 +24,8 @@ import TestSupport
 import _FoundationInternationalizationData
 #endif // FOUNDATION_FRAMEWORK
 
-@Suite("Encoded Locale Subtags", .tags(.locale))
-private struct EncodedLocaleSubtagsTests {
+@Suite("Locale Subtags", .tags(.locale))
+private struct LocaleSubtagsTests {
     @Test func encodingKeepsTheSubtags() throws {
         let cases = [
             ("aa", "aa"),
@@ -41,14 +41,14 @@ private struct EncodedLocaleSubtagsTests {
         ]
         for (identifier, expected) in cases {
             let canonicalized = Locale.CanonicalizedIdentifier(canonicalizing: identifier, stripsDefaultScripts: false)
-            let subtags = try #require(EncodedLocaleSubtags(canonicalized), "\"\(identifier)\"")
+            let subtags = try #require(LocaleSubtags(canonicalized), "\"\(identifier)\"")
             #expect(canonicalized.icuIdentifier(replacingSubtagsWith: subtags) == expected, "\"\(identifier)\"")
         }
     }
 
     @Test func invalidSubtags() {
         for identifier in ["e", "e1", "abcdefgh", "und_USA", "und_4a9"] {
-            #expect(EncodedLocaleSubtags(Locale.CanonicalizedIdentifier(canonicalizing: identifier, stripsDefaultScripts: false)) == nil, "\"\(identifier)\"")
+            #expect(LocaleSubtags(Locale.CanonicalizedIdentifier(canonicalizing: identifier, stripsDefaultScripts: false)) == nil, "\"\(identifier)\"")
         }
     }
 
@@ -66,7 +66,7 @@ private struct EncodedLocaleSubtagsTests {
         ]
         for (identifier, likely) in cases {
             let canonicalized = Locale.CanonicalizedIdentifier(canonicalizing: identifier, stripsDefaultScripts: false)
-            let subtags = try #require(EncodedLocaleSubtags(canonicalized), "\"\(identifier)\"")
+            let subtags = try #require(LocaleSubtags(canonicalized), "\"\(identifier)\"")
             #expect(subtags.likelySubtagsInData.map { canonicalized.icuIdentifier(replacingSubtagsWith: $0) } == likely, "\"\(identifier)\"")
         }
     }

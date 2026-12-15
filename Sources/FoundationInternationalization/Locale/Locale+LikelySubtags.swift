@@ -28,7 +28,7 @@ extension Locale.CanonicalizedIdentifier {
     /// The ICU identifier with the likely script and region added, for example `en_Latn_US` for `en`.
     /// Returns `icuIdentifier` if there are no likely subtags for it in the data.
     var icuIdentifierWithLikelySubtags: String {
-        guard let encodedSubtags = EncodedLocaleSubtags(self), let maximized = Self.maximized(encodedSubtags) else {
+        guard let subtags = LocaleSubtags(self), let maximized = Self.maximized(subtags) else {
             return icuIdentifier
         }
         return icuIdentifier(replacingSubtagsWith: maximized)
@@ -37,14 +37,14 @@ extension Locale.CanonicalizedIdentifier {
     /// The ICU identifier without the likely script and region, for example `en` for `en_Latn_US`.
     /// Returns `icuIdentifier` if there are no likely subtags for it in the data.
     var icuIdentifierWithMinimalSubtags: String {
-        guard let encodedSubtags = EncodedLocaleSubtags(self), let minimized = Self.minimized(encodedSubtags) else {
+        guard let subtags = LocaleSubtags(self), let minimized = Self.minimized(subtags) else {
             return icuIdentifier
         }
         return icuIdentifier(replacingSubtagsWith: minimized)
     }
 
     /// Returns `subtags` with the likely script and region added, or `nil` if there are none in the data.
-    private static func maximized(_ subtags: EncodedLocaleSubtags) -> EncodedLocaleSubtags? {
+    private static func maximized(_ subtags: LocaleSubtags) -> LocaleSubtags? {
         // Try the identifier with the most subtags first. Skip an identifier that is the same as one before it.
         if subtags.script != nil, subtags.region != nil, let result = likelySubtags(of: subtags, keepingScript: true, keepingRegion: true) {
             return result
@@ -59,30 +59,30 @@ extension Locale.CanonicalizedIdentifier {
     }
 
     /// Returns the likely subtags of `subtags` without its script, its region, or both, but with the script and region of `subtags` if it has them.
-    private static func likelySubtags(of subtags: EncodedLocaleSubtags, keepingScript: Bool, keepingRegion: Bool) -> EncodedLocaleSubtags? {
-        let key = EncodedLocaleSubtags(language: subtags.language, script: keepingScript ? subtags.script : nil, region: keepingRegion ? subtags.region : nil)
+    private static func likelySubtags(of subtags: LocaleSubtags, keepingScript: Bool, keepingRegion: Bool) -> LocaleSubtags? {
+        let key = LocaleSubtags(language: subtags.language, script: keepingScript ? subtags.script : nil, region: keepingRegion ? subtags.region : nil)
         guard let likely = key.likelySubtagsInData else {
             return nil
         }
-        return EncodedLocaleSubtags(language: likely.language, script: subtags.script ?? likely.script, region: subtags.region ?? likely.region)
+        return LocaleSubtags(language: likely.language, script: subtags.script ?? likely.script, region: subtags.region ?? likely.region)
     }
 
     /// Returns `subtags` without the script and region that `maximized(_:)` adds again, or `nil` if there are none in the data.
-    private static func minimized(_ subtags: EncodedLocaleSubtags) -> EncodedLocaleSubtags? {
+    private static func minimized(_ subtags: LocaleSubtags) -> LocaleSubtags? {
         // Implementation follows Remove Likely Subtags of UTS #35.
         guard let maximal = maximized(subtags) else {
             return nil
         }
         // Try the shortest result first: the language, then the language and region, then the language and script.
-        let language = EncodedLocaleSubtags(language: maximal.language, script: nil, region: nil)
+        let language = LocaleSubtags(language: maximal.language, script: nil, region: nil)
         if maximized(language) == maximal {
             return language
         }
-        let languageAndRegion = EncodedLocaleSubtags(language: maximal.language, script: nil, region: maximal.region)
+        let languageAndRegion = LocaleSubtags(language: maximal.language, script: nil, region: maximal.region)
         if maximized(languageAndRegion) == maximal {
             return languageAndRegion
         }
-        let languageAndScript = EncodedLocaleSubtags(language: maximal.language, script: maximal.script, region: nil)
+        let languageAndScript = LocaleSubtags(language: maximal.language, script: maximal.script, region: nil)
         if maximized(languageAndScript) == maximal {
             return languageAndScript
         }
@@ -90,7 +90,7 @@ extension Locale.CanonicalizedIdentifier {
     }
 
     /// Returns the ICU identifier with the language, script and region of `subtags`, and the same variants and keywords.
-    func icuIdentifier(replacingSubtagsWith subtags: EncodedLocaleSubtags) -> String {
+    func icuIdentifier(replacingSubtagsWith subtags: LocaleSubtags) -> String {
         // The output has the variants and keywords of the identifier, plus at most 13 bytes:
         // the language (3), "_", the script (4), "_", the region (3), and one "_" for a missing region before a variant.
         return String(_capacity: identifier.utf8.count + 13) { output in
@@ -131,7 +131,7 @@ extension Locale.CanonicalizedIdentifier {
     }
 }
 
-extension EncodedLocaleSubtags {
+extension LocaleSubtags {
     /// Creates the language, script and region of `canonicalized` to look up likely subtags for. Returns `nil` if there is nothing to look up.
     init?(_ canonicalized: Locale.CanonicalizedIdentifier) {
         let identifier = canonicalized.identifier.utf8.span

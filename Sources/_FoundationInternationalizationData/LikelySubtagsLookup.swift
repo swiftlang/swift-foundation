@@ -10,9 +10,9 @@
 //
 //===----------------------------------------------------------------------===//
 
-/// A language, a script and a region of a locale identifier, as the numbers that the likely subtags tables use.
+/// A language, a script and a region of a locale identifier to look up likely subtags for.
 /// See more at `_LikelySubtagsData`.
-package struct EncodedLocaleSubtags: Equatable, Sendable {
+package struct LocaleSubtags: Equatable, Sendable {
     package var language: Language
     package var script: Script?
     package var region: Region?
@@ -27,241 +27,296 @@ package struct EncodedLocaleSubtags: Equatable, Sendable {
     package init?(language: Span<UInt8>?, script: Span<UInt8>?, region: Span<UInt8>?) {
         self.init(language: .undetermined, script: nil, region: nil)
         if let script {
-            guard let encoded = Script(script) else { return nil }
-            if encoded != .unknown {
-                self.script = encoded
+            guard let parsed = Script(script) else { return nil }
+            if parsed != .unknown {
+                self.script = parsed
             }
         }
         if let region {
-            guard let encoded = Region(region) else { return nil }
-            if encoded != .unknown {
-                self.region = encoded
+            guard let parsed = Region(region) else { return nil }
+            if parsed != .unknown {
+                self.region = parsed
             }
         }
         if let language {
             if language.count == 4 {
-                guard script == nil, let encoded = Script(language), encoded != .root else { return nil }
-                self.script = encoded
+                guard script == nil, let parsed = Script(language), parsed != .root else { return nil }
+                self.script = parsed
             } else {
-                guard let encoded = Language(language) else { return nil }
-                self.language = encoded
+                guard let parsed = Language(language) else { return nil }
+                self.language = parsed
             }
         }
-    }
-
-    /// The base of an encoded script or region.
-    fileprivate static let encodedScriptRegionBase = 26
-    /// The base of an encoded language: the letters, with 0 for no letter.
-    fileprivate static let encodedLanguageBase = encodedScriptRegionBase + 1
-    /// The encoded region "000".
-    fileprivate static let digitRegionOffset = 1 + encodedScriptRegionBase * encodedScriptRegionBase
-
-    /// Returns the index of `byte` in the alphabet, from 0 for "a" or "A", or `nil` if `byte` is not an ASCII letter.
-    private static func letterIndex(_ byte: UInt8) -> Int? {
-        let lowercased = byte | 0x20
-        return UInt8(ascii: "a") <= lowercased && lowercased <= UInt8(ascii: "z") ? Int(lowercased - UInt8(ascii: "a")) : nil
     }
 }
 
-// MARK: - Encoding
+// MARK: - Subtags
 
-extension EncodedLocaleSubtags {
-    /// A language of 2 or 3 letters.
+/// Returns `byte` in lowercase, or `nil` if `byte` isn't an ASCII letter.
+private func _lowercaseLetter(_ byte: UInt8) -> UInt8? {
+    let lowercased = byte | 0x20
+    return lowercased >= UInt8(ascii: "a") && lowercased <= UInt8(ascii: "z") ? lowercased : nil
+}
+
+extension LocaleSubtags {
+    /// A language of 2 or 3 letters, in lowercase.
     package struct Language: Equatable, Sendable {
-        fileprivate let value: Int
+        fileprivate let first: UInt8
+        fileprivate let second: UInt8
+        /// A space for a language of 2 letters.
+        fileprivate let third: UInt8
 
-        fileprivate init(value: Int) {
-            self.value = value
+        fileprivate init(first: UInt8, second: UInt8, third: UInt8) {
+            self.first = first
+            self.second = second
+            self.third = third
         }
 
-        /// "und"
-        fileprivate static let undetermined = Language("und".utf8Span.span)!
+        fileprivate static let undetermined = Language(first: UInt8(ascii: "u"), second: UInt8(ascii: "n"), third: UInt8(ascii: "d"))
 
         /// Returns `nil` if `subtag` isn't a language of 2 or 3 letters.
         fileprivate init?(_ subtag: Span<UInt8>) {
-            guard subtag.count == 2 || subtag.count == 3 else {
+            guard subtag.count == 2 || subtag.count == 3,
+                  let first = _lowercaseLetter(subtag[0]),
+                  let second = _lowercaseLetter(subtag[1]) else {
                 return nil
             }
-            var value = 0
-            for i in 0..<3 {
-                value *= encodedLanguageBase
-                if i < subtag.count {
-                    guard let index = letterIndex(subtag[i]) else { return nil }
-                    value += index + 1
+            var third = UInt8(ascii: " ")
+            if subtag.count == 3 {
+                guard let letter = _lowercaseLetter(subtag[2]) else { return nil }
+                third = letter
+            }
+            self.init(first: first, second: second, third: third)
+        }
+
+        /// The language at `index`.
+        fileprivate init(at index: Int) {
+            // The prefix is the last one whose languages start at or before `index`.
+            var low = 0
+            var high = 26 * 26 - 1
+            while low < high {
+                let middle = (low + high + 1) / 2
+                if Int(_LikelySubtagsData.languagePrefixStartIndices[middle]) <= index {
+                    low = middle
+                } else {
+                    high = middle - 1
                 }
             }
-            self.value = value
+            self.init(first: UInt8(ascii: "a") + UInt8(low / 26), second: UInt8(ascii: "a") + UInt8(low % 26), third: _LikelySubtagsData.languageThirdLetters.utf8Start[index])
+        }
+
+        /// The index of the language, or `nil` if it isn't in the data.
+        fileprivate var index: Int? {
+            // The languages with the same first two letters, then the language with the same third letter.
+            let prefix = Int(first - UInt8(ascii: "a")) * 26 + Int(second - UInt8(ascii: "a"))
+            let start = Int(_LikelySubtagsData.languagePrefixStartIndices[prefix])
+            let end = Int(_LikelySubtagsData.languagePrefixStartIndices[prefix + 1])
+            let letters = _LikelySubtagsData.languageThirdLetters.utf8Start
+            return _search(start..<end) { _order(letters[$0], third) }
         }
     }
 
-    /// A script of 4 letters.
+    /// A script of 4 letters, with an uppercase first letter.
     package struct Script: Equatable, Sendable {
-        fileprivate let value: Int
+        fileprivate let first: UInt8
+        fileprivate let second: UInt8
+        fileprivate let third: UInt8
+        fileprivate let fourth: UInt8
 
-        fileprivate init(value: Int) {
-            self.value = value
+        fileprivate init(first: UInt8, second: UInt8, third: UInt8, fourth: UInt8) {
+            self.first = first
+            self.second = second
+            self.third = third
+            self.fourth = fourth
         }
 
-        /// "Zzzz"
-        fileprivate static let unknown = Script("Zzzz".utf8Span.span)!
-        /// "root" read as a script
-        fileprivate static let root = Script("root".utf8Span.span)!
+        fileprivate static let unknown = Script(first: UInt8(ascii: "Z"), second: UInt8(ascii: "z"), third: UInt8(ascii: "z"), fourth: UInt8(ascii: "z"))
+        fileprivate static let root = Script(first: UInt8(ascii: "R"), second: UInt8(ascii: "o"), third: UInt8(ascii: "o"), fourth: UInt8(ascii: "t"))
 
         /// Returns `nil` if `subtag` isn't a script of 4 letters.
         fileprivate init?(_ subtag: Span<UInt8>) {
-            guard subtag.count == 4 else {
+            guard subtag.count == 4,
+                  let first = _lowercaseLetter(subtag[0]),
+                  let second = _lowercaseLetter(subtag[1]),
+                  let third = _lowercaseLetter(subtag[2]),
+                  let fourth = _lowercaseLetter(subtag[3]) else {
                 return nil
             }
-            var value = 0
-            for i in 0..<4 {
-                guard let index = letterIndex(subtag[i]) else { return nil }
-                value = value * encodedScriptRegionBase + index
-            }
-            self.value = value + 1
+            self.init(first: first & ~0x20, second: second, third: third, fourth: fourth)
+        }
+
+        /// The script at `index` in `scripts`.
+        fileprivate init(at index: Int) {
+            let field = _LikelySubtagsData.scripts.utf8Start + index * 4
+            self.init(first: field[0], second: field[1], third: field[2], fourth: field[3])
+        }
+
+        /// The index of the script in `scripts`, or `nil` if it isn't in the data.
+        fileprivate var index: Int? {
+            let scripts = _LikelySubtagsData.scripts.utf8Start
+            let script = (first, second, third, fourth)
+            func field(_ i: Int) -> (UInt8, UInt8, UInt8, UInt8) { (scripts[i * 4], scripts[i * 4 + 1], scripts[i * 4 + 2], scripts[i * 4 + 3]) }
+            return _search(0..<(_LikelySubtagsData.scripts.utf8CodeUnitCount / 4)) { _order(field($0), script) }
         }
     }
 
-    /// A region of 2 letters or 3 digits.
+    /// A region of 2 uppercase letters or 3 digits.
     package struct Region: Equatable, Sendable {
-        fileprivate let value: Int
+        fileprivate let first: UInt8
+        fileprivate let second: UInt8
+        /// A space for a region of 2 letters.
+        fileprivate let third: UInt8
 
-        fileprivate init(value: Int) {
-            self.value = value
+        fileprivate init(first: UInt8, second: UInt8, third: UInt8) {
+            self.first = first
+            self.second = second
+            self.third = third
         }
 
-        /// "ZZ"
-        fileprivate static let unknown = Region("ZZ".utf8Span.span)!
+        fileprivate static let unknown = Region(first: UInt8(ascii: "Z"), second: UInt8(ascii: "Z"), third: UInt8(ascii: " "))
 
         /// Returns `nil` if `subtag` isn't a region of 2 letters or 3 digits.
         fileprivate init?(_ subtag: Span<UInt8>) {
-            if subtag.count == 2, let first = letterIndex(subtag[0]), let second = letterIndex(subtag[1]) {
-                value = 1 + first * encodedScriptRegionBase + second
+            if subtag.count == 2, let first = _lowercaseLetter(subtag[0]), let second = _lowercaseLetter(subtag[1]) {
+                self.init(first: first & ~0x20, second: second & ~0x20, third: UInt8(ascii: " "))
                 return
             }
             guard subtag.count == 3 else {
                 return nil
             }
-            var number = 0
             for i in 0..<3 {
-                guard UInt8(ascii: "0") <= subtag[i] && subtag[i] <= UInt8(ascii: "9") else { return nil }
-                number = number * 10 + Int(subtag[i] - UInt8(ascii: "0"))
+                guard subtag[i] >= UInt8(ascii: "0") && subtag[i] <= UInt8(ascii: "9") else { return nil }
             }
-            value = digitRegionOffset + number
+            self.init(first: subtag[0], second: subtag[1], third: subtag[2])
+        }
+
+        /// The region at `index` in `regions`.
+        fileprivate init(at index: Int) {
+            let field = _LikelySubtagsData.regions.utf8Start + index * 3
+            self.init(first: field[0], second: field[1], third: field[2])
+        }
+
+        /// The index of the region in `regions`, or `nil` if it isn't in the data.
+        fileprivate var index: Int? {
+            let regions = _LikelySubtagsData.regions.utf8Start
+            let region = (first, second, third)
+            func field(_ i: Int) -> (UInt8, UInt8, UInt8) { (regions[i * 3], regions[i * 3 + 1], regions[i * 3 + 2]) }
+            return _search(0..<(_LikelySubtagsData.regions.utf8CodeUnitCount / 3)) { _order(field($0), region) }
         }
     }
 }
 
 extension OutputSpan<UInt8> {
-    /// Appends the language in lowercase, for example "en".
-    package mutating func append(_ language: EncodedLocaleSubtags.Language) {
-        let base = EncodedLocaleSubtags.encodedLanguageBase
-        var divisor = base * base
-        for _ in 0..<3 {
-            let index = (language.value / divisor) % base
-            if index != 0 {
-                append(UInt8(ascii: "a") + UInt8(index - 1))
-            }
-            divisor /= base
+    /// Appends the language, for example "en".
+    package mutating func append(_ language: LocaleSubtags.Language) {
+        append(language.first)
+        append(language.second)
+        if language.third != UInt8(ascii: " ") {
+            append(language.third)
         }
     }
 
-    /// Appends the script with an uppercase first letter, for example "Latn".
-    package mutating func append(_ script: EncodedLocaleSubtags.Script) {
-        let base = EncodedLocaleSubtags.encodedScriptRegionBase
-        var divisor = base * base * base
-        for i in 0..<4 {
-            let index = UInt8(((script.value - 1) / divisor) % base)
-            append((i == 0 ? UInt8(ascii: "A") : UInt8(ascii: "a")) + index)
-            divisor /= base
-        }
+    /// Appends the script, for example "Latn".
+    package mutating func append(_ script: LocaleSubtags.Script) {
+        append(script.first)
+        append(script.second)
+        append(script.third)
+        append(script.fourth)
     }
 
-    /// Appends the region in uppercase, for example "US" or "419".
-    package mutating func append(_ region: EncodedLocaleSubtags.Region) {
-        let base = EncodedLocaleSubtags.encodedScriptRegionBase
-        if region.value < EncodedLocaleSubtags.digitRegionOffset {
-            append(UInt8(ascii: "A") + UInt8((region.value - 1) / base))
-            append(UInt8(ascii: "A") + UInt8((region.value - 1) % base))
-        } else {
-            let number = region.value - EncodedLocaleSubtags.digitRegionOffset
-            append(UInt8(ascii: "0") + UInt8(number / 100))
-            append(UInt8(ascii: "0") + UInt8((number / 10) % 10))
-            append(UInt8(ascii: "0") + UInt8(number % 10))
+    /// Appends the region, for example "US" or "419".
+    package mutating func append(_ region: LocaleSubtags.Region) {
+        append(region.first)
+        append(region.second)
+        if region.third != UInt8(ascii: " ") {
+            append(region.third)
         }
     }
 }
 
 // MARK: - Lookup
 
-extension EncodedLocaleSubtags {
+extension LocaleSubtags {
     /// The likely subtags of exactly these subtags in the data, or `nil` if there are none.
-    package var likelySubtagsInData: EncodedLocaleSubtags? {
-        if let scriptIndex = _poolIndex(of: UInt32(script?.value ?? 0), in: _LikelySubtagsData.scripts, width: _LikelySubtagsData.scriptWidth),
-           let regionIndex = _poolIndex(of: UInt32(region?.value ?? 0), in: _LikelySubtagsData.regions, width: _LikelySubtagsData.regionWidth),
-           let index = _search(_LikelySubtagsData.otherRows, width: _LikelySubtagsData.otherIdentifierWidth, rowWidth: _LikelySubtagsData.otherRowWidth, for: UInt32(language.value) << 16 | scriptIndex << 8 | regionIndex) {
-            let to = _row(index, of: _LikelySubtagsData.otherRows, width: _LikelySubtagsData.otherIdentifierWidth, rowWidth: _LikelySubtagsData.otherRowWidth, offset: _LikelySubtagsData.otherIdentifierWidth)
-            let likelyScript = Int((to >> 8) & 0xFF)
-            let likelyRegion = Int(to & 0xFF)
-            return EncodedLocaleSubtags(
-                language: Language(value: Int(to >> 16)),
-                script: likelyScript == 0 ? nil : Script(value: Int(_row(likelyScript - 1, of: _LikelySubtagsData.scripts, width: _LikelySubtagsData.scriptWidth))),
-                region: likelyRegion == 0 ? nil : Region(value: Int(_row(likelyRegion - 1, of: _LikelySubtagsData.regions, width: _LikelySubtagsData.regionWidth)))
-            )
-        }
-        // Find the rows of the first two letters in `languagePrefixRowStarts`, then the row of the third letter.
-        let encodedLanguageBase = Self.encodedLanguageBase
-        guard script == nil, region == nil, language.value < encodedLanguageBase * encodedLanguageBase * encodedLanguageBase else {
+    package var likelySubtagsInData: LocaleSubtags? {
+        guard let language = language.index else {
             return nil
         }
-        let prefix = language.value / encodedLanguageBase
-        let rows = Int(_row(prefix, of: _LikelySubtagsData.languagePrefixRowStarts, width: _LikelySubtagsData.languagePrefixRowStartWidth)) ..< Int(_row(prefix + 1, of: _LikelySubtagsData.languagePrefixRowStarts, width: _LikelySubtagsData.languagePrefixRowStartWidth))
-        guard let index = _search(_LikelySubtagsData.languageRows, width: _LikelySubtagsData.languageRowWidth, for: UInt32(language.value % encodedLanguageBase), keyShift: 9, in: rows) else {
+        // A language alone, other than "und", has the index of its likely script and region at its own index in `pairIndices`.
+        if script == nil, region == nil {
+            let pair = _LikelySubtagsData.pairIndices[language]
+            if pair != _LikelySubtagsData.noPair {
+                return LocaleSubtags(
+                    language: self.language,
+                    script: Script(at: Int(_LikelySubtagsData.pairScripts[Int(pair)])),
+                    region: Region(at: Int(_LikelySubtagsData.pairRegions[Int(pair)]))
+                )
+            }
+        }
+        // Any other key is an element of `keyLanguages`, `keyScripts` and `keyRegions`: the indices of its language, its script and its region, or `noScript` and `noRegion` for none.
+        var script = Int(_LikelySubtagsData.noScript)
+        if let subtag = self.script {
+            guard let index = subtag.index else { return nil }
+            script = index
+        }
+        var region = Int(_LikelySubtagsData.noRegion)
+        if let subtag = self.region {
+            guard let index = subtag.index else { return nil }
+            region = index
+        }
+        let key = (language, script, region)
+        func keyAt(_ i: Int) -> (Int, Int, Int) {
+            (Int(_LikelySubtagsData.keyLanguages[i]), Int(_LikelySubtagsData.keyScripts[i]), Int(_LikelySubtagsData.keyRegions[i]))
+        }
+        guard let i = _search(0..<_LikelySubtagsData.keyLanguages.count, { _order(keyAt($0), key) }) else {
             return nil
         }
-        let scriptRegion = _row(Int(_row(index, of: _LikelySubtagsData.languageRows, width: _LikelySubtagsData.languageRowWidth) & 0x1FF), of: _LikelySubtagsData.languageScriptRegions, width: _LikelySubtagsData.languageScriptRegionWidth)
-        return EncodedLocaleSubtags(
-            language: language,
-            script: Script(value: Int(_row(Int(scriptRegion >> 8), of: _LikelySubtagsData.scripts, width: _LikelySubtagsData.scriptWidth))),
-            region: Region(value: Int(_row(Int(scriptRegion & 0xFF), of: _LikelySubtagsData.regions, width: _LikelySubtagsData.regionWidth)))
+        return LocaleSubtags(
+            language: Language(at: Int(_LikelySubtagsData.valueLanguages[i])),
+            script: Script(at: Int(_LikelySubtagsData.valueScripts[i])),
+            region: Region(at: Int(_LikelySubtagsData.valueRegions[i]))
         )
     }
 }
 
-/// Returns the value in bytes `offset ..< offset + width` of row `index` of `table`. Each byte stores 7 bits of the value, most significant first.
-/// There are `rowWidth` bytes in each row of `table`, and the default `rowWidth` is `width`.
+/// Returns the index in `indices` of the element that `order` finds, or `nil` if there is none. The elements must be sorted.
+/// `order(i)` is -1, 0 or 1 if the element at `i` comes before, is, or comes after the element to find.
 @inline(__always)
-private func _row(_ index: Int, of table: StaticString, width: Int, rowWidth: Int? = nil, offset: Int = 0) -> UInt32 {
-    let start = table.utf8Start + index * (rowWidth ?? width) + offset
-    var value: UInt32 = 0
-    for k in 0..<width {
-        value = value << 7 | UInt32(start[k])
-    }
-    return value
-}
-
-/// Returns 0 if `code` is 0, else 1 + the index of `code` in `pool`.
-/// Returns `nil` if there is no `code` in `pool`.
-private func _poolIndex(of code: UInt32, in pool: StaticString, width: Int) -> UInt32? {
-    code == 0 ? 0 : _search(pool, width: width, for: code).map { UInt32($0 + 1) }
-}
-
-/// Returns the index of the row in `rows` of the sorted `table` whose first `width` bytes, shifted right by `keyShift` bits, equal `key`.
-/// Returns `nil` if there is no such row.
-///
-/// There are `rowWidth` bytes in each row of `table`. If `rowWidth` is `nil`, it is `width`. If `rows` is `nil`, the search covers all the rows of `table`.
-private func _search(_ table: StaticString, width: Int, rowWidth: Int? = nil, for key: UInt32, keyShift: UInt32 = 0, in rows: Range<Int>? = nil) -> Int? {
-    var low = rows?.lowerBound ?? 0
-    var high = (rows?.upperBound ?? table.utf8CodeUnitCount / (rowWidth ?? width)) - 1
+private func _search(_ indices: Range<Int>, _ order: (Int) -> Int) -> Int? {
+    var low = indices.lowerBound
+    var high = indices.upperBound - 1
     while low <= high {
         let middle = (low + high) / 2
-        let rowKey = _row(middle, of: table, width: width, rowWidth: rowWidth) >> keyShift
-        if rowKey == key {
+        let result = order(middle)
+        if result == 0 {
             return middle
-        } else if rowKey < key {
+        }
+        if result < 0 {
             low = middle + 1
         } else {
             high = middle - 1
         }
     }
     return nil
+}
+
+/// Returns -1, 0 or 1 if `lhs` comes before, is the same as, or comes after `rhs`.
+@inline(__always)
+private func _order<T: Comparable>(_ lhs: T, _ rhs: T) -> Int {
+    lhs == rhs ? 0 : lhs < rhs ? -1 : 1
+}
+
+@inline(__always)
+private func _order(_ lhs: (UInt8, UInt8, UInt8), _ rhs: (UInt8, UInt8, UInt8)) -> Int {
+    lhs == rhs ? 0 : lhs < rhs ? -1 : 1
+}
+
+@inline(__always)
+private func _order(_ lhs: (UInt8, UInt8, UInt8, UInt8), _ rhs: (UInt8, UInt8, UInt8, UInt8)) -> Int {
+    lhs == rhs ? 0 : lhs < rhs ? -1 : 1
+}
+
+@inline(__always)
+private func _order(_ lhs: (Int, Int, Int), _ rhs: (Int, Int, Int)) -> Int {
+    lhs == rhs ? 0 : lhs < rhs ? -1 : 1
 }
