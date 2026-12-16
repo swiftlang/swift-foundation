@@ -210,9 +210,8 @@ extension InlineArray: CommonDecodable where Element: CommonDecodable & ~Copyabl
 extension Range: CommonDecodable where Bound: CommonDecodable {
     public static func decode(from decoder: inout some (CommonDecoder & ~Escapable)) throws(CodingError.Decoding) -> Range {
         try decoder.decodeArray { arrayDecoder throws(CodingError.Decoding) in
-            // TODO: Deal with nils
-            let lowerBound = try arrayDecoder.decodeNext(Bound.self)!
-            let upperBound = try arrayDecoder.decodeNext(Bound.self)!
+            let lowerBound = try arrayDecoder.decodeRequiredNext(Bound.self)
+            let upperBound = try arrayDecoder.decodeRequiredNext(Bound.self)
             
             guard lowerBound <= upperBound else {
                 throw CodingError.dataCorrupted(
@@ -227,8 +226,7 @@ extension Range: CommonDecodable where Bound: CommonDecodable {
 extension PartialRangeUpTo: CommonDecodable where Bound: CommonDecodable {
     public static func decode(from decoder: inout some (CommonDecoder & ~Escapable)) throws(CodingError.Decoding) -> PartialRangeUpTo {
         try decoder.decodeArray { arrayDecoder throws(CodingError.Decoding) in
-            // TODO: Deal with nils
-            let upperBound = try arrayDecoder.decodeNext(Bound.self)!
+            let upperBound = try arrayDecoder.decodeRequiredNext(Bound.self)
             return .init(upperBound)
         }
     }

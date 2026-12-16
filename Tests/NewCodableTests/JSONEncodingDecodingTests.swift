@@ -1102,6 +1102,27 @@ struct JSONEncodingDecodingTests {
         _testRoundTrip(of: [1, 0] as [UInt8])
     }
     
+    @Test func rangeDecodingWithMissingBoundThrows() throws {
+        // Decode through the CommonDecodable conformances specifically, since
+        // Range and PartialRangeUpTo also have JSONDecodable conformances.
+        func decodeCommon<T: CommonDecodable>(_ type: T.Type, from json: String) throws(CodingError.Decoding) -> T {
+            try NewJSONDecoder().decode(type, from: Data(json.utf8))
+        }
+
+        #expect(try decodeCommon(Range<Int>.self, from: "[1, 3]") == 1..<3)
+        #expect(throws: CodingError.Decoding.self) {
+            try decodeCommon(Range<Int>.self, from: "[]")
+        }
+        #expect(throws: CodingError.Decoding.self) {
+            try decodeCommon(Range<Int>.self, from: "[1]")
+        }
+
+        #expect(try decodeCommon(PartialRangeUpTo<Int>.self, from: "[3]").upperBound == 3)
+        #expect(throws: CodingError.Decoding.self) {
+            try decodeCommon(PartialRangeUpTo<Int>.self, from: "[]")
+        }
+    }
+    
     // TODO: This is a bit of a mess. 0x42 is a value accepted by strtof. However, the parser currently considers 'x' *not* a number character (because it's not in JSON). So we attempt to pass into into strtof just address of the single "0" byte. It actually parses the "0x42", though it gives an end ptr after the "0" and we reject the result. But then "validateNumber" is confused because the sole "0" looks like a valid JSON number, so it asserts. I wonder if we'll need to consume all input that looks like it could be something that's parsable by strtof.
     // TODO: But the "2s" example is concerning as well.
     @Test(arguments: ["0.", "1e ", "-2.01e- ", "+", "2.01e-1234", "+2.0q", "2s", "NaN", "nan", "Infinity", "inf", "-", /*"0x42",*/ "1.e2"])
