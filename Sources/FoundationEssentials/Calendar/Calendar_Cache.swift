@@ -77,6 +77,8 @@ func _calendarClass(identifier: Calendar.Identifier) -> _CalendarProtocol.Type? 
             return _CalendarFixedMonth.self
         case .tamil, .bangla, .odia, .malayalam:
             return foundation_swift_hindu_calendars_feature_enabled() ? _CalendarFixedMonth.self : _calendarICUClass()
+        case .kannada, .marathi, .telugu, .gujarati, .vikram:
+            return foundation_swift_hindu_calendars_feature_enabled() ? _CalendarHinduLunisolar.self : _calendarICUClass()
         default:
             return _calendarICUClass()
         }
