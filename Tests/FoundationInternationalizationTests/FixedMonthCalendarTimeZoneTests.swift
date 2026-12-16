@@ -271,4 +271,44 @@ private struct FixedMonthCalendarTimeZoneTests {
     }
 }
 
+@Suite("Hindu Lunisolar Calendar Places")
+private struct HinduLunisolarCalendarPlaceTests {
+
+    private static func date(rataDie: Int, hour: Int) -> Date {
+        Date(timeIntervalSinceReferenceDate: Double(rataDie - 730_486) * 86400.0 + Double(hour) * 3600.0)
+    }
+
+    private static func fields(_ calendar: Calendar, _ date: Date) -> [Int?] {
+        let components = calendar.dateComponents([.year, .month, .day, .isLeapMonth, .isRepeatedDay], from: date)
+        return [components.year, components.month, components.isLeapMonth.map { $0 ? 1 : 0 }, components.day, components.isRepeatedDay.map { $0 ? 1 : 0 }]
+    }
+
+    // Asia/Kolkata gives Kolkata and GMT+05:30 gives Ujjain. The day number differs when a tithi ends between their sunrises.
+    @Test func kolkataAndUjjain() throws {
+        let kolkata = try #require(TimeZone(identifier: "Asia/Kolkata")), fixedOffset = try #require(TimeZone(secondsFromGMT: 19_800))
+        let cases: [(day: (Int, Int, Int), atKolkata: [Int?], atUjjain: [Int?])] = [
+            ((2020, 2, 11), [1941, 11, 0, 17, 0], [1941, 11, 0, 18, 0]),
+            ((2020, 2, 28), [1941, 12, 0, 4, 1], [1941, 12, 0, 5, 0]),
+            ((2020, 2, 29), [1941, 12, 0, 5, 0], [1941, 12, 0, 5, 1]),
+        ]
+        for (day, atKolkata, atUjjain) in cases {
+            let noon = Self.date(rataDie: _CalendarAstronomy.gregorianRataDie(day.0, day.1, day.2), hour: 6) + 1800
+            for (timeZone, expected) in [(kolkata, atKolkata), (fixedOffset, atUjjain)] {
+                let calendar = Calendar(inner: _CalendarHinduLunisolar(identifier: .kannada, timeZone: timeZone, locale: nil, firstWeekday: nil, minimumDaysInFirstWeek: nil, gregorianStartDate: nil))
+                #expect(Self.fields(calendar, noon) == expected, "\(day) \(timeZone.identifier)")
+            }
+        }
+    }
+
+    // In New York the civil day follows summer time: 00:30 summer time is already the next day.
+    @Test func newYorkInSummerTime() throws {
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        let calendar = Calendar(inner: _CalendarHinduLunisolar(identifier: .kannada, timeZone: newYork, locale: nil, firstWeekday: nil, minimumDaysInFirstWeek: nil, gregorianStartDate: nil))
+        let rataDie = _CalendarAstronomy.gregorianRataDie(2025, 4, 15)
+        // 04:30 UTC is 00:30 summer time on 2025-04-15, and 03:30 UTC is 23:30 summer time on 2025-04-14.
+        #expect(Self.fields(calendar, Self.date(rataDie: rataDie, hour: 4) + 1800) == [1947, 1, 0, 18, 0])
+        #expect(Self.fields(calendar, Self.date(rataDie: rataDie, hour: 3) + 1800) == [1947, 1, 0, 17, 0])
+    }
+}
+
 #endif // ICU
