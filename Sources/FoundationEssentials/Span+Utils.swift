@@ -340,7 +340,7 @@ extension Optional where Wrapped: ~Copyable {
         }
     }
 
-    package borrowing func _borrowingFlatMap<U: ~Copyable, E: Error>(
+    package borrowing func __borrowingFlatMap<U: ~Copyable, E: Error>(
         _ transform: (borrowing Wrapped) throws(E) -> U?
     ) throws(E) -> U? {
         switch self {
