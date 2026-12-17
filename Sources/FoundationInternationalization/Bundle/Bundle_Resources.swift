@@ -221,7 +221,7 @@ extension BundleQueryTable {
             let basePathEntries = entries(base: base, directory: relativeResourcesDirectory, lprojName: emptyFSRep, subdirectory: subdirectory)
             
             // For 'all' search, even if we are done (found entries at the unlocalized path), we continue searching for localized content below.
-            let foundUnlocalizedContent = queryAllSearch(entries: basePathEntries, body: body)
+            _ = queryAllSearch(entries: basePathEntries, body: body)
             
             switch languageSearchList {
             case .unlocalized:
@@ -238,11 +238,6 @@ extension BundleQueryTable {
                 if !languages.isEmpty {
                     let userLanguageEntries = entries(base: base, directory: relativeResourcesDirectory, lprojName: languages[0], subdirectory: subdirectory)
                     if queryAllSearch(entries: userLanguageEntries, body: body) { return }
-                }
-                
-                // If we have a result from the unlocalized content then we end here too
-                if foundUnlocalizedContent {
-                    return
                 }
                 
                 // Base.lproj
@@ -720,8 +715,8 @@ extension BundleQueryTable {
         var platformInfoPlistEntry: FileEntry?
         
         func withEntry<T: ~Copyable>(_ body: (borrowing FileSystemRepresentation, borrowing FileEntry) -> T?) -> T? {
-            relativeInfoPlistDirectory._borrowingFlatMap { relativeInfoPlistDirectory in
-                let result: T? = platformInfoPlistEntry._borrowingFlatMap {
+            relativeInfoPlistDirectory.__borrowingFlatMap { relativeInfoPlistDirectory in
+                let result: T? = platformInfoPlistEntry.__borrowingFlatMap {
                     body(relativeInfoPlistDirectory, $0)
                 }
                 
@@ -729,7 +724,7 @@ extension BundleQueryTable {
                     return result
                 }
                 
-                return localInfoPlistEntry._borrowingFlatMap {
+                return localInfoPlistEntry.__borrowingFlatMap {
                     body(relativeInfoPlistDirectory, $0)
                 }
             }
