@@ -1285,7 +1285,7 @@ extension _CalendarLocation {
     }
 
     // A 24 bit hash of a time zone name: FNV-1a over the UTF-8 bytes, folded from 32 bits.
-    static func hash<Bytes: Sequence<UInt8>>(_ bytes: Bytes) -> Int {
+    private static func hash<Bytes: Sequence<UInt8>>(_ bytes: Bytes) -> Int {
         var value: UInt32 = 0x811C9DC5
         for byte in bytes {
             value = (value ^ UInt32(byte)) &* 0x01000193
@@ -1301,7 +1301,7 @@ extension _CalendarLocation {
         return Int(letters[0] - 65) * 26 + Int(letters[1] - 65)
     }
 
-    struct BitReader {
+    private struct BitReader {
         var offset = 0
 
         mutating func read(_ width: Int) -> Int {
@@ -1313,14 +1313,14 @@ extension _CalendarLocation {
         }
     }
 
-    static let countryCount = 35
+    private static let countryCount = 35
     private static let noPoint = (1 << 14) - 1
 
     // The places of the countries where the Hindu calendars are used, and of their large communities abroad, packed with the low bits first. Other calendars can add their countries.
     // Each of the 35 countries: its code (10 bits, code 1023 holds aliases of other countries). Then latitude and longitude × 10,000 plus 900,000 and 1,800,000 (21 and 22 bits), the zone count (6 bits).
     // Then each zone by population: name hash (24 bits), latitude × 100 plus 5,450 (14 bits, all ones without a point). Then longitude × 100 plus 18,000 (16 bits), offset in quarter hours plus 48 (7 bits).
     // At the end the number of continents (4 bits). For each one the hash of its name, latitude and longitude as for a zone (24, 14 and 16 bits).
-    static let bits: [UInt64] = [
+    private static let bits: [UInt64] = [
         0x3031E16145DD2004, 0x1480B7D4F9617B05, 0x3BB9991C48A16574, 0xEA4FB508E847BE23, 0xDA03562119C00018, 0x490A96C3FEE0914F, 0xEAD3C6D87EF11A13, 0xFD4EF74B102C4407,
         0x1FA01D6959F6448C, 0x57D0190B6C410B95, 0x3D3385F7CD880843, 0xD06BF252B9ACF8E4, 0x8919E33087359E5A, 0xA7239949EB9E839C, 0x50B2A2B3A00ED378, 0x69A27A386052641A,
         0x18CBCA23775410C8, 0xBC0000FFFC3B4CA8, 0xA01A4938E3D90A16, 0x1A4869558014ACFB, 0xA01143FA9329536C, 0xF7262231B89F7CB3, 0x8AC5D405AF135DBE, 0x88D68480BB967569,

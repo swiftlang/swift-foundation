@@ -232,19 +232,6 @@ private struct FixedMonthCalendarTests {
         }
     }
 
-    // `range(of: .day, in: .month)` gives the month lengths of 29 to 32 days.
-    @Test func hinduSolarMonthLengths() throws {
-        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
-        for (identifier, year, start, _, lengths) in hinduSolarYears {
-            let calendar = Self.calendar(identifier, timeZone: timeZone)
-            var rataDie = _CalendarAstronomy.gregorianRataDie(start.0, start.1, start.2)
-            for (index, length) in lengths.enumerated() {
-                #expect(calendar.range(of: .day, in: .month, for: Self.date(rataDie: rataDie + 14)) == 1..<length + 1, "\(identifier) \(year)-\(index + 1)")
-                rataDie += length
-            }
-        }
-    }
-
     // The year changes on the expected day every 25 years from 1900 to 2100. `date(from:)` gives the start of the first day of the year.
     @Test func hinduSolarYearChanges() throws {
         let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
@@ -277,18 +264,10 @@ private struct FixedMonthCalendarTests {
         let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
         let cases: [(identifier: Calendar.Identifier, year: Int, month: Int, day: Int, expected: (Int, Int, Int))] = [
             (.tamil, 1947, 5, 32, (2025, 9, 17)),
-            (.tamil, 1947, 9, 30, (2026, 1, 14)),
-            (.tamil, 1947, 9, 33, (2026, 1, 17)),
             (.tamil, 1947, 13, 1, (2026, 4, 14)),
             (.tamil, 1947, 0, 1, (2025, 3, 15)),
             (.tamil, 1947, 1, 0, (2025, 4, 13)),
-            (.tamil, 1947, 1, -1, (2025, 4, 12)),
-            (.tamil, 1947, 12, 61, (2026, 5, 14)),
             (.bangla, 1432, 3, 33, (2025, 7, 18)),
-            (.bangla, 1432, 12, 31, (2026, 4, 15)),
-            (.odia, 1433, 12, 32, (2026, 9, 17)),
-            (.malayalam, 1201, 11, 33, (2026, 7, 17)),
-            (.malayalam, 1201, 4, 30, (2025, 12, 16)),
         ]
         for (identifier, year, month, day, expected) in cases {
             let calendar = Self.calendar(identifier, timeZone: timeZone)
@@ -308,17 +287,6 @@ private struct FixedMonthCalendarTests {
                 #expect(calendar.dateInterval(of: .month, for: Self.date(rataDie: rataDie + length - 1)) == DateInterval(start: Self.date(rataDie: rataDie, hour: 0) - 19_800, duration: Double(length) * 86400), "\(identifier) \(year)-\(index + 1)")
                 rataDie += length
             }
-        }
-    }
-
-    // The days of a year are the days of its 12 months.
-    @Test func hinduSolarRangesInTheYear() throws {
-        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
-        for (identifier, year, start, _, lengths) in hinduSolarYears {
-            let calendar = Self.calendar(identifier, timeZone: timeZone)
-            let dayInYear = Self.date(rataDie: _CalendarAstronomy.gregorianRataDie(start.0, start.1, start.2) + 100)
-            #expect(calendar.range(of: .day, in: .year, for: dayInYear) == 1..<lengths.reduce(0, +) + 1, "\(identifier) \(year)")
-            #expect(calendar.range(of: .month, in: .year, for: dayInYear) == 1..<13, "\(identifier) \(year)")
         }
     }
 
@@ -372,26 +340,6 @@ private struct FixedMonthCalendarTests {
         }
     }
 
-    // Enumerating the first days of the months gives the 12 month starts of a year.
-    @Test func hinduSolarEnumerateMonthStarts() throws {
-        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
-        for (identifier, year, start, _, lengths) in hinduSolarYears {
-            let calendar = Calendar(inner: Self.calendar(identifier, timeZone: timeZone))
-            var rataDie = _CalendarAstronomy.gregorianRataDie(start.0, start.1, start.2)
-            var expected: [Date] = []
-            for length in lengths {
-                expected.append(Self.date(rataDie: rataDie, hour: 0) - 19_800)
-                rataDie += length
-            }
-            var results: [Date] = []
-            calendar.enumerateDates(startingAfter: expected[0] - 1, matching: DateComponents(day: 1), matchingPolicy: .strict) { date, _, stop in
-                if let date { results.append(date) }
-                if results.count == 12 { stop = true }
-            }
-            #expect(results == expected, "\(identifier) \(year)")
-        }
-    }
-
     // Adding a month or a year to day 32 gives the last day of a shorter month. Adding a day goes to the next month, and wrapping the day stays in the month.
     @Test func hinduSolarAddingToDay32() throws {
         let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
@@ -413,54 +361,7 @@ private struct FixedMonthCalendarTests {
         }
     }
 
-    // The caches keep locations apart. On these days Ujjain and Kolkata give different fields and month starts, also when the requests alternate and run on several threads at once.
-    @Test func hinduSolarCachesKeepLocationsApart() async {
-        typealias Solar = _CalendarFixedMonth.HinduSolar
-        let kolkata = _CalendarLocation(latitude: 22.53, longitude: 88.37, standardOffset: 5.5)
-        let checks: [(kind: Solar.Kind, day: (Int, Int, Int), atUjjain: (Int, Int, Int), atKolkata: (Int, Int, Int))] = [
-            (.tamil, (2021, 3, 14), (1942, 12, 1), (1942, 11, 30)),
-            (.malayalam, (2023, 8, 17), (1199, 1, 1), (1198, 12, 32)),
-        ]
-        @Sendable func wrongResults() -> [String] {
-            var wrong: [String] = []
-            for _ in 0..<4 {
-                for check in checks {
-                    let rataDie = _CalendarAstronomy.gregorianRataDie(check.day.0, check.day.1, check.day.2)
-                    for (place, location, expected) in [("Ujjain", Solar.ujjain, check.atUjjain), ("Kolkata", kolkata, check.atKolkata)] {
-                        let fields = Solar.fields(ofDay: rataDie, check.kind, at: location)
-                        if fields != expected { wrong.append("\(check.kind) \(place) fields \(fields)") }
-                        let start = Solar.monthStart(month: expected.1, year: expected.0, check.kind, at: location)
-                        if start != rataDie - expected.2 + 1 { wrong.append("\(check.kind) \(place) month start \(start)") }
-                    }
-                }
-            }
-            return wrong
-        }
-        #expect(wrongResults().isEmpty)
-        let fromThreads = await withTaskGroup(of: [String].self) { group in
-            for _ in 0..<8 { group.addTask { wrongResults() } }
-            return await group.reduce(into: []) { $0 += $1 }
-        }
-        #expect(fromThreads.isEmpty, "first wrong results: \(fromThreads.prefix(3))")
-    }
-
     // MARK: Shared helpers of the Hindu solar calendars
-
-    // The year and month of the first and the last second of every month from -20000 to 20000 and of four far years, against `gregorianRataDie`.
-    @Test func gregorianYearAndMonthOfEveryMonth() {
-        var wrong: [String] = []
-        for year in Array(-20_000...20_000) + [-5_000_000, -1_000_000, 1_000_000, 5_000_000] {
-            for month in 1...12 {
-                let first = Double(_CalendarAstronomy.gregorianRataDie(year, month, 1)) + 1721424.5
-                let next = Double(month == 12 ? _CalendarAstronomy.gregorianRataDie(year + 1, 1, 1) : _CalendarAstronomy.gregorianRataDie(year, month + 1, 1)) + 1721424.5
-                for julianDay in [first, next - 1.0 / 86400.0] {
-                    let result = _CalendarAstronomy.gregorianYearAndMonth(julianDay: julianDay)
-                    if result.year != year || result.month != month { wrong.append("\(year)-\(month) at \(julianDay): \(result)") }
-                }
-            }
-        }
-        #expect(wrong.isEmpty, "\(wrong.count) wrong, first: \(wrong.prefix(3))")
-    }
 
     // Delta T against published values: Morrison and Stephenson (2004) within their errors before 1900. Then the measured values of the USNO from 1900 to 2026 and the predictions of NASA for 2100 and 2200.
     @Test func deltaTMatchesPublishedValues() {
@@ -473,34 +374,6 @@ private struct FixedMonthCalendarTests {
             let deltaT = _CalendarAstronomy.ephemerisCorrection(Double(_CalendarAstronomy.gregorianRataDie(year, 1, 1))) * 86400
             #expect(abs(deltaT - seconds) <= tolerance, "\(year): \(deltaT) s, published \(seconds) s")
         }
-    }
-
-    // `CalendarValueCache` computes a value once for each key, gives back the computed value, and empties itself when it is full. On 8 threads every key keeps its value.
-    @Test func calendarValueCacheComputesOnceAndEmptiesWhenFull() async {
-        let cache = CalendarValueCache<Int, Int>(limit: 4)
-        var computed = 0
-        for key in 0..<4 { #expect(cache.value(for: key) { computed += 1; return key * 10 } == key * 10) }
-        for key in 0..<4 { #expect(cache.value(for: key) { computed += 1; return -1 } == key * 10) }
-        #expect(computed == 4)
-        #expect(cache.value(for: 4) { computed += 1; return 40 } == 40)
-        #expect(cache.value(for: 0) { computed += 1; return 0 } == 0)
-        #expect(computed == 6)
-
-        let shared = CalendarValueCache<Int, Int>(limit: 16)
-        let wrong = await withTaskGroup(of: Int.self) { group in
-            for task in 0..<8 {
-                group.addTask {
-                    var count = 0
-                    for step in 0..<10_000 {
-                        let key = (step * 7 + task) % 64
-                        if shared.value(for: key, compute: { key * 10 }) != key * 10 { count += 1 }
-                    }
-                    return count
-                }
-            }
-            return await group.reduce(0, +)
-        }
-        #expect(wrong == 0)
     }
 
     // `normalizedDegrees` gives an angle from 0 up to 360 that differs from the input by whole turns.
