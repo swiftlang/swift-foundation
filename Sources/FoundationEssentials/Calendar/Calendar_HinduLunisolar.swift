@@ -63,9 +63,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
 
     private static let supportedTimes: Range<Double> = Double(_CalendarAstronomy.gregorianRataDie(1 - gregorianYearLimit, 1, 1) - _CalendarUtility.rataDieAtDateReference) * 86400.0..<Double(_CalendarAstronomy.gregorianRataDie(gregorianYearLimit, 1, 1) - _CalendarUtility.rataDieAtDateReference) * 86400.0
 
-    private func isSupported(_ date: Date) -> Bool {
-        Self.supportedTimes.contains(date.timeIntervalSinceReferenceDate)
-    }
+    private func isSupported(_ date: Date) -> Bool { Self.supportedTimes.contains(date.timeIntervalSinceReferenceDate) }
 
     // The year numbers whose days all lie in the supported range.
     private var supportedYears: ClosedRange<Int> {
@@ -242,7 +240,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
         case (.day, .quarter):
             guard let interval = dateInterval(of: .quarter, for: date) else { return nil }
             return Int((date.timeIntervalSince(interval.start) / 86400.0).rounded(.down)) + 1
-        case (.weekOfYear, .year):
+        case (.weekOfYear, .year), (.weekOfYear, .yearForWeekOfYear):
             return weekOfYear(fields).week
         case (.weekOfMonth, .month):
             return weekOfMonth(fields)
@@ -256,8 +254,6 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
             return _CalendarUtility.timeOrdinality(of: smaller, in: larger, secondsInDay: fields.secondsInDay, date: date) { ordinality(of: .day, in: $0, for: date) }
         case (.year, .era):
             return fields.yearNumber
-        case (.weekOfYear, .yearForWeekOfYear):
-            return weekOfYear(fields).week
         case (.day, .yearForWeekOfYear):
             return fields.rataDie - firstDayOfWeekYear(weekOfYear(fields).weekYear) + 1
         default:

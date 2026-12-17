@@ -1138,21 +1138,10 @@ extension _CalendarFixedMonth {
             var gregorianYear: Int
         }
 
-        private static let dayFields = CalendarValueCache<DayKey, Fields>(limit: 16)
+        private static let dayFields = CalendarValueCache<DayKey, (year: Int, month: Int, day: Int)>(limit: 16)
         private static let monthStarts = CalendarValueCache<MonthKey, Int>(limit: 64)
-        private static let sankrantiStarts = CalendarValueCache<SankrantiKey, SankrantiStart>(limit: 64)
+        private static let sankrantiStarts = CalendarValueCache<SankrantiKey, (sankranti: Double, start: Double)>(limit: 64)
         private static let yearStarts = CalendarValueCache<YearStartKey, Double>(limit: 32)
-
-        struct Fields: Sendable {
-            var year: Int
-            var month: Int
-            var day: Int
-        }
-
-        private struct SankrantiStart: Sendable {
-            var sankranti: Double
-            var start: Double
-        }
 
         // The traditional meridian of the Hindu calendars, with the offset of India. It is the location when the time zone and the locale give none.
         static let ujjain = _CalendarLocation(latitude: 23.15, longitude: 75.7667, standardOffset: 5.5)
@@ -1166,11 +1155,7 @@ extension _CalendarFixedMonth {
         private static func rataDie(_ julianDay: Double) -> Int { Int(julianDay - 1721424.5) }
 
         static func fields(ofDay rataDie: Int, _ kind: Kind, at location: _CalendarLocation) -> (year: Int, month: Int, day: Int) {
-            let fields = dayFields.value(for: DayKey(kind: kind, location: location, day: rataDie)) {
-                let fields = fields(ofDay: julianDay(rataDie), kind, at: location)
-                return Fields(year: fields.year, month: fields.month, day: fields.day)
-            }
-            return (fields.year, fields.month, fields.day)
+            dayFields.value(for: DayKey(kind: kind, location: location, day: rataDie)) { fields(ofDay: julianDay(rataDie), kind, at: location) }
         }
 
         static func monthStart(month: Int, year: Int, _ kind: Kind, at location: _CalendarLocation) -> Int {
@@ -1180,11 +1165,11 @@ extension _CalendarFixedMonth {
         }
 
         // The sankranti near a guess and the day it starts, cached by the sidereal year of the guess.
-        private static func sankrantiStart(sign: Int, near guess: Double, _ kind: Kind, at location: _CalendarLocation) -> SankrantiStart {
+        private static func sankrantiStart(sign: Int, near guess: Double, _ kind: Kind, at location: _CalendarLocation) -> (sankranti: Double, start: Double) {
             let cycle = Int((guess / 365.25636).rounded(.down))
             return sankrantiStarts.value(for: SankrantiKey(kind: kind, location: location, sign: sign, cycle: cycle)) {
                 let sankranti = _CalendarEphemeris.sankranti(near: guess, longitude: Double(sign - 1) * 30.0, surya: usesSuryaSun(kind))
-                return SankrantiStart(sankranti: sankranti, start: startDay(ofSankranti: sankranti, sign: sign, kind, at: location))
+                return (sankranti, startDay(ofSankranti: sankranti, sign: sign, kind, at: location))
             }
         }
 
@@ -1265,8 +1250,7 @@ extension _CalendarFixedMonth {
         static func year(ofDay day: Double, critical: Double, _ kind: Kind, at location: _CalendarLocation) -> Int {
             let gregorianYear = _CalendarAstronomy.gregorianYearAndMonth(julianDay: critical).year
             let firstSign = yearStartSign(kind)
-            var approximateMonth = 3 + firstSign
-            if approximateMonth > 12 { approximateMonth -= 12 }
+            let approximateMonth = 3 + firstSign
             let yearStart = yearStarts.value(for: YearStartKey(kind: kind, location: location, gregorianYear: gregorianYear)) {
                 let guess = Double(_CalendarAstronomy.gregorianRataDie(gregorianYear, approximateMonth, 14)) + 1721424.5
                 let sankranti = _CalendarEphemeris.sankranti(near: guess, longitude: Double(firstSign - 1) * 30.0, surya: usesSuryaSun(kind))
@@ -1288,13 +1272,8 @@ extension _CalendarFixedMonth {
             let sign = sign(ofMonth: month, kind)
             let firstSign = yearStartSign(kind)
             var gregorianYear = year + yearOffsets(kind).onOrAfterStart
-            var gregorianMonth = 3 + firstSign
+            var gregorianMonth = 2 + firstSign + month
             if gregorianMonth > 12 {
-                gregorianMonth -= 12
-                gregorianYear += 1
-            }
-            gregorianMonth += month - 1
-            while gregorianMonth > 12 {
                 gregorianMonth -= 12
                 gregorianYear += 1
             }
