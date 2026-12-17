@@ -25,6 +25,9 @@
 /// **DeliveryCollector**: Used by post to store registration callbacks that need to be called for a given post. Notification postings are re-entrant so each notification delivery must be copied to be used outside the registrar lock.
 
 internal import Synchronization
+#if FOUNDATION_FRAMEWORK
+internal import _ForSwiftFoundation
+#endif
 
 // MARK: - Typealiases
 
@@ -41,11 +44,14 @@ typealias ObserverQueue = Never
 #else
 typealias ObserverQueue = OperationQueue
 #endif
+// Some clients expect addObserver()'s return value (BlockObserver) to inherit from NSObject
+typealias BlockObserverBase = NSObject
 #else
 typealias NotificationType = Notification
 typealias RegistrarStringType = String
 typealias ObserverBlock = @Sendable (NotificationType) -> Void
 typealias ObserverQueue = Never
+typealias BlockObserverBase = AnyObject
 #endif
 
 // MARK: - Helpers
@@ -381,7 +387,7 @@ internal final class NotificationRegistrar: Sendable {
     
     // For testing only
     internal func _forceSweepExpiredWeak() {
-        let _ = state.withLock { $0.sweepExpiredWeak(registrationFilter) }
+        state.withLock { $0.sweepExpiredWeak(registrationFilter) }
     }
     
     // For testing only
@@ -393,7 +399,7 @@ internal final class NotificationRegistrar: Sendable {
     }
     
     @inline(never) private func sweepExpiredWeak() {
-        _ = state.withLock { _state in _state.sweepIsDue ? _state.sweepExpiredWeak(registrationFilter) : [] }
+        state.withLock { _state in if _state.sweepIsDue { _state.sweepExpiredWeak(registrationFilter) } }
     }
     
     private struct State: ~Copyable, @unchecked Sendable {
@@ -504,7 +510,7 @@ internal final class NotificationRegistrar: Sendable {
             let (entry, isNew) = observers.entry(for: observerPtr)
             let p = observers.pointer(entry)
 
-            let loaded = p.pointee.weakObserver
+            let loaded = p.weakObserver
             guard loaded == nil else { return (entry, consume loaded) }
 
             if !isNew {
@@ -524,16 +530,15 @@ internal final class NotificationRegistrar: Sendable {
             }
             
             // Note this weak assignment expects the caller to have ensured +initialize already ran (avoids deadlocks / reentrancy issues)
-            p.pointee.weakObserver = observer
+            // An observer that started deallocating after the caller's weak probe is stored as nil, so its registrations are treated as already deallocated rather than messaging a freed object
+            p.storeWeakObserver(observer)
             
             return (entry, nil)
         }
 #endif
         
-        // Removes registrations where a weak observer is already deallocated, returning any loaded observers to be released after unlocking
-        mutating func sweepExpiredWeak(_ registrationFilter: borrowing RegistrationFilter) -> ContiguousArray<AnyObject> {
-            var loaded: ContiguousArray<AnyObject> = []
-            
+        // Removes registrations where a weak observer is already deallocated
+        mutating func sweepExpiredWeak(_ registrationFilter: borrowing RegistrationFilter) {
             sweptAtCapacity = registrations.capacity
             
             // Only Foundation.framework registers weak observers
@@ -544,9 +549,7 @@ internal final class NotificationRegistrar: Sendable {
                 switch r.handler {
                 case .selector(_, .weak(let entry)),
                      .function(_, observer: .weak(let entry)):
-                    if let observer = entry.pointee.weakObserver {
-                        loaded.append(consume observer)
-                    } else {
+                    if entry.weakObserverIsCleared {
                         expiredTokens.append(token)
                     }
                 default: break
@@ -557,7 +560,6 @@ internal final class NotificationRegistrar: Sendable {
                 remove(token, registrationFilter)
             }
 #endif
-            return loaded
         }
         
         /// Stores a registration, handling any required name, object, observer, and filter entries
@@ -679,6 +681,15 @@ fileprivate struct ObserverTable: IntrusiveHashTable, ~Copyable {
     var count = 0
     static let maxLoad: Int = 2
     
+#if FOUNDATION_FRAMEWORK
+    deinit {
+        // Must unregister ObjC weak reference slots before storage is freed
+        for i in 0..<entries.initializedCount {
+            pointer(Index(rawValue: i)).storeWeakObserver(nil)
+        }
+    }
+#endif
+
     func pointer(_ entry: Index) -> UnsafeMutablePointer<Entry> { entries.pointer(entry) }
     
     // Address directly to avoid copying the weak reference
@@ -711,7 +722,9 @@ fileprivate struct ObserverTable: IntrusiveHashTable, ~Copyable {
         unlink(entry)
         
         // Clear the StableStorage entry so it's safe to reuse
-        self[entry].weakObserver = nil
+#if FOUNDATION_FRAMEWORK
+        pointer(entry).storeWeakObserver(nil)
+#endif
         self[entry].address = nil
         self[entry].registrations = SlotMapList()
         self[entry].next = .noEntry
@@ -722,19 +735,46 @@ fileprivate struct ObserverTable: IntrusiveHashTable, ~Copyable {
     struct Entry: IntrusiveHashEntry {
         static func hash(_ key: UnsafeRawPointer) -> UInt64 { UInt64(UInt(bitPattern: key)) }
         
-        weak var weakObserver: AnyObject?
+#if FOUNDATION_FRAMEWORK
+        // Weak reference storage whose address is tracked by ObjC; only access it through the UnsafeMutablePointer<Entry> extension and never copy an Entry
+        var weakObserverStorage: UnsafeRawPointer? = nil
+#endif
         var address: UnsafeRawPointer? = nil
         var registrations = SlotMapList<Registration.ObserverLinkage>()
         var next: Index = .noEntry
     }
 }
 
+#if FOUNDATION_FRAMEWORK
+fileprivate extension UnsafeMutablePointer where Pointee == ObserverTable.Entry {
+    // ObjC weak functions require the slot's address and the more natural &weakObserverStorage does not guarantee a stable address
+    private var weakObserverLocation: UnsafeMutableRawPointer {
+        UnsafeMutableRawPointer(pointer(to: \.weakObserverStorage)!)
+    }
+
+    // A strong reference to the observer, or nil once it's deallocated
+    var weakObserver: AnyObject? {
+        _NSNotificationLoadWeakRetained(weakObserverLocation)
+    }
+
+    // Stores nil if the observer is deallocating or can't be weakly referenced
+    func storeWeakObserver(_ observer: AnyObject?) {
+        _NSNotificationStoreWeakOrNil(weakObserverLocation, observer)
+    }
+
+    // True once the observer is deallocated. Doesn't load it, since loading can block on its class's +initialize
+    var weakObserverIsCleared: Bool {
+        weakObserverLocation.load(as: UnsafeRawPointer?.self) == nil
+    }
+}
+#endif
+
 fileprivate extension StableStorage.Index where Element == ObserverTable.Entry {
     static var noEntry: Self { ObserverTable.end }
 }
 
 // `BlockObserver` wraps `Token` to meet addObserver() API expectations
-internal final class BlockObserver: Sendable {
+internal final class BlockObserver: BlockObserverBase, Sendable {
     fileprivate let token: Token
     
     init(token: Token) {
@@ -1171,7 +1211,7 @@ fileprivate struct DeliveryCollector: ~Copyable {
                 init?(_ reference: Registration.Handler.Observer) {
                     switch reference {
                     case .weak(let entry):
-                        guard let object = entry.pointee.weakObserver else { return nil }
+                        guard let object = entry.weakObserver else { return nil }
                         self = .strong(object)
                     case .raw(let pointer):
                         self = .raw(pointer)
