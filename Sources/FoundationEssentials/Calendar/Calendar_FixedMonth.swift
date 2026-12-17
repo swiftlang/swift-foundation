@@ -1135,7 +1135,7 @@ extension _CalendarFixedMonth {
         private struct YearStartKey: Hashable, Sendable {
             var kind: Kind
             var location: _CalendarLocation
-            var gregorianYear: Int
+            var year: Int
         }
 
         private static let dayFields = CalendarValueCache<DayKey, (year: Int, month: Int, day: Int)>(limit: 16)
@@ -1166,14 +1166,14 @@ extension _CalendarFixedMonth {
 
         // The sankranti near a guess and the day it starts, cached by the sidereal year of the guess.
         private static func sankrantiStart(sign: Int, near guess: Double, _ kind: Kind, at location: _CalendarLocation) -> (sankranti: Double, start: Double) {
-            let cycle = Int((guess / 365.25636).rounded(.down))
+            let cycle = Int((guess / _CalendarEphemeris.siderealYear).rounded(.down))
             return sankrantiStarts.value(for: SankrantiKey(kind: kind, location: location, sign: sign, cycle: cycle)) {
                 let sankranti = _CalendarEphemeris.sankranti(near: guess, longitude: Double(sign - 1) * 30.0, surya: usesSuryaSun(kind))
                 return (sankranti, startDay(ofSankranti: sankranti, sign: sign, kind, at: location))
             }
         }
 
-        // The sign that starts the year (1 is Mesha). The Gregorian year minus the regional year, on or after the year start and before it. The sun that the calendar uses.
+        // The sign that starts the year (1 is Mesha). The Gregorian year in which a regional year starts near today, minus that regional year. The sun that the calendar uses.
         static func yearStartSign(_ kind: Kind) -> Int {
             switch kind {
             case .tamil, .bangla: return 1
@@ -1182,16 +1182,24 @@ extension _CalendarFixedMonth {
             }
         }
 
-        static func yearOffsets(_ kind: Kind) -> (onOrAfterStart: Int, beforeStart: Int) {
+        static func yearOffset(_ kind: Kind) -> Int {
             switch kind {
-            case .tamil: return (78, 79)
-            case .bangla: return (593, 594)
-            case .odia: return (592, 593)
-            case .malayalam: return (824, 825)
+            case .tamil: return 78
+            case .bangla: return 593
+            case .odia: return 592
+            case .malayalam: return 824
             }
         }
 
         static func usesSuryaSun(_ kind: Kind) -> Bool { kind == .bangla }
+
+        // The length in days of the sidereal year of the sun that the calendar uses.
+        static func siderealYear(_ kind: Kind) -> Double { usesSuryaSun(kind) ? _CalendarEphemeris.suryaSiderealYear : _CalendarEphemeris.siderealYear }
+
+        // A guess of the start of a regional year. In 2000 the year started near the 14th of a Gregorian month, and each year is one sidereal year long. So the guess stays near the sankranti in every year.
+        static func yearStartGuess(_ year: Int, _ kind: Kind) -> Double {
+            julianDay(_CalendarAstronomy.gregorianRataDie(2000, 3 + yearStartSign(kind), 14)) + Double(year + yearOffset(kind) - 2000) * siderealYear(kind)
+        }
 
         static func siderealSun(_ kind: Kind, _ julianDay: Double) -> Double {
             usesSuryaSun(kind) ? _CalendarEphemeris.suryaSiderealSolarLongitude(julianDay: julianDay) : _CalendarEphemeris.siderealSolarLongitude(julianDay: julianDay)
@@ -1248,16 +1256,14 @@ extension _CalendarFixedMonth {
 
         // The regional year of a day: the year starts on the day that the sankranti of its first sign starts.
         static func year(ofDay day: Double, critical: Double, _ kind: Kind, at location: _CalendarLocation) -> Int {
-            let gregorianYear = _CalendarAstronomy.gregorianYearAndMonth(julianDay: critical).year
+            // The year whose start is nearest to the day.
+            let year = Int(((critical - yearStartGuess(0, kind)) / siderealYear(kind)).rounded())
             let firstSign = yearStartSign(kind)
-            let approximateMonth = 3 + firstSign
-            let yearStart = yearStarts.value(for: YearStartKey(kind: kind, location: location, gregorianYear: gregorianYear)) {
-                let guess = Double(_CalendarAstronomy.gregorianRataDie(gregorianYear, approximateMonth, 14)) + 1721424.5
-                let sankranti = _CalendarEphemeris.sankranti(near: guess, longitude: Double(firstSign - 1) * 30.0, surya: usesSuryaSun(kind))
+            let yearStart = yearStarts.value(for: YearStartKey(kind: kind, location: location, year: year)) {
+                let sankranti = _CalendarEphemeris.sankranti(near: yearStartGuess(year, kind), longitude: Double(firstSign - 1) * 30.0, surya: usesSuryaSun(kind))
                 return startDay(ofSankranti: sankranti, sign: firstSign, kind, at: location)
             }
-            let offsets = yearOffsets(kind)
-            return gregorianYear - (day >= yearStart ? offsets.onOrAfterStart : offsets.beforeStart)
+            return day >= yearStart ? year : year - 1
         }
 
         // The regional year, month (1 starts the year) and day of a civil day.
@@ -1270,14 +1276,7 @@ extension _CalendarFixedMonth {
         // The first day of a month (1 starts the year) of a regional year.
         private static func monthStart(month: Int, year: Int, _ kind: Kind, at location: _CalendarLocation) -> Double {
             let sign = sign(ofMonth: month, kind)
-            let firstSign = yearStartSign(kind)
-            var gregorianYear = year + yearOffsets(kind).onOrAfterStart
-            var gregorianMonth = 2 + firstSign + month
-            if gregorianMonth > 12 {
-                gregorianMonth -= 12
-                gregorianYear += 1
-            }
-            let guess = Double(_CalendarAstronomy.gregorianRataDie(gregorianYear, gregorianMonth, 14)) + 1721424.5
+            let guess = yearStartGuess(year, kind) + Double(month - 1) * siderealYear(kind) / 12.0
             let sankranti = _CalendarEphemeris.sankranti(near: guess, longitude: Double(sign - 1) * 30.0, surya: usesSuryaSun(kind))
             return startDay(ofSankranti: sankranti, sign: sign, kind, at: location)
         }

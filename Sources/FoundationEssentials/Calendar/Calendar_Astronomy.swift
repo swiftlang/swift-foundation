@@ -530,6 +530,22 @@ internal enum _CalendarEphemeris {
         return result < 360.0 ? result : 0.0
     }
 
+    // MARK: Years far from today
+
+    // The mean lengths of a lunation and of a sidereal year in days. The searches for new moons and sankrantis start from guesses that move by these lengths.
+    static let meanLunation = 29.530588853
+    static let siderealYear = 365.25636
+
+    // The Julian days of 1 January -9999 and 1 January 10000. Far from today the series are not sound, so outside these days the sun and the moon move at their mean speeds.
+    private static let seriesRange = -1930999.5...5373484.5
+
+    // An angle outside the range of the series. It is the series value at the nearer end of the range, moved by a constant number of degrees for each day. It is nil inside the range.
+    private static func meanAngle(_ julianDay: Double, degreesPerDay: Double, series: (Double) -> Double) -> Double? {
+        if seriesRange.contains(julianDay) { return nil }
+        let end = julianDay < seriesRange.lowerBound ? seriesRange.lowerBound : seriesRange.upperBound
+        return normalizedDegrees(series(end) + (julianDay - end) * degreesPerDay)
+    }
+
     // MARK: The sun
 
     private static let planetFrequencies: [Double] = [53810162868.8982, 21066413643.3548, 12959774228.3429, 6890507749.3988, 1092566037.7991, 439960985.5372, 154248119.3933, 78655032.0744, 52272245.1795]
@@ -821,7 +837,7 @@ internal enum _CalendarEphemeris {
 
     // The sidereal longitude of the sun in degrees, from 0 up to 360: the apparent tropical longitude minus the Lahiri ayanamsa.
     static func siderealSolarLongitude(julianDay: Double) -> Double {
-        normalizedDegrees(solarPosition(julianDay: julianDay).longitude - ayanamsa(julianDay: julianDay))
+        meanAngle(julianDay, degreesPerDay: 360.0 / siderealYear, series: siderealSolarLongitude) ?? normalizedDegrees(solarPosition(julianDay: julianDay).longitude - ayanamsa(julianDay: julianDay))
     }
 
     // MARK: The moon
@@ -1032,7 +1048,7 @@ internal enum _CalendarEphemeris {
 
     // How far the moon is ahead of the sun along the ecliptic, in degrees from 0 up to 360. It is 0 at the new moon and 180 at the full moon.
     static func lunarPhase(julianDay: Double) -> Double {
-        normalizedDegrees(lunarLongitude(julianDay: julianDay) - solarPosition(julianDay: julianDay).longitude)
+        meanAngle(julianDay, degreesPerDay: 360.0 / meanLunation, series: lunarPhase) ?? normalizedDegrees(lunarLongitude(julianDay: julianDay) - solarPosition(julianDay: julianDay).longitude)
     }
 
     // The moment near a guess when the phase reaches a target: 360 at a new moon, 180 at a full moon. An inverse Lagrange interpolation through phases half a day apart, 9 points over 4 days or 5 over 2.
@@ -1059,7 +1075,7 @@ internal enum _CalendarEphemeris {
     // MARK: The Surya Siddhanta sun
 
     // The mean motion model of the Surya Siddhanta (Reingold and Dershowitz, Calendrical Calculations, chapters 9 and 10): mean positions and an epicycle correction. Moments are Rata Die days.
-    private static let suryaSiderealYear = 365.0 + 279457.0 / 1080000.0
+    static let suryaSiderealYear = 365.0 + 279457.0 / 1080000.0
     private static let suryaAnomalisticYear = 1577917828000.0 / (4320000000.0 - 387.0)
     private static let suryaCreation = -1132959.0 - 1955880000.0 * suryaSiderealYear
 
@@ -1191,6 +1207,11 @@ internal enum _CalendarEphemeris {
 
     // The first sunrise or sunset at or after a Julian day in Universal Time (within 9 seconds before it). It is 0 when the sun does not rise or set. Longitude is positive to the east.
     static func riseOrSet(after julianDay: Double, longitude: Double, latitude: Double, rising: Bool) -> Double {
+        // Outside the range of the series the sun rises at 6:00 and sets at 18:00 local mean time.
+        if !seriesRange.contains(julianDay) {
+            let wait = (rising ? 0.75 : 0.25) - longitude / 360.0 - julianDay
+            return julianDay + wait - wait.rounded(.down)
+        }
         let midnight = (julianDay - 0.5).rounded(.down) + 0.5
         // East of Greenwich a moment late in its UT date usually comes hours after the event of that date. Then the estimate of the next date shows this, and that date is refined at once.
         let nextEstimate = julianDay - midnight > 0.5 ? riseOrSetEstimate(midnight: midnight + 1.0, longitude: longitude, latitude: latitude, rising: rising) : nil

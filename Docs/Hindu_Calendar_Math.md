@@ -162,7 +162,7 @@ All of this runs in `Double`. Three questions come up.
 
 **Why not a table, as for the Chinese calendar?** Because the dates depend on the place. Each place has its own sunrise, sunset and local clock, so one table cannot serve every time zone. The caches make consecutive dates cheap instead.
 
-**What the astronomy cannot promise.** The planetary series is a fit with a stated accuracy over a few thousand years around today, delta T after 2050 is an extrapolation, and before 1900 it rests on old observations with larger errors. Results far from the present are self consistent and reproducible, but they are not a claim about what an astronomer of that time would have recorded.
+**What the astronomy cannot promise.** The planetary series is a fit with a stated accuracy over a few thousand years around today, delta T after 2050 is an extrapolation, and before 1900 it rests on old observations with larger errors. Far from today the series are not sound. So before the year -9,999 and from the year 10,000 the sun and the moon move at their mean speeds. The sun then rises at 6:00 and sets at 18:00 local mean time, and months and years keep their usual lengths. Results far from the present are self consistent and reproducible, but they are not a claim about what an astronomer of that time would have recorded.
 
 ## Sources
 

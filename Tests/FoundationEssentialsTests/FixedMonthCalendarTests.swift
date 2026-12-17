@@ -321,6 +321,20 @@ private struct FixedMonthCalendarTests {
         }
     }
 
+    // The fields of a date give the same date back in years far from today. From the year 10,000 the sun moves at its mean speed.
+    @Test func hinduSolarFarYearsRoundTrip() throws {
+        let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
+        for identifier in [Calendar.Identifier.tamil, .bangla, .odia, .malayalam] {
+            let calendar = Self.calendar(identifier, timeZone: timeZone)
+            for start in [(-4000, 1, 1), (5000, 1, 1), (9999, 7, 1), (100_000, 1, 1)] {
+                for offset in stride(from: 0, to: 360, by: 9) {
+                    let fields = try #require(Self.fields(calendar, Self.date(start) + Double(offset) * 86400))
+                    #expect(Self.fields(calendar, calendar.date(from: DateComponents(year: fields[1], month: fields[2], day: fields[3]))) == fields, "\(identifier) \(start) \(offset)")
+                }
+            }
+        }
+    }
+
     // From noon on 2025-04-20, the searches find the next and the previous day 29 and first day of a year.
     @Test func hinduSolarSearches() throws {
         let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))

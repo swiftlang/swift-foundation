@@ -188,7 +188,7 @@ private struct HinduLunisolarCalendarTests {
         #expect(kannada.component(.month, from: wrapped) == 1)
     }
 
-    // The reported ranges, and no answer for a date past the supported years.
+    // The reported ranges.
     @Test func rangeLimits() throws {
         let calendar = try Self.calendar(.vikram)
         #expect(calendar.minimumRange(of: .day) == 1..<30)
@@ -196,8 +196,6 @@ private struct HinduLunisolarCalendarTests {
         #expect(calendar.maximumRange(of: .dayOfYear) == 1..<386)
         #expect(calendar.maximumRange(of: .isLeapMonth) == 0..<2)
         #expect(calendar.maximumRange(of: .isRepeatedDay) == 0..<2)
-        #expect(calendar.dateComponents([.year], from: Self.date((10_001, 6, 1))).year == nil)
-        #expect(calendar.date(from: Self.components(year: 10_100, month: 1, day: 5)) == nil)
     }
 
     // Searches for a leap month and for a repeated day.
@@ -223,14 +221,15 @@ private struct HinduLunisolarCalendarTests {
         }
     }
 
-    // A negative year gives a date and the same fields back.
-    @Test func negativeYearsRoundTrip() throws {
+    // The fields of a date give the same date back in years far from today. From the year 10,000 the sun and the moon move at their mean speeds.
+    @Test func farYearsRoundTrip() throws {
         let calendar = try Self.calendar(.kannada)
-        for offset in stride(from: 0, to: 360, by: 9) {
-            let date = Self.date((77, 1, 1)) + Double(offset) * 86400
-            let fields = try #require(Self.fields(calendar, date))
-            #expect(fields[0] <= 0)
-            #expect(calendar.date(from: Self.components(year: fields[0], month: fields[1], isLeap: fields[2] == 1, day: fields[3], isRepeated: fields[4] == 1)) == date)
+        for start in [(77, 1, 1), (-4000, 1, 1), (9999, 7, 1), (100_000, 1, 1)] {
+            for offset in stride(from: 0, to: 360, by: 9) {
+                let date = Self.date(start) + Double(offset) * 86400
+                let fields = try #require(Self.fields(calendar, date))
+                #expect(calendar.date(from: Self.components(year: fields[0], month: fields[1], isLeap: fields[2] == 1, day: fields[3], isRepeated: fields[4] == 1)) == date, "\(start) \(offset)")
+            }
         }
     }
 

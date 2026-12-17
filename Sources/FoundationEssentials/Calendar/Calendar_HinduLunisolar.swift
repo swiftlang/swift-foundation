@@ -56,20 +56,14 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
 
     // MARK: Supported years
 
-    private static let reportedYearLimit = 5_000_000
+    // The limit of the year numbers and of the Gregorian years. A date or a year outside it has no answer.
+    static let yearLimit = 5_000_000
 
-    // The Gregorian years in which the astronomy gives months of a lunation's length. A date outside them has no answer.
-    static let gregorianYearLimit = 10_000
-
-    private static let supportedTimes: Range<Double> = Double(_CalendarAstronomy.gregorianRataDie(1 - gregorianYearLimit, 1, 1) - _CalendarUtility.rataDieAtDateReference) * 86400.0..<Double(_CalendarAstronomy.gregorianRataDie(gregorianYearLimit, 1, 1) - _CalendarUtility.rataDieAtDateReference) * 86400.0
+    private static let supportedTimes: Range<Double> = Double(_CalendarAstronomy.gregorianRataDie(1 - yearLimit, 1, 1) - _CalendarUtility.rataDieAtDateReference) * 86400.0..<Double(_CalendarAstronomy.gregorianRataDie(yearLimit, 1, 1) - _CalendarUtility.rataDieAtDateReference) * 86400.0
 
     private func isSupported(_ date: Date) -> Bool { Self.supportedTimes.contains(date.timeIntervalSinceReferenceDate) }
 
-    // The year numbers whose days all lie in the supported range.
-    private var supportedYears: ClosedRange<Int> {
-        let offset = kind == .amanta ? -78 : 57
-        return 1 - Self.gregorianYearLimit + offset + 1...Self.gregorianYearLimit + offset - 2
-    }
+    private static let supportedYears = -yearLimit...yearLimit
 
     // MARK: Fields
 
@@ -117,7 +111,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
         let (sunrise, tithi) = Self.sunriseAndTithi(ofDay: rataDie, at: location)
         let isRepeated = Self.tithi(ofDay: rataDie - 1, at: location) == tithi
         // The key counts lunations, from the day the tithi says the lunation started.
-        let lunation = Self.lunationNames.value(for: Int(((sunrise - Double(tithi)) / 29.530588853).rounded())) { Rules.lunation(at: sunrise, tithi: tithi) }
+        let lunation = Self.lunationNames.value(for: Int(((sunrise - Double(tithi)) / _CalendarEphemeris.meanLunation).rounded())) { Rules.lunation(at: sunrise, tithi: tithi) }
         let saka = Rules.sakaYear(at: sunrise, month: lunation.name)
         switch kind {
         case .amanta:
@@ -163,7 +157,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
     func minimumRange(of component: Calendar.Component) -> Range<Int>? {
         switch component {
         case .era: return 0..<1
-        case .year: return -Self.reportedYearLimit..<Self.reportedYearLimit + 1
+        case .year: return -Self.yearLimit..<Self.yearLimit + 1
         case .month: return 1..<13
         case .day: return 1..<30
         case .hour: return 0..<24
@@ -173,7 +167,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
         case .quarter: return 1..<5
         case .weekOfMonth: return 1..<(29 + 7 - minimumDaysInFirstWeek) / 7 + 1
         case .weekOfYear: return 1..<51
-        case .yearForWeekOfYear: return -Self.reportedYearLimit..<Self.reportedYearLimit + 1
+        case .yearForWeekOfYear: return -Self.yearLimit..<Self.yearLimit + 1
         case .nanosecond: return 0..<1_000_000_000
         case .isLeapMonth, .isRepeatedDay: return 0..<2
         case .dayOfYear: return 1..<354
@@ -293,7 +287,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
         switch component {
         case .era:
             guard fields.yearNumber >= 1 else { return nil }
-            return _CalendarUtility.interval(fromRataDie: year(1).start, toRataDie: year(supportedYears.upperBound).end, in: timeZone)
+            return _CalendarUtility.interval(fromRataDie: year(1).start, toRataDie: year(Self.supportedYears.upperBound).end, in: timeZone)
         case .year:
             return _CalendarUtility.interval(fromRataDie: fields.year.start, toRataDie: fields.year.end, in: timeZone)
         case .yearForWeekOfYear:
@@ -331,7 +325,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
         let fieldLimit = _CalendarUtility.fieldLimit
 
         if case .weekOfYear(let week, let weekday) = form, let weekYear = components.yearForWeekOfYear {
-            guard supportedYears.contains(weekYear), (week ?? 0).magnitude <= fieldLimit else { return nil }
+            guard Self.supportedYears.contains(weekYear), (week ?? 0).magnitude <= fieldLimit else { return nil }
             let rataDie = firstDayOfWeekYear(weekYear) + weekdayOffset(weekday) + ((week ?? 0) - 1) * 7
             return _CalendarUtility.utcDate(fromRataDie: rataDie, secondsInDay: secondsInDay, in: timeZone, repeatedTimePolicy: .former, skippedTimePolicy: .former)
         }
@@ -340,7 +334,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
         let monthValue = components.month ?? 1, dayValue = components.day ?? 1
         guard monthValue.magnitude <= fieldLimit, dayValue.magnitude <= fieldLimit, let (yearsFromMonth, monthNumber) = _CalendarUtility.carriedMonth(monthValue, monthsInYear: 12) else { return nil }
         let (yearNumber, overflow) = (components.year ?? 1).addingReportingOverflow(yearsFromMonth)
-        guard !overflow, supportedYears.contains(yearNumber) else { return nil }
+        guard !overflow, Self.supportedYears.contains(yearNumber) else { return nil }
         let year = self.year(yearNumber)
         let months = self.months(monthNumber, isLeap: components.isLeapMonth ?? false, in: year)
         let monthStart = months[0].start, monthLength = months.reduce(0) { $0 + $1.length }
@@ -412,7 +406,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
         var index = year.months.lastIndex { $0.start <= rataDie }! + lunations
         while index < 0 || index >= year.months.count {
             number += index < 0 ? -1 : 1
-            guard (number + 78).magnitude < Self.gregorianYearLimit else { return nil }
+            guard Self.supportedYears.contains(number) else { return nil }
             let next = Self.year(number, .amanta, at: location)
             index += index < 0 ? next.months.count : -year.months.count
             year = next
@@ -422,7 +416,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
 
     // The same day number in another month, or the nearest day that exists, at the same time of day.
     private func date(year yearNumber: Int, number: Int, isLeap: Bool, day: Int, secondsInDay: Double, forward: Bool) -> Date? {
-        guard supportedYears.contains(yearNumber) else { return nil }
+        guard Self.supportedYears.contains(yearNumber) else { return nil }
         let months = self.months(number, isLeap: isLeap, in: year(yearNumber))
         return _CalendarUtility.utcDate(fromRataDie: self.day(day, repeated: false, in: months), secondsInDay: secondsInDay, in: timeZone, repeatedTimePolicy: forward ? .former : .latter, skippedTimePolicy: .former)
     }
@@ -473,7 +467,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
         if let weekYears = components.yearForWeekOfYear, weekYears != 0 {
             let weekYear = weekOfYear(dayFields(for: result, in: timeZone)).weekYear
             let (target, overflow) = weekYear.addingReportingOverflow(weekYears)
-            guard !overflow, supportedYears.contains(target) else { return nil }
+            guard !overflow, Self.supportedYears.contains(target) else { return nil }
             daysToAdd += firstDayOfWeekYear(target) - firstDayOfWeekYear(weekYear)
         }
         if daysToAdd != 0 {
@@ -598,7 +592,7 @@ extension _CalendarHinduLunisolar {
 
     // The year that holds a day.
     static func year(containing day: Int, _ kind: Kind, at location: _CalendarLocation) -> (number: Int, year: Year) {
-        var number = _CalendarAstronomy.gregorianYear(ofRataDie: day) + (kind == .amanta ? -78 : 57)
+        var number = Rules.sakaYear(at: Rules.julianDay(day), month: 4) + (kind == .amanta ? 0 : 135)
         var result = year(number, kind, at: location)
         while day < result.start || day >= result.end {
             number += day < result.start ? -1 : 1
@@ -653,13 +647,13 @@ extension _CalendarHinduLunisolar {
         // The lunations of a Saka year from its first Chaitra (an adhika Chaitra first), with the first Chaitra of the next year at the end. Each has its first day, its name and its leap flag.
         static func lunations(sakaYear: Int, at location: _CalendarLocation) -> [(start: Int, name: Int, isLeap: Bool)] {
             // The first new moon after the sun enters Meena starts the first Chaitra. The sun entered Meena on 2000-03-14 (Julian day 2451617.5), and it enters again after each sidereal year.
-            let meena = _CalendarEphemeris.sankranti(near: 2451617.5 + Double(sakaYear + 78 - 2000) * 365.25636, longitude: 330.0, surya: false)
+            let meena = _CalendarEphemeris.sankranti(near: 2451617.5 + Double(sakaYear + 78 - 2000) * _CalendarEphemeris.siderealYear, longitude: 330.0, surya: false)
             var newMoon = _CalendarEphemeris.lunarPhaseMoment(360.0, near: meena + Double(30 - tithi(at: meena)))
             var result: [(start: Int, name: Int, isLeap: Bool)] = []
             result.reserveCapacity(15)
             // A year has at most 13 lunations, so the next first Chaitra comes within 14. Each new moon is within a third of a day of one mean lunation after the last, so 5 points find it.
             for _ in 0..<15 {
-                let nextNewMoon = _CalendarEphemeris.lunarPhaseMoment(360.0, near: newMoon + 29.530588853, points: 5)
+                let nextNewMoon = _CalendarEphemeris.lunarPhaseMoment(360.0, near: newMoon + _CalendarEphemeris.meanLunation, points: 5)
                 let sign = sign(at: newMoon)
                 let name = sign % 12 + 1
                 let start = firstDay(after: newMoon, at: location)
@@ -673,9 +667,9 @@ extension _CalendarHinduLunisolar {
             return result
         }
 
-        // The Saka year of a moment in a month. It is the count of sidereal years of 365.25636 days since the start of the Kali Yuga, moved by the month. So the year changes with Chaitra.
+        // The Saka year of a moment in a month. It is the count of sidereal years since the start of the Kali Yuga, moved by the month. So the year changes with Chaitra.
         static func sakaYear(at moment: Double, month: Int) -> Int {
-            Int((moment - 588465.5 + Double(4 - month) * 30.0) / 365.25636) - 3179
+            Int(((moment - 588465.5 + Double(4 - month) * 30.0) / _CalendarEphemeris.siderealYear).rounded(.down)) - 3179
         }
     }
 }
