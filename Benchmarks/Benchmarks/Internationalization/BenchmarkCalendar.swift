@@ -839,7 +839,7 @@ func calendarBenchmarks() {
 
     // MARK: - Hindu calendars
 
-    // Tamil uses sunset and the modern sun, Bangla a clock time and the Surya Siddhanta sun, Kannada months from new moon to new moon, and Vikram months from full moon to full moon, so the four stand for all nine. The dates depend on the place, so the calendars use Asia/Kolkata.
+    // Four calendars stand for all nine: Tamil uses sunset, Bangla the Surya Siddhanta sun, Kannada new moon months, Vikram full moon months. The dates depend on the place, so they use Asia/Kolkata.
     let hinduNewYearComponents = DateComponents(month: 1, day: 1)
 
     for (name, identifier) in [("Tamil", Calendar.Identifier.tamil), ("Bangla", .bangla), ("Kannada", .kannada), ("Vikram", .vikram)] {

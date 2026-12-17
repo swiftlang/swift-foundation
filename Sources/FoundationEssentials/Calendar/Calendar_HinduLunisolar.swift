@@ -14,7 +14,7 @@
 
 // The Hindu lunisolar calendars: Kannada, Marathi, Telugu, Gujarati and Vikram. `Docs/Hindu_Lunisolar_Calendars.md` explains them.
 // A month is a lunation, and the day number is the tithi at sunrise, from 1 to 30. A skipped tithi has no day, and a tithi that lasts over two sunrises has two days, the second with `isRepeatedDay`.
-// The years have one era. Kannada, Marathi and Telugu count Saka years from Chaitra, Gujarati counts Vikram years from Kartika, and Vikram counts Vikram years from the dark half before Chaitra.
+// The years have one era. Kannada, Marathi and Telugu count Saka years from Chaitra, and Gujarati counts Vikram years from Kartika. Vikram counts Vikram years from the dark half before Chaitra.
 internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
 
     init(identifier: Calendar.Identifier, timeZone: TimeZone?, locale: Locale?, firstWeekday: Int?, minimumDaysInFirstWeek: Int?, gregorianStartDate: Date?) {
@@ -130,7 +130,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
         }
     }
 
-    // The day of a month with a day number: a missing number gives the day before, a missing 1 the first day, `repeated` the second of two days. Numbers outside 1 to 30 count from the first day.
+    // The day of a month with a day number. A missing number gives the day before, a missing 1 the first day, `repeated` the second of two days. Numbers outside 1 to 30 count from the first day.
     private func day(_ number: Int, repeated: Bool, in months: [Month]) -> Int {
         let first = months[0]
         guard (1...30).contains(number) else { return first.start + number - 1 }
@@ -370,7 +370,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
     func dateComponents(_ components: Calendar.ComponentSet, from date: Date, in timeZone: TimeZone) -> DateComponents {
         guard isSupported(date) else { return DateComponents() }
         let (rataDie, secondsInDay, localSeconds) = localDay(date, in: timeZone)
-        // Only the day of the year and the weeks need the whole year.
+        // Only `.dayOfYear` and the week fields need the whole year.
         let fields = [.dayOfYear, .weekdayOrdinal, .weekOfMonth, .weekOfYear, .yearForWeekOfYear].contains(where: components.contains) ? dayFields(rataDie: rataDie, secondsInDay: secondsInDay) : nil
         let lunar = fields.map { (year: $0.yearNumber, month: $0.month.number, isLeap: $0.month.isLeap, day: $0.day, isRepeated: $0.isRepeated) } ?? lunarDate(rataDie)
         var result = DateComponents()
@@ -625,13 +625,13 @@ extension _CalendarHinduLunisolar {
 
         // The tithi at a moment, from 1 to 30: the phase in steps of 12 degrees. Tithis 1 to 15 are the bright half of the month, 16 to 30 the dark half.
         static func tithi(at moment: Double) -> Int {
-            min(Int(_CalendarEphemeris.lunarPhase(julianDay: moment) / 12.0) + 1, 30)
+            Int(_CalendarEphemeris.lunarPhase(julianDay: moment) / 12.0) + 1
         }
 
         // The sidereal sign of the sun, from 1 (Mesha) to 12 (Meena).
         static func sign(at moment: Double) -> Int {
             let sign = Int((_CalendarEphemeris.siderealSolarLongitude(julianDay: moment) / 30.0).rounded(.up))
-            return sign <= 0 ? 12 : (sign - 1) % 12 + 1
+            return sign == 0 ? 12 : sign
         }
 
         // The lunation that holds a moment with a known tithi. The tithi tells how many days ago the last new moon came. The month is named after the sign of the sun at the new moon that starts it, plus 1.
@@ -673,7 +673,7 @@ extension _CalendarHinduLunisolar {
             return result
         }
 
-        // The Saka year of a moment in a month: the count of sidereal years of 365.25636 days since the start of the Kali Yuga, moved by the month so that the year changes with Chaitra.
+        // The Saka year of a moment in a month. It is the count of sidereal years of 365.25636 days since the start of the Kali Yuga, moved by the month. So the year changes with Chaitra.
         static func sakaYear(at moment: Double, month: Int) -> Int {
             Int((moment - 588465.5 + Double(4 - month) * 30.0) / 365.25636) - 3179
         }

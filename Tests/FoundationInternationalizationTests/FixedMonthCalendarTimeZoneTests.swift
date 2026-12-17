@@ -180,7 +180,7 @@ private struct FixedMonthCalendarTimeZoneTests {
 
     // MARK: Hindu solar calendars
 
-    // The 24 bit name hash of the location table: the published FNV-1a values, and no zone of the table shares its hash with another time zone name that Foundation knows.
+    // The 24 bit name hash of the location table gives the published FNV-1a values. No zone of the table shares its hash with another time zone name that Foundation knows.
     @Test func hinduSolarLocationHashes() {
         func folded(_ value: UInt32) -> Int { Int((value >> 24) ^ (value & 0xFFFFFF)) }
         #expect(_CalendarLocation.hash("".utf8) == folded(0x811C9DC5))
@@ -206,7 +206,7 @@ private struct FixedMonthCalendarTimeZoneTests {
         }
     }
 
-    // The location comes from the point of the time zone, then from a zone of the locale's country with the same offset or the country's point, then from the continent in the zone name, else Ujjain.
+    // The location comes from the point of the time zone. Else from a zone of the locale's country with the same offset or the country's point, then the continent in the zone name, else Ujjain.
     @Test func hinduSolarLocationRule() throws {
         let cases: [(zone: TimeZone?, locale: String?, expected: (latitude: Double, longitude: Double, offset: Double))] = [
             (TimeZone(identifier: "Asia/Kolkata"), nil, (22.53, 88.37, 5.5)),

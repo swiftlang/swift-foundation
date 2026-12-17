@@ -1103,9 +1103,9 @@ extension _CalendarFixedMonth {
 
 
 extension _CalendarFixedMonth {
-    // The rules of the Hindu solar calendars (Tamil, Bangla, Odia, Malayalam): which civil day starts a month, and the year, month and day of a civil day.
+    // The rules of the Hindu solar calendars (Tamil, Bangla, Odia, Malayalam). They give the civil day that starts a month, and the year, month and day of a civil day.
     // A month is the time the sun spends in one sidereal sign. It starts on the civil day whose critical time comes after the sankranti, the moment when the sun enters the sign.
-    // Days are Julian days at 0h UT that stand for local civil dates, so a Rata Die day D is the Julian day D + 1721424.5.
+    // Days are Julian days at 0h UT that stand for local civil dates. A Rata Die day D is the Julian day D + 1721424.5.
     enum HinduSolar {
         enum Kind: Sendable, Hashable {
             case tamil, bangla, odia, malayalam
@@ -1173,7 +1173,7 @@ extension _CalendarFixedMonth {
             }
         }
 
-        // The sign that starts the year (1 is Mesha), the Gregorian year minus the regional year on or after the year start and before it, and the sun that the calendar uses.
+        // The sign that starts the year (1 is Mesha). The Gregorian year minus the regional year, on or after the year start and before it. The sun that the calendar uses.
         static func yearStartSign(_ kind: Kind) -> Int {
             switch kind {
             case .tamil, .bangla: return 1
@@ -1207,7 +1207,7 @@ extension _CalendarFixedMonth {
         }
 
         // The moment of a day that decides whether a sankranti on that day starts the month on that day or on the next one:
-        // Tamil 9.5 minutes before sunset, Malayalam 9.5 minutes before the end of the third fifth of daytime, Odia 22:12 local time, Bangla 4.593 hours after local midnight (3.83 for Simha).
+        // Tamil 9.5 minutes before sunset, Malayalam 9.5 minutes before the end of the third fifth of daytime. Odia 22:12 local time, Bangla 4.593 hours after local midnight (3.83 for Simha).
         static func criticalTime(_ kind: Kind, day: Double, sign: Int, at location: _CalendarLocation) -> Double {
             let localMidnight = day - location.standardOffset / 24.0
             switch kind {
@@ -1234,7 +1234,7 @@ extension _CalendarFixedMonth {
         // The sign of the month that contains a day, and the first day of that month, from the critical time of the day.
         static func monthOfDay(_ day: Double, critical: Double, _ kind: Kind, at location: _CalendarLocation) -> (sign: Int, start: Double) {
             let longitude = siderealSun(kind, critical)
-            var sign = min(max(Int((longitude / 30.0).rounded(.down)) + 1, 1), 12)
+            var sign = Int((longitude / 30.0).rounded(.down)) + 1
             let target = Double(sign - 1) * 30.0
             var degreesPast = longitude - target
             if degreesPast < 0 { degreesPast += 360.0 }

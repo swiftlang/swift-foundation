@@ -211,7 +211,7 @@ private struct FixedMonthCalendarTests {
 
     // MARK: Hindu solar calendars
 
-    // Each month starts on the expected day, the days before and after it have the expected fields, and `date(from:)` gives the start of its first day.
+    // Each month starts on the expected day, and the days before and after it have the expected fields. `date(from:)` gives the start of its first day.
     @Test func hinduSolarMonthStarts() throws {
         let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
         for (identifier, year, start, lengthBefore, lengths) in hinduSolarYears {
@@ -245,7 +245,7 @@ private struct FixedMonthCalendarTests {
         }
     }
 
-    // The year changes on the expected day every 25 years from 1900 to 2100, and `date(from:)` gives the start of the first day of the year.
+    // The year changes on the expected day every 25 years from 1900 to 2100. `date(from:)` gives the start of the first day of the year.
     @Test func hinduSolarYearChanges() throws {
         let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
         for (identifier, starts) in hinduSolarYearStarts {
@@ -259,7 +259,7 @@ private struct FixedMonthCalendarTests {
         }
     }
 
-    // Month starts where the sankranti comes close to the moment of the day that decides whether the month starts on that day or on the next one.
+    // Month starts where the sankranti comes close to the deciding moment of the day. That moment decides whether the month starts on that day or on the next one.
     @Test func hinduSolarMonthStartsNearTheCriticalTime() throws {
         let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))
         for (identifier, year, month, start, lastDayBefore) in hinduSolarCloseMonthStarts {
@@ -462,7 +462,7 @@ private struct FixedMonthCalendarTests {
         #expect(wrong.isEmpty, "\(wrong.count) wrong, first: \(wrong.prefix(3))")
     }
 
-    // Delta T against published values: Morrison and Stephenson (2004) within their errors before 1900, the measured values of the USNO from 1900 to 2026, the predictions of NASA for 2100 and 2200.
+    // Delta T against published values: Morrison and Stephenson (2004) within their errors before 1900. Then the measured values of the USNO from 1900 to 2026 and the predictions of NASA for 2100 and 2200.
     @Test func deltaTMatchesPublishedValues() {
         let values: [(year: Int, seconds: Double, tolerance: Double)] = [
             (-500, 17190, 430), (0, 10580, 260), (500, 5710, 140), (1000, 1570, 55), (1500, 200, 20), (1600, 120, 20), (1700, 9, 5), (1750, 13, 2), (1800, 14, 1),
@@ -1737,7 +1737,7 @@ private let ancientCases: [AncientCase] = [
         AncientCase(.indian, rataDie: 100000, expected: (0, 196, 7, 24)),
 ]
 
-// One year at Ujjain, the location for UTC+05:30 without a locale: the year, its first day in the Gregorian calendar, the length of the month before it, and the 12 month lengths.
+// One year at Ujjain, the location for UTC+05:30 without a locale. Each row: the year, its first day in the Gregorian calendar, the length of the month before it, and the 12 month lengths.
 private let hinduSolarYears: [(identifier: Calendar.Identifier, year: Int, start: (Int, Int, Int), lengthBefore: Int, lengths: [Int])] = [
         (.tamil, 1947, (2025, 4, 14), 30, [31, 31, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30]),
         (.bangla, 1432, (2025, 4, 15), 31, [31, 31, 32, 31, 31, 31, 30, 29, 29, 30, 30, 30]),
@@ -1745,7 +1745,7 @@ private let hinduSolarYears: [(identifier: Calendar.Identifier, year: Int, start
         (.malayalam, 1201, (2025, 8, 17), 31, [31, 31, 30, 29, 30, 29, 30, 30, 31, 31, 32, 31]),
 ]
 
-// The first day of the year at Ujjain every 25 years: the year, its first day in the Gregorian calendar, and the last day of the year before.
+// The first day of the year at Ujjain every 25 years. Each row: the year, its first day in the Gregorian calendar, and the last day of the year before.
 private let hinduSolarYearStarts: [(identifier: Calendar.Identifier, starts: [(year: Int, start: (Int, Int, Int), lastDayBefore: Int)])] = [
         (.tamil, [(1822, (1900, 4, 13), 31), (1847, (1925, 4, 13), 30), (1872, (1950, 4, 14), 31), (1897, (1975, 4, 14), 30), (1922, (2000, 4, 13), 30), (1947, (2025, 4, 14), 30), (1972, (2050, 4, 14), 30), (1997, (2075, 4, 15), 31), (2022, (2100, 4, 15), 30)]),
         (.bangla, [(1307, (1900, 4, 13), 30), (1332, (1925, 4, 14), 30), (1357, (1950, 4, 14), 30), (1382, (1975, 4, 15), 31), (1407, (2000, 4, 14), 30), (1432, (2025, 4, 15), 31), (1457, (2050, 4, 15), 30), (1482, (2075, 4, 16), 31), (1507, (2100, 4, 16), 30)]),
@@ -1753,7 +1753,7 @@ private let hinduSolarYearStarts: [(identifier: Calendar.Identifier, starts: [(y
         (.malayalam, [(1076, (1900, 8, 16), 31), (1101, (1925, 8, 16), 31), (1126, (1950, 8, 17), 32), (1151, (1975, 8, 17), 31), (1176, (2000, 8, 17), 32), (1201, (2025, 8, 17), 31), (1226, (2050, 8, 17), 31), (1251, (2075, 8, 18), 32), (1276, (2100, 8, 18), 31)]),
 ]
 
-// At Ujjain from 1900 to 2100, the closest sankranti before and after each deciding moment: the year, the month, its first day in the Gregorian calendar, and the last day before it.
+// At Ujjain from 1900 to 2100, the closest sankranti before and after each deciding moment. Each row: the year, the month, its first day in the Gregorian calendar, and the last day before it.
 private let hinduSolarCloseMonthStarts: [(identifier: Calendar.Identifier, year: Int, month: Int, start: (Int, Int, Int), lastDayBefore: Int)] = [
         (.tamil, 2000, 11, (2079, 2, 14), 30),     // 132 s after 9.5 minutes before sunset
         (.tamil, 1833, 2, (1911, 5, 14), 30),      // 52 s before

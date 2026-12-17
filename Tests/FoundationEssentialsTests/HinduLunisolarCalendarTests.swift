@@ -70,7 +70,7 @@ private struct HinduLunisolarCalendarTests {
         ]),
     ]
 
-    // Each part starts on the expected day with the expected day number, the day before belongs to the part before, the month interval covers the part, and `date(from:)` finds its first day.
+    // Each part starts on the expected day with the expected day number, and the day before belongs to the part before. The month interval covers the part, and `date(from:)` finds its first day.
     @Test func monthParts() throws {
         for (identifier, year, parts) in Self.monthParts {
             let calendar = try Self.calendar(identifier)
@@ -108,7 +108,7 @@ private struct HinduLunisolarCalendarTests {
         #expect(calendar.range(of: .day, in: .month, for: Self.date((2025, 1, 12))) == 1..<31)
     }
 
-    // A missing day number gives the day before it, a missing day 1 the first day of the month, and without `isRepeatedDay` a repeated number gives its first day. A Vikram adhika month counts its bright half first.
+    // A missing day number gives the day before it, a missing day 1 the first day. Without `isRepeatedDay` a repeated number gives its first day. A Vikram adhika month counts its bright half first.
     @Test func dateFromMissingAndRepeatedDayNumbers() throws {
         let kannada = try Self.calendar(.kannada)
         #expect(kannada.date(from: Self.components(year: 1946, month: 10, day: 13)) == Self.date((2025, 1, 11)))
@@ -118,7 +118,7 @@ private struct HinduLunisolarCalendarTests {
         #expect(vikram.date(from: Self.components(year: 2080, month: 5, isLeap: true, day: 10)) == Self.date((2023, 7, 28)))
     }
 
-    // The first day of every 25th year has day number 1 and day of the year 1, and the day before is the last day of the year before.
+    // The first day of every 25th year has day number 1 and `dayOfYear` 1. The day before is the last day of the year before.
     private static let yearStarts: [(identifier: Calendar.Identifier, starts: [(year: Int, start: (Int, Int, Int), dayBefore: Int)])] = [
         (.kannada, [(1847, (1925, 3, 25), 30), (1872, (1950, 3, 19), 30), (1897, (1975, 4, 12), 30), (1922, (2000, 4, 5), 30), (1947, (2025, 3, 30), 30), (1972, (2050, 3, 23), 29)]),
         (.gujarati, [(1957, (1900, 10, 24), 30), (1982, (1925, 10, 18), 30), (2007, (1950, 11, 10), 29), (2032, (1975, 11, 4), 30), (2057, (2000, 10, 28), 30), (2082, (2025, 10, 22), 30), (2107, (2050, 11, 15), 30)]),
@@ -138,7 +138,7 @@ private struct HinduLunisolarCalendarTests {
         }
     }
 
-    // The day of the year counts from the first day of the year: Kartika 1 in Gujarati, and an adhika Chaitra when the year starts with one.
+    // `dayOfYear` counts from the first day of the year. That is Kartika 1 in Gujarati, and an adhika Chaitra when the year starts with one.
     @Test func dayOfYear() throws {
         let gujarati = try Self.calendar(.gujarati)
         #expect(gujarati.component(.dayOfYear, from: Self.date((2025, 10, 22))) == 1)

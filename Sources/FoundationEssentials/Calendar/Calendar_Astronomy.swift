@@ -84,7 +84,7 @@ internal enum _CalendarAstronomy {
         return (month > 2 ? Int(yearCount) - 4716 : Int(yearCount) - 4715, month)
     }
 
-    // Yearly values of dynamical time minus universal time for 1900 to 2050, measured up to 2023 and predicted after, in milliseconds, stored as changes from the year before.
+    // Yearly values of dynamical time minus universal time for 1900 to 2050, measured up to 2023 and predicted after. They are in milliseconds, stored as changes from the year before.
     private static let deltaTChanges: [Int16] = [
         1233, 1369, 1443, 1458, 1412, 1320, 1249, 1211, 1209, 1241, 1295, 1322, 1309, 1257, 1165, 1042, 923, 817, 723, 643, 571, 503, 435, 369, 301,
         236, 175, 121, 73, 31, -6, -34, -57, -72, -80, -78, -46, 19, 119, 253, 404, 518, 579, 586, 540, 455, 387, 347, 337, 357,
@@ -104,7 +104,7 @@ internal enum _CalendarAstronomy {
         return table
     }()
 
-    // Delta T, dynamical minus universal time, as a fraction of a day: the table from 1900 to 2050, read by month, and outside it the polynomials of Espenak and Meeus (NASA Goddard).
+    // Delta T, dynamical minus universal time, as a fraction of a day. From 1900 to 2050 it reads the table by month, and outside it uses the polynomials of Espenak and Meeus (NASA Goddard).
     static func ephemerisCorrection(_ moment: Double) -> Double {
         let date = gregorianYearAndMonth(julianDay: moment + 1721424.5)
         let fractionalYear = Double(date.year) + (Double(date.month) - 0.5) / 12.0
@@ -788,7 +788,6 @@ internal enum _CalendarEphemeris {
 
     // Moves an equatorial vector between the equinox of J2000 and the equinox of a Julian day, with the IAU 1976 precession. Forward goes from J2000 to the day.
     private static func precessed(_ vector: (Double, Double, Double), julianDay: Double, forward: Bool) -> (Double, Double, Double) {
-        if julianDay == julianDayJ2000 { return vector }
         let centuries = (julianDay - julianDayJ2000) / 36525.0
         let zeta = ((0.017998 * centuries + 0.30188) * centuries + 2306.2181) * centuries * radiansPerDegree / 3600.0
         let zed = ((0.018203 * centuries + 1.09468) * centuries + 2306.2181) * centuries * radiansPerDegree / 3600.0
@@ -827,7 +826,7 @@ internal enum _CalendarEphemeris {
 
     // MARK: The moon
 
-    // A term of the moon's longitude: the multiples of the mean elongation of the moon, the mean anomaly of the sun, the mean anomaly of the moon and the argument of latitude, and the amplitude.
+    // A term of the moon's longitude: four multiples and the amplitude. The multiples are of the mean elongation, the mean anomaly of the sun, the mean anomaly of the moon and the argument of latitude.
     private typealias MoonTerm = (elongation: Int8, sunAnomaly: Int8, moonAnomaly: Int8, latitudeArgument: Int8, amplitude: Int32)
 
     // The periodic terms of the longitude, in units of 0.0001 arcseconds.
@@ -861,7 +860,7 @@ internal enum _CalendarEphemeris {
         (2, 1, -2, 0, -2), (2, -1, 0, -2, -2), (2, 1, 1, 0, 2), (2, 0, -1, 0, 2), (0, 2, 1, 0, 2),
     ]
 
-    // Moshier's corrections from his fit to the DE404 ephemeris, in arcseconds: three polynomial coefficients for each of four mean elements, then the amplitudes of planetary terms.
+    // Moshier's corrections from his fit to the DE404 ephemeris, in arcseconds. Three polynomial coefficients for each of four mean elements come first, then the amplitudes of planetary terms.
     private static let moonFit: InlineArray<25, Double> = [
         -1.312045233711e+01, -1.138215912580e-03, -9.646018347184e-06,
         3.146734198839e+01, 4.768357585780e-02, -3.421689790404e-04,
@@ -941,14 +940,14 @@ internal enum _CalendarEphemeris {
         }
     }
 
-    // The longitude of the moon in arcseconds, referred to the mean equinox of the date: the mean longitude plus the periodic terms and the planetary terms.
+    // The longitude of the moon in arcseconds, referred to the mean equinox of the date. It is the mean longitude plus the periodic terms and the planetary terms.
     private static func moonLongitude(_ elements: MoonElements, centuries: Double) -> Double {
         let harmonics = MoonHarmonics(elements)
         let quadraticSum = harmonics.sum(moonQuadraticTerms)
         let venusAndEarth = 18.0 * elements.venus - 16.0 * elements.earth
         let marsAndJupiter = 4.0 * elements.earth - 8.0 * elements.mars + 3.0 * elements.jupiter
         var constant = 0.0, linear = 0.0, quadratic = 0.0
-        // Adds a planetary term: the cosine and sine amplitudes for the constant part, for the part that grows with time, and for the part that grows with its square.
+        // Adds a planetary term. The cosine and sine amplitudes are for the constant part, the part that grows with time, and the part that grows with its square.
         func add(_ arcseconds: Double, _ constantTerms: (Double, Double), _ linearTerms: (Double, Double) = (0.0, 0.0), _ quadraticTerms: (Double, Double) = (0.0, 0.0)) {
             let cosine = cos(radiansPerArcsecond * arcseconds), sine = sin(radiansPerArcsecond * arcseconds)
             constant += constantTerms.0 * cosine + constantTerms.1 * sine
@@ -1036,7 +1035,7 @@ internal enum _CalendarEphemeris {
         normalizedDegrees(lunarLongitude(julianDay: julianDay) - solarPosition(julianDay: julianDay).longitude)
     }
 
-    // The moment near a guess when the phase reaches a target angle: 360 for a new moon, 180 for a full moon. An inverse Lagrange interpolation through phases half a day apart around the guess: 9 points reach 2 days each way, 5 points 1 day.
+    // The moment near a guess when the phase reaches a target: 360 at a new moon, 180 at a full moon. An inverse Lagrange interpolation through phases half a day apart, 9 points over 4 days or 5 over 2.
     static func lunarPhaseMoment(_ target: Double, near guess: Double, points: Int = 9) -> Double {
         var offsets = InlineArray<9, Double>(repeating: 0.0)
         var phases = InlineArray<9, Double>(repeating: 0.0)
@@ -1081,7 +1080,7 @@ internal enum _CalendarEphemeris {
         return fraction * suryaSineTable(Int(entry.rounded(.up))) + (1.0 - fraction) * suryaSineTable(Int(entry.rounded(.down)))
     }
 
-    // The arcsine in degrees from the sine table. The amplitudes of the equation of the center stay below 14/360, under the first entry, where the table is a straight line from 0 to 3.75 degrees.
+    // The arcsine in degrees from the sine table. The amplitudes of the equation of the center stay below 14/360, under the first entry. There the table is a straight line from 0 to 3.75 degrees.
     private static func suryaArcsine(_ amplitude: Double) -> Double {
         3.75 * (amplitude / suryaSineTable(1))
     }
@@ -1102,7 +1101,7 @@ internal enum _CalendarEphemeris {
 
     // MARK: Sankranti
 
-    // The moment when the sidereal longitude of the sun reaches a multiple of 30 degrees, by bisection to 1 ms within 20 days of a guess, or 50 days before it when the sun is past the target.
+    // The moment when the sidereal longitude of the sun reaches a multiple of 30 degrees. A bisection to 1 ms within 20 days of a guess, or from 50 days before it when the sun is past the target.
     static func sankranti(near guess: Double, longitude target: Double, surya: Bool) -> Double {
         func difference(_ julianDay: Double) -> Double {
             var difference = (surya ? suryaSiderealSolarLongitude(julianDay: julianDay) : siderealSolarLongitude(julianDay: julianDay)) - target
@@ -1127,7 +1126,7 @@ internal enum _CalendarEphemeris {
 
     // MARK: Sunrise and sunset
 
-    // The altitude of the sun's upper limb at sunrise and sunset in degrees: Sinclair's refraction at the horizon for 1013.25 hPa and 0 °C, and a semidiameter of 16 arcminutes.
+    // The altitude of the sun's upper limb at sunrise and sunset, in degrees. It comes from Sinclair's refraction at the horizon for 1013.25 hPa and 0 °C and a semidiameter of 16 arcminutes.
     private static let horizonAltitude: Double = {
         let refraction = ((1013.25 - 80.0) / 930.0 / (1.0 + 0.00008 * (34.46 + 39.0) * (0.0 - 10.0)) * 34.46) / 60.0
         return -refraction - 16.0 / 60.0
@@ -1139,7 +1138,7 @@ internal enum _CalendarEphemeris {
         return normalizedDegrees(100.46061837 + 36000.770053608 * centuries + 0.000387933 * centuriesSquared - centuriesSquared * centuries / 38710000.0)
     }
 
-    // The first estimate of sunrise or sunset on the UT date that starts at a Julian day ending in .5, from the sun at noon, or nil when the sun does not rise or set.
+    // The first estimate of sunrise or sunset on the UT date that starts at a Julian day ending in .5, from the sun at noon. It is nil when the sun does not rise or set.
     private static func riseOrSetEstimate(midnight: Double, longitude: Double, latitude: Double, rising: Bool) -> (fraction: Double, siderealTime: Double, cosineHourAngle: Double)? {
         let latitudeRadians = latitude * radiansPerDegree
         let noon = solarPosition(julianDay: midnight + 0.5)
@@ -1176,7 +1175,7 @@ internal enum _CalendarEphemeris {
         return midnight + fraction
     }
 
-    // Sunrise or sunset on the UT date that starts at a Julian day ending in .5, or 0 when the sun does not rise or set.
+    // Sunrise or sunset on the UT date that starts at a Julian day ending in .5. It is 0 when the sun does not rise or set.
     private static func riseOrSet(midnight: Double, longitude: Double, latitude: Double, rising: Bool) -> Double {
         guard let estimate = riseOrSetEstimate(midnight: midnight, longitude: longitude, latitude: latitude, rising: rising) else { return 0.0 }
         return riseOrSet(midnight: midnight, from: estimate, longitude: longitude, latitude: latitude, rising: rising)
@@ -1190,7 +1189,7 @@ internal enum _CalendarEphemeris {
         return midnight + fraction < julianDay - 0.1 && abs(estimate.cosineHourAngle) < 0.9 && abs(estimate.fraction - (rising ? 0.75 : 0.25)) > 0.05
     }
 
-    // The first sunrise or sunset at or after a Julian day in Universal Time (within 9 seconds before it), or 0 when the sun does not rise or set. Longitude is positive to the east.
+    // The first sunrise or sunset at or after a Julian day in Universal Time (within 9 seconds before it). It is 0 when the sun does not rise or set. Longitude is positive to the east.
     static func riseOrSet(after julianDay: Double, longitude: Double, latitude: Double, rising: Bool) -> Double {
         let midnight = (julianDay - 0.5).rounded(.down) + 0.5
         // East of Greenwich a moment late in its UT date usually comes hours after the event of that date. Then the estimate of the next date shows this, and that date is refined at once.
@@ -1221,7 +1220,7 @@ internal struct _CalendarLocation: Hashable, Sendable {
 extension _CalendarLocation {
     // The place for a time zone and a locale:
     // 1. The point of the time zone, when the table has one.
-    // 2. A zone without a point (an offset such as GMT+05:30, an alias such as US/Eastern, a link such as Asia/Kuwait): the first zone of the locale's country with its offset, else the country's point.
+    // 2. A zone without a point (an offset such as GMT+05:30, an alias such as US/Eastern, a link such as Asia/Kuwait). Then the first zone of the locale's country with its offset, else the country's point.
     // 3. A zone of another country: the point of its continent, the part of the name before "/".
     // 4. Else the fallback of the calendar.
     init(timeZone: TimeZone, locale: Locale?, at date: Date, fallback: _CalendarLocation) {
@@ -1318,9 +1317,9 @@ extension _CalendarLocation {
     private static let noPoint = (1 << 14) - 1
 
     // The places of the countries where the Hindu calendars are used, and of their large communities abroad, packed with the low bits first. Other calendars can add their countries.
-    // Each of the 35 countries: the code (10 bits, code 1023 holds aliases of other countries), latitude and longitude × 10,000 plus 900,000 and 1,800,000 (21 and 22 bits), the zone count (6 bits).
-    // Then each zone by population: name hash (24 bits), latitude × 100 plus 5,450 (14 bits, all ones without a point), longitude × 100 plus 18,000 (16 bits), offset in quarter hours plus 48 (7 bits).
-    // At the end the number of continents (4 bits) and for each one the hash of its name, latitude and longitude as for a zone (24, 14 and 16 bits).
+    // Each of the 35 countries: its code (10 bits, code 1023 holds aliases of other countries). Then latitude and longitude × 10,000 plus 900,000 and 1,800,000 (21 and 22 bits), the zone count (6 bits).
+    // Then each zone by population: name hash (24 bits), latitude × 100 plus 5,450 (14 bits, all ones without a point). Then longitude × 100 plus 18,000 (16 bits), offset in quarter hours plus 48 (7 bits).
+    // At the end the number of continents (4 bits). For each one the hash of its name, latitude and longitude as for a zone (24, 14 and 16 bits).
     static let bits: [UInt64] = [
         0x3031E16145DD2004, 0x1480B7D4F9617B05, 0x3BB9991C48A16574, 0xEA4FB508E847BE23, 0xDA03562119C00018, 0x490A96C3FEE0914F, 0xEAD3C6D87EF11A13, 0xFD4EF74B102C4407,
         0x1FA01D6959F6448C, 0x57D0190B6C410B95, 0x3D3385F7CD880843, 0xD06BF252B9ACF8E4, 0x8919E33087359E5A, 0xA7239949EB9E839C, 0x50B2A2B3A00ED378, 0x69A27A386052641A,
