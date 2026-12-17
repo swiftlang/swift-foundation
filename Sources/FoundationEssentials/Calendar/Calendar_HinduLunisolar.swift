@@ -436,8 +436,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
         let timeZone = self.timeZone
 
         // Wrapping changes one field only, as in the Chinese calendars. With more fields, or with another field, the add does not wrap.
-        let values = [components.era, components.year, components.month, components.day, components.hour, components.minute, components.second, components.nanosecond, components.weekday, components.weekdayOrdinal, components.weekOfMonth, components.weekOfYear, components.yearForWeekOfYear, components.dayOfYear]
-        if wrappingComponents, values.filter({ ($0 ?? 0) != 0 }).count == 1 {
+        if wrappingComponents, [components.era, components.year, components.month, components.day, components.hour, components.minute, components.second, components.nanosecond, components.weekday, components.weekdayOrdinal, components.weekOfMonth, components.weekOfYear, components.yearForWeekOfYear, components.dayOfYear].filter({ ($0 ?? 0) != 0 }).count == 1 {
             let fields = dayFields(for: date, in: timeZone)
             if let amount = components.day, amount != 0 {
                 let position = _CalendarUtility.wrapped(fields.position - 1, by: amount, count: fields.month.length)
@@ -575,12 +574,13 @@ extension _CalendarHinduLunisolar {
         let previous = year(number - 136, .amanta, at: location).months, current = year(number - 135, .amanta, at: location).months
         let lunations = [previous[previous.count - 1]] + current
         func darkHalfStart(_ lunation: Month) -> Int {
-            var day = lunation.start + 14
+            var day = lunation.start + 15
             while day > lunation.start && tithi(ofDay: day - 1, at: location) >= 16 { day -= 1 }
             while day < lunation.start + lunation.length && tithi(ofDay: day, at: location) < 16 { day += 1 }
             return day
         }
         var months: [Month] = []
+        months.reserveCapacity(lunations.count + 2)
         func append(_ start: Int, _ end: Int, number: Int, isLeap: Bool) {
             if let last = months.last, last.number == number, last.isLeap == isLeap, last.start + last.length == start {
                 months[months.count - 1].length += end - start
@@ -660,9 +660,10 @@ extension _CalendarHinduLunisolar {
             let meena = _CalendarEphemeris.sankranti(near: 2451617.5 + Double(sakaYear + 78 - 2000) * 365.25636, longitude: 330.0, surya: false)
             var newMoon = _CalendarEphemeris.lunarPhaseMoment(360.0, near: meena + Double(30 - tithi(at: meena)))
             var result: [(start: Int, name: Int, isLeap: Bool)] = []
-            // A year has at most 13 lunations, so the next first Chaitra comes within 14.
+            result.reserveCapacity(15)
+            // A year has at most 13 lunations, so the next first Chaitra comes within 14. Each new moon is within a third of a day of one mean lunation after the last, so 5 points find it.
             for _ in 0..<15 {
-                let nextNewMoon = _CalendarEphemeris.lunarPhaseMoment(360.0, near: newMoon + 29.530588853)
+                let nextNewMoon = _CalendarEphemeris.lunarPhaseMoment(360.0, near: newMoon + 29.530588853, points: 5)
                 let sign = sign(at: newMoon)
                 let name = sign % 12 + 1
                 let start = firstDay(after: newMoon, at: location)

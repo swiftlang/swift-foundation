@@ -108,13 +108,14 @@ private struct HinduLunisolarCalendarTests {
         #expect(calendar.range(of: .day, in: .month, for: Self.date((2025, 1, 12))) == 1..<31)
     }
 
-    // A missing day number gives the day before it, a missing day 1 the first day of the month, and without `isRepeatedDay` a repeated number gives its first day.
+    // A missing day number gives the day before it, a missing day 1 the first day of the month, and without `isRepeatedDay` a repeated number gives its first day. A Vikram adhika month counts its bright half first.
     @Test func dateFromMissingAndRepeatedDayNumbers() throws {
         let kannada = try Self.calendar(.kannada)
         #expect(kannada.date(from: Self.components(year: 1946, month: 10, day: 13)) == Self.date((2025, 1, 11)))
         #expect(kannada.date(from: Self.components(year: 1946, month: 10, day: 20)) == Self.date((2025, 1, 18)))
         let vikram = try Self.calendar(.vikram)
         #expect(vikram.date(from: Self.components(year: 2080, month: 6, day: 1)) == Self.date((2023, 9, 1)))
+        #expect(vikram.date(from: Self.components(year: 2080, month: 5, isLeap: true, day: 10)) == Self.date((2023, 7, 28)))
     }
 
     // The first day of every 25th year has day number 1 and day of the year 1, and the day before is the last day of the year before.

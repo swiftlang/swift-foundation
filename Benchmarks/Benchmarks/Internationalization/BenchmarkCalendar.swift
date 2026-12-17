@@ -837,68 +837,40 @@ func calendarBenchmarks() {
         }
     }
 
-    // MARK: - Hindu solar calendars
+    // MARK: - Hindu calendars
 
-    // Tamil uses sunset and the modern sun, and Bangla a clock time and the Surya Siddhanta sun, so the two stand for all four. The dates depend on the place, so the calendars use Asia/Kolkata.
-    let tamilCal = {
-        var calendar = Calendar(identifier: .tamil)
-        calendar.timeZone = TimeZone(identifier: "Asia/Kolkata")!
-        return calendar
-    }()
-    let banglaCal = {
-        var calendar = Calendar(identifier: .bangla)
-        calendar.timeZone = TimeZone(identifier: "Asia/Kolkata")!
-        return calendar
-    }()
+    // Tamil uses sunset and the modern sun, Bangla a clock time and the Surya Siddhanta sun, Kannada months from new moon to new moon, and Vikram months from full moon to full moon, so the four stand for all nine. The dates depend on the place, so the calendars use Asia/Kolkata.
     let hinduNewYearComponents = DateComponents(month: 1, day: 1)
 
-    Benchmark("TamilCalendar-nextThousandNewYears") { benchmark in
-        var count = 1000
-        tamilCal.enumerateDates(startingAfter: arithmeticStart, matching: hinduNewYearComponents, matchingPolicy: .nextTime) { result, exactMatch, stop in
-            count -= 1
-            if count == 0 {
-                stop = true
+    for (name, identifier) in [("Tamil", Calendar.Identifier.tamil), ("Bangla", .bangla), ("Kannada", .kannada), ("Vikram", .vikram)] {
+        let calendar = {
+            var calendar = Calendar(identifier: identifier)
+            calendar.timeZone = TimeZone(identifier: "Asia/Kolkata")!
+            return calendar
+        }()
+
+        Benchmark("\(name)Calendar-nextThousandNewYears") { benchmark in
+            var count = 1000
+            calendar.enumerateDates(startingAfter: arithmeticStart, matching: hinduNewYearComponents, matchingPolicy: .nextTime) { result, exactMatch, stop in
+                count -= 1
+                if count == 0 {
+                    stop = true
+                }
             }
         }
-    }
 
-    Benchmark("TamilCalendar-dateComponents-yearMonthDay", configuration: .init(scalingFactor: .mega)) { benchmark in
-        for date in arithmeticTestDates {
-            let components = tamilCal.dateComponents([.year, .month, .day], from: date)
-            blackHole(components)
-        }
-    }
-
-    Benchmark("TamilCalendar-roundTripDateComponents", configuration: .init(scalingFactor: .mega)) { benchmark in
-        for date in arithmeticTestDates {
-            let components = tamilCal.dateComponents([.era, .year, .month, .day], from: date)
-            let roundTrip = tamilCal.date(from: components)
-            blackHole(roundTrip)
-        }
-    }
-
-    Benchmark("BanglaCalendar-nextThousandNewYears") { benchmark in
-        var count = 1000
-        banglaCal.enumerateDates(startingAfter: arithmeticStart, matching: hinduNewYearComponents, matchingPolicy: .nextTime) { result, exactMatch, stop in
-            count -= 1
-            if count == 0 {
-                stop = true
+        Benchmark("\(name)Calendar-dateComponents-yearMonthDay", configuration: .init(scalingFactor: .mega)) { benchmark in
+            for date in arithmeticTestDates {
+                blackHole(calendar.dateComponents([.year, .month, .day], from: date))
             }
         }
-    }
 
-    Benchmark("BanglaCalendar-dateComponents-yearMonthDay", configuration: .init(scalingFactor: .mega)) { benchmark in
-        for date in arithmeticTestDates {
-            let components = banglaCal.dateComponents([.year, .month, .day], from: date)
-            blackHole(components)
-        }
-    }
-
-    Benchmark("BanglaCalendar-roundTripDateComponents", configuration: .init(scalingFactor: .mega)) { benchmark in
-        for date in arithmeticTestDates {
-            let components = banglaCal.dateComponents([.era, .year, .month, .day], from: date)
-            let roundTrip = banglaCal.date(from: components)
-            blackHole(roundTrip)
+        // In the lunisolar calendars the leap month and the repeated day tell apart the days with the same day number.
+        Benchmark("\(name)Calendar-roundTripDateComponents", configuration: .init(scalingFactor: .mega)) { benchmark in
+            for date in arithmeticTestDates {
+                let components = calendar.dateComponents([.era, .year, .month, .day, .isLeapMonth, .isRepeatedDay], from: date)
+                blackHole(calendar.date(from: components))
+            }
         }
     }
 

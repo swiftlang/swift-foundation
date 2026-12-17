@@ -1122,19 +1122,19 @@ internal enum _CalendarEphemeris {
         normalizedDegrees(lunarLongitude(julianDay: julianDay) - solarPosition(julianDay: julianDay).longitude)
     }
 
-    // The moment near a guess when the phase reaches a target angle: 360 for a new moon, 180 for a full moon. An inverse Lagrange interpolation through 9 phases from 2 days before the guess to 2 days after it.
-    static func lunarPhaseMoment(_ target: Double, near guess: Double) -> Double {
+    // The moment near a guess when the phase reaches a target angle: 360 for a new moon, 180 for a full moon. An inverse Lagrange interpolation through phases half a day apart around the guess: 9 points reach 2 days each way, 5 points 1 day.
+    static func lunarPhaseMoment(_ target: Double, near guess: Double, points: Int = 9) -> Double {
         var offsets = InlineArray<9, Double>(repeating: 0.0)
         var phases = InlineArray<9, Double>(repeating: 0.0)
-        for index in 0..<9 {
-            offsets[index] = -2.0 + Double(index) * 0.5
+        for index in 0..<points {
+            offsets[index] = Double(index) * 0.5 - Double(points - 1) * 0.25
             phases[index] = lunarPhase(julianDay: guess + offsets[index])
             if index > 0 && phases[index] < phases[index - 1] { phases[index] += 360.0 }
         }
         var offset = 0.0
-        for index in 0..<9 {
+        for index in 0..<points {
             var numerator = 1.0, denominator = 1.0
-            for other in 0..<9 where other != index {
+            for other in 0..<points where other != index {
                 numerator *= target - phases[other]
                 denominator *= phases[index] - phases[other]
             }
