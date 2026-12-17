@@ -1,6 +1,6 @@
-# How the Hindu solar calendar math works
+# How the Hindu calendar math works
 
-A guide to the astronomy behind `_CalendarEphemeris` and `_CalendarLocation` in `Calendar_Astronomy.swift`, and the rules in `_CalendarFixedMonth.HinduSolar` in `Calendar_FixedMonth.swift`. It covers the four solar calendars: Tamil, Bangla, Odia and Malayalam. Everything here comes from published formulas. The sources are listed at the end.
+A guide to the astronomy behind `_CalendarEphemeris` and `_CalendarLocation` in `Calendar_Astronomy.swift`, and the rules in `_CalendarFixedMonth.HinduSolar` in `Calendar_FixedMonth.swift` and in `_CalendarHinduLunisolar` in `Calendar_HinduLunisolar.swift`. It covers the four solar calendars (Tamil, Bangla, Odia and Malayalam) and the five lunisolar calendars (Kannada, Marathi, Telugu, Gujarati and Vikram). Everything here comes from published formulas. The sources are listed at the end.
 
 ## Why there is astronomy at all
 
@@ -13,6 +13,8 @@ Three things decide a date:
 * The **critical time**, a moment of each civil day that decides whether a sankranti on that day starts the month on that day or on the next one. Each calendar has its own critical time. Tamil and Malayalam take it from sunset and sunrise, Odia and Bangla from the local clock. So the dates depend on the place.
 
 So to produce a date you have to know where the sun stands against the stars, to a small fraction of a minute of time, and when the sun rises and sets at the place. That is what `_CalendarEphemeris` computes.
+
+The lunisolar calendars need the moon too. A month runs from one new moon or full moon to the next. The number of a day is the **tithi** at its sunrise, the phase of the moon in thirty steps. `Hindu_Lunisolar_Calendars.md` explains these calendars, and the sections on the moon below explain their math.
 
 Two practical notes before the math:
 
@@ -110,9 +112,36 @@ With the sidereal sun and the critical times available, the calendar rules are s
 
 **The year.** The year starts with the month of its first sign: Mesha (in mid April) for Tamil and Bangla, Kanya (in mid September) for Odia, and Simha (in mid August) for Malayalam. The year number is the Gregorian year minus a fixed number, one number on and after the year start and one before it: 78 and 79 for Tamil (the Saka era), 593 and 594 for Bangla (the Bangabda), 592 and 593 for Odia (the Amli era), and 824 and 825 for Malayalam (the Kollam era). `year(ofDay:critical:_:at:)` finds the day that the sankranti of the first sign starts in the Gregorian year of the day, and picks the number.
 
+## Where the moon is: lunar longitude
+
+`lunarLongitude(julianDay:)` returns the apparent longitude of the moon. It is Moshier's fit of the lunar theory ELP 2000-85 of Chapront-Touzé and Chapront to the DE404 ephemeris of the Jet Propulsion Laboratory.
+
+* **Mean elements.** `MoonElements` holds five angles that grow almost uniformly with time. They are the mean longitude of the moon, its mean anomaly, the mean anomaly of the sun, the mean elongation and the argument of latitude. It also holds the mean longitudes of Venus, the Earth, Mars, Jupiter and Saturn.
+* **Periodic terms.** 118 terms have a fixed size, 38 grow in proportion to time, and 25 grow with its square. Each one is the sine of a sum of small multiples of four mean elements. As for the sun, the code computes one sine and one cosine for each element and builds the rest with the angle addition formulas. A term is stored as four small multiples and one integer amplitude, in 8 bytes.
+* **Planetary terms.** 50 more terms carry the pull of the planets on the moon.
+* **Corrections.** The light takes about 1.3 seconds from the moon, so the moon is seen where it was then. The nutation is the one of the sun, so both longitudes refer to the same equinox.
+
+## The phase, the tithi and the new moon
+
+`lunarPhase(julianDay:)` is how far the moon is ahead of the sun: 0 degrees at the new moon, 180 at the full moon, and on to 360. A **tithi** is one thirtieth of that circle, 12 degrees, so the tithi at a moment is the phase divided by 12, counted from 1. A tithi lasts from about 20 to 27 hours, because the moon does not move at a constant speed.
+
+`lunarPhaseMoment(_:near:points:)` finds the moment when the phase reaches a value, for example a new moon. It computes the phase at points half a day apart around a guess. A polynomial through them gives the time for a phase (an inverse Lagrange interpolation). 9 points serve a guess that is up to 2 days off. The new moons of a year come one after the other. So each guess is within a third of a day, and 5 points are enough.
+
+## From a new moon to a lunisolar month
+
+**The first day of a month.** A lunation starts on the first civil day whose sunrise comes after the new moon.
+
+**The name of a month.** The month takes its number from the sidereal sign in which the sun stands at the new moon. Chaitra goes with Meena, Vaishakha with Mesha, and so on. When the sun stands in the same sign at the next new moon, no sankranti falls in the lunation. It is then a leap month, with the name of the month after it. When two sankrantis fall in one lunation, the year loses a month name.
+
+**The day number.** The number of a day is the tithi at its sunrise. So the fields of a day come from the day and its own lunation (`lunarDate`), without the rest of the year.
+
+**The year.** The Saka year comes from the count of sidereal years since the start of the Kali Yuga, moved so that the year changes with Chaitra. A Vikram year is the Saka year plus 135. Gujarati changes the year with Kartika. In Vikram a month is the dark half of one lunation and the bright half of the next. The year changes with the dark half before Chaitra.
+
+**The months of a year.** The day of the year, the weeks, the intervals and `date(from:)` need all months of a year. `year(_:_:at:)` builds them from the new moons of the year, and a cache keeps the last years.
+
 ## The place
 
-The critical times depend on sunrise, sunset and the local day, so every calendar instance has a `_CalendarLocation`: a latitude, a longitude (east positive) and the standard offset of its time zone. `_CalendarLocation(timeZone:locale:at:fallback:)` finds it in four steps:
+The critical times and the tithi at sunrise depend on sunrise, sunset and the local day, so every calendar instance has a `_CalendarLocation`: a latitude, a longitude (east positive) and the standard offset of its time zone. `_CalendarLocation(timeZone:locale:at:fallback:)` finds it in four steps:
 
 1. The **point of the time zone**, when the table has one. For example, `Asia/Kolkata` is Kolkata.
 2. A zone without a point (an offset such as `GMT+05:30`, an alias such as `US/Eastern`, or a link such as `Asia/Kuwait`): the first zone of the locale's country that has the same offset, else the point of the country.
@@ -129,6 +158,8 @@ All of this runs in `Double`. Three questions come up.
 
 **Is the search precise enough to pick the right day?** Yes, with a wide margin. The sankranti search stops at 1 millisecond, and a sunrise or sunset at a hundredth of a second. A difference in the last bit of `sin` or `cos` on another platform moves these moments by microseconds. For a date to change, a sankranti would have to come within about a millisecond of a critical time. At Ujjain from 1900 to 2100, the closest sankranti comes 18 seconds from its critical time, and the test `hinduSolarMonthStartsNearTheCriticalTime` holds the closest case before and after each critical time (18 to 342 seconds).
 
+**And the lunisolar dates?** A date can change only when a new moon or the end of a tithi comes as close to a sunrise as the error of the computation. The interpolation typically finds a new moon to about a hundredth of a second. That is measured against a bisection of the phase for the lunations from 1583 to 3000.
+
 **Why not a table, as for the Chinese calendar?** Because the dates depend on the place. Each place has its own sunrise, sunset and local clock, so one table cannot serve every time zone. The caches make consecutive dates cheap instead.
 
 **What the astronomy cannot promise.** The planetary series is a fit with a stated accuracy over a few thousand years around today, delta T after 2050 is an extrapolation, and before 1900 it rests on old observations with larger errors. Results far from the present are self consistent and reproducible, but they are not a claim about what an astronomer of that time would have recorded.
@@ -138,6 +169,8 @@ All of this runs in `Double`. Three questions come up.
 All published, no proprietary material:
 
 * Pierre Bretagnon and Gérard Francou, "Planetary theories in rectangular and spherical variables: VSOP87 solutions", Astronomy and Astrophysics 202 (1988). The series of the Earth, in the truncation of Stephen L. Moshier.
+* Stephen L. Moshier, "Comparison of a 7000-year lunar ephemeris with analytical theory", Astronomy and Astrophysics 262 (1992). The fit of the moon to the DE404 ephemeris.
+* Michelle Chapront-Touzé and Jean Chapront, "ELP 2000-85: a semi-analytical lunar ephemeris adequate for historical times", Astronomy and Astrophysics 190 (1988).
 * Jean Meeus, *Astronomical Algorithms*, 2nd edition (1998). Julian days (chapter 7), sidereal time (chapter 12), sunrise and sunset (chapter 15), nutation and the obliquity of the ecliptic (chapter 22), the position of the sun (chapter 25).
 * J. H. Lieske and others, "Expressions for the precession quantities based upon the IAU (1976) system of astronomical constants", Astronomy and Astrophysics 58 (1977).
 * J. Laskar, "Secular terms of classical planetary theories using the results of general theory", Astronomy and Astrophysics 157 (1986). The mean obliquity.
@@ -145,4 +178,4 @@ All published, no proprietary material:
 * L. V. Morrison and F. R. Stephenson, "Historical values of the Earth's clock error ΔT and the calculation of eclipses", Journal for the History of Astronomy 35 (2004). The parabola of delta T.
 * Edward M. Reingold and Nachum Dershowitz, *Calendrical Calculations*. The Surya Siddhanta model of the sun.
 * Fred Espenak and Jean Meeus, delta T polynomial expressions, published by NASA Goddard Space Flight Center.
-* Robert Sewell and Sankara Balkrishna Dikshit, *The Indian Calendar* (1896). The rules of the regional solar calendars.
+* Robert Sewell and Sankara Balkrishna Dikshit, *The Indian Calendar* (1896). The rules of the regional calendars.

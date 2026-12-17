@@ -12,7 +12,7 @@
 
 #if !hasFeature(Embedded)
 
-// The Hindu lunisolar calendars: Kannada, Marathi, Telugu, Gujarati and Vikram.
+// The Hindu lunisolar calendars: Kannada, Marathi, Telugu, Gujarati and Vikram. `Docs/Hindu_Lunisolar_Calendars.md` explains them.
 // A month is a lunation, and the day number is the tithi at sunrise, from 1 to 30. A skipped tithi has no day, and a tithi that lasts over two sunrises has two days, the second with `isRepeatedDay`.
 // The years have one era. Kannada, Marathi and Telugu count Saka years from Chaitra, Gujarati counts Vikram years from Kartika, and Vikram counts Vikram years from the dark half before Chaitra.
 internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {

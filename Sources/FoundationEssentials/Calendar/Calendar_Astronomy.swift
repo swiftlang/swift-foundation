@@ -513,8 +513,8 @@ extension _CalendarAstronomy {
 
 #if !hasFeature(Embedded)
 
-// The apparent position of the sun, the Lahiri ayanamsa, and sunrise and sunset, for the Hindu calendars. Times are Julian days in Universal Time.
-// `Docs/Hindu_Calendar_Math.md` explains how this works: the two time scales, the sun, the ayanamsa, the Surya Siddhanta sun, sunrise and sunset, and the place.
+// The apparent positions of the sun and the moon, the Lahiri ayanamsa, and sunrise and sunset, for the Hindu calendars. Times are Julian days in Universal Time.
+// `Docs/Hindu_Calendar_Math.md` explains how this works: the two time scales, the sun, the ayanamsa, the Surya Siddhanta sun, sunrise and sunset, the moon, and the place.
 // The sun is Moshier's truncation of the VSOP87 series of Bretagnon and Francou, with the IAU 1980 nutation and the annual aberration. Sunrise and sunset follow Meeus, chapter 15.
 internal enum _CalendarEphemeris {
     static let radiansPerDegree = Double.pi / 180.0
