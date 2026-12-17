@@ -66,7 +66,7 @@ inline static long double _stringformatshims_va_arg_long_double(_stringformatshi
     return va_arg(box->args, long double);
 }
 
-#if TARGET_OS_MAC && !NO_LOCALIZATION
+#if TARGET_OS_MAC && !NO_XLOCALE_APIS
 #define _stringformatshims_SNPRINTF(buf, size, fmt, ...) snprintf_l(buf, size, NULL, fmt, __VA_ARGS__)
 #else
 #define _stringformatshims_SNPRINTF(buf, size, fmt, ...) snprintf(buf, size, fmt, __VA_ARGS__)

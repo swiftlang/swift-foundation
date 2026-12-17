@@ -90,7 +90,7 @@ extension String.Encoding : Hashable {
 @available(macOS 10.10, iOS 8.0, watchOS 2.0, tvOS 9.0, *)
 extension String.Encoding : CustomStringConvertible {
     public var description: String {
-#if FOUNDATION_FRAMEWORK && !NO_LOCALIZATION
+#if FOUNDATION_FRAMEWORK && !targetEnvironment(exclaveKit)
         return String.localizedName(of: self)
 #else
         // swift-corelibs-foundation never returned an actually localized name here, but there does exist some test code which depends on these values.
