@@ -1114,11 +1114,11 @@ extension _URL {
                 }
             }
             newPath._append(copying: span.extracting(offset...))
-            if !isDirectory {
+            if !isDirectory && isFileURL {
                 while newPath.count > 1, newPath.last == ._slash {
                     _ = newPath.removeLast()
                 }
-            } else if newPath.last != ._slash {
+            } else if isDirectory && newPath.last != ._slash {
                 newPath.append(._slash)
             }
             return encodingState
@@ -1154,12 +1154,12 @@ extension _URL {
                 }
             }
             newPath._append(copying: toAppend.extracting(offset...))
-            if !isDirectory {
+            if !isDirectory && isFileURL {
                 // Strip component's trailing slashes
                 while newPath.count > path.count + 1, newPath.last == ._slash {
                     _ = newPath.removeLast()
                 }
-            } else if newPath.last != ._slash {
+            } else if isDirectory && newPath.last != ._slash {
                 // Append a trailing slash if one doesn't already exist
                 newPath.append(._slash)
             }
