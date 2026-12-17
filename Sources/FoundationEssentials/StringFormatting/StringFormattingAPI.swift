@@ -30,7 +30,7 @@ extension Optional<String> {
     }
 }
 
-#if NO_LOCALIZATION || !FOUNDATION_FRAMEWORK
+#if targetEnvironment(exclaveKit) || !FOUNDATION_FRAMEWORK
 // Stub String.LocalizationOptions._PluralizationNumber when building (the value will never be used)
 extension String {
     enum LocalizationOptions {

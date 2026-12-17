@@ -524,7 +524,7 @@ extension Platform {
     private static let cLocale: _locale_t = {
         _create_locale(LC_ALL, "C")
     }()
-    #elseif NO_C_LOCALE
+    #elseif NO_XLOCALE_APIS
     // No C locale
     #else
     private static let cLocale: locale_t = {
@@ -535,7 +535,7 @@ extension Platform {
     public static func strncasecmp_clocale(_ s1: UnsafePointer<UInt8>, _ s2: UnsafePointer<UInt8>, _ n: Int) -> Int32 {
         #if os(Windows)
         return _strnicmp_l(s1, s2, n, Self.cLocale);
-        #elseif NO_LOCALIZATION
+        #elseif NO_XLOCALE_APIS
         return strncasecmp(s1, s2, n);
         #else
         return strncasecmp_l(s1, s2, n, Self.cLocale);
@@ -545,7 +545,7 @@ extension Platform {
     public static func strtod_clocale(_ nptr: UnsafePointer<UInt8>, _ endptr: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?) -> Double {
         #if os(Windows)
         return _strtod_l(nptr, endptr, Self.cLocale)
-        #elseif NO_LOCALIZATION || os(OpenBSD)
+        #elseif NO_XLOCALE_APIS || os(OpenBSD)
         return strtod(nptr, endptr);
         #else
         return strtod_l(nptr, endptr, Self.cLocale)
@@ -555,7 +555,7 @@ extension Platform {
     public static func strtof_clocale(_ nptr: UnsafePointer<UInt8>, _ endptr: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?) -> Float {
         #if os(Windows)
         return _strtof_l(nptr, endptr, Self.cLocale)
-        #elseif NO_LOCALIZATION || os(OpenBSD)
+        #elseif NO_XLOCALE_APIS || os(OpenBSD)
         return strtof(nptr, endptr);
         #else
         return strtof_l(nptr, endptr, Self.cLocale)
