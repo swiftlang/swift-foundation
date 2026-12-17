@@ -798,7 +798,7 @@ internal enum _CalendarEphemeris {
 
     // MARK: Ayanamsa
 
-    // The Lahiri ayanamsa: the angle from the vernal equinox to the start of the sidereal zodiac, 23.245524743 degrees at the epoch of 1956 September 22.
+    // The Lahiri ayanamsa: the angle from the March equinox to the start of the sidereal zodiac, 23.245524743 degrees at the epoch of 1956 September 22.
     private static let lahiriEpoch = 2435553.5
     private static let lahiriAtEpoch = 23.245524743
 
@@ -1051,7 +1051,7 @@ internal enum _CalendarEphemeris {
         meanAngle(julianDay, degreesPerDay: 360.0 / meanLunation, series: lunarPhase) ?? normalizedDegrees(lunarLongitude(julianDay: julianDay) - solarPosition(julianDay: julianDay).longitude)
     }
 
-    // The moment near a guess when the phase reaches a target: 360 at a new moon, 180 at a full moon. An inverse Lagrange interpolation through phases half a day apart, 9 points over 4 days or 5 over 2.
+    // The moment near a guess when the phase reaches a target: 360 at a new moon, 180 at a full moon. It computes the phase at points half a day apart, 9 points over 4 days or 5 over 2. A curve through these points gives the moment.
     static func lunarPhaseMoment(_ target: Double, near guess: Double, points: Int = 9) -> Double {
         var offsets = InlineArray<9, Double>(repeating: 0.0)
         var phases = InlineArray<9, Double>(repeating: 0.0)
@@ -1117,7 +1117,7 @@ internal enum _CalendarEphemeris {
 
     // MARK: Sankranti
 
-    // The moment when the sidereal longitude of the sun reaches a multiple of 30 degrees. A bisection to 1 ms within 20 days of a guess, or from 50 days before it when the sun is past the target.
+    // The moment when the sidereal longitude of the sun reaches a multiple of 30 degrees. The search halves the time span until it is 1 ms long. It starts within 20 days of a guess, or from 50 days before it when the sun is past the target.
     static func sankranti(near guess: Double, longitude target: Double, surya: Bool) -> Double {
         func difference(_ julianDay: Double) -> Double {
             var difference = (surya ? suryaSiderealSolarLongitude(julianDay: julianDay) : siderealSolarLongitude(julianDay: julianDay)) - target
