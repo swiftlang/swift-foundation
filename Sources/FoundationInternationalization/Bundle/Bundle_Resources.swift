@@ -715,8 +715,8 @@ extension BundleQueryTable {
         var platformInfoPlistEntry: FileEntry?
         
         func withEntry<T: ~Copyable>(_ body: (borrowing FileSystemRepresentation, borrowing FileEntry) -> T?) -> T? {
-            relativeInfoPlistDirectory._borrowingFlatMap { relativeInfoPlistDirectory in
-                let result: T? = platformInfoPlistEntry._borrowingFlatMap {
+            relativeInfoPlistDirectory.__borrowingFlatMap { relativeInfoPlistDirectory in
+                let result: T? = platformInfoPlistEntry.__borrowingFlatMap {
                     body(relativeInfoPlistDirectory, $0)
                 }
                 
@@ -724,7 +724,7 @@ extension BundleQueryTable {
                     return result
                 }
                 
-                return localInfoPlistEntry._borrowingFlatMap {
+                return localInfoPlistEntry.__borrowingFlatMap {
                     body(relativeInfoPlistDirectory, $0)
                 }
             }
