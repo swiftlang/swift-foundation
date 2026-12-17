@@ -161,6 +161,74 @@ private struct BundleInfoDictionaryAPITests {
         }
     }
 
+    /// A localization that has an `InfoPlist.strings` with no entries (here only a newline) gives an empty localized info dictionary, not none.
+    @Test func localizedInfoDictionaryOfEmptyStringsFile() throws {
+        try BundleBuilder {
+            InfoPlist {
+                "CFBundleName" => "Name"
+                "CFBundleDevelopmentRegion" => "zz"
+            }
+            Resources {
+                LProj("zz") {
+                    PlainTextFile("InfoPlist.strings", contents: "\n")
+                }
+            }
+        }.test { bundle in
+            let localized = try #require(bundle.localizedInfoDictionary)
+            #expect(localized.isEmpty)
+            #expect(bundle.object(forInfoDictionaryKey: "CFBundleName") as? String == "Name")
+        }
+    }
+
+    @Test func localizedInfoDictionaryOfEmptyStringsFileInResourcesDirectory() throws {
+        try BundleBuilder {
+            InfoPlist {
+                "CFBundleName" => "Name"
+                "CFBundleDevelopmentRegion" => "zz"
+            }
+            Resources {
+                PlainTextFile("InfoPlist.strings", contents: "\n")
+            }
+        }.test { bundle in
+            let localized = try #require(bundle.localizedInfoDictionary)
+            #expect(localized.isEmpty)
+        }
+    }
+
+    /// A file of zero bytes is not a property list, so it gives no localized info dictionary.
+    @Test func noLocalizedInfoDictionaryForZeroByteStringsFile() throws {
+        try BundleBuilder {
+            InfoPlist {
+                "CFBundleName" => "Name"
+                "CFBundleDevelopmentRegion" => "zz"
+            }
+            Resources {
+                LProj("zz") {
+                    PlainTextFile("InfoPlist.strings", contents: "")
+                }
+            }
+        }.test { bundle in
+            #expect(bundle.localizedInfoDictionary == nil)
+        }
+    }
+
+    /// Without an `InfoPlist` table there is no localized info dictionary.
+    @Test func noLocalizedInfoDictionaryWithoutInfoPlistTable() throws {
+        try BundleBuilder {
+            InfoPlist {
+                "CFBundleName" => "Name"
+                "CFBundleDevelopmentRegion" => "zz"
+            }
+            Resources {
+                LProj("zz") {
+                    PlainTextFile("Other.strings", contents: "\"k\" = \"v\";\n")
+                }
+            }
+        }.test { bundle in
+            #expect(bundle.localizedInfoDictionary == nil)
+        }
+    }
+
     @Test func bundleWithoutInfoPlist() throws {
         try BundleBuilder {
             Resources {
