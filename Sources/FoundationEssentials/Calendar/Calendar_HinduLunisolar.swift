@@ -592,7 +592,7 @@ extension _CalendarHinduLunisolar {
 
     // The year that holds a day.
     static func year(containing day: Int, _ kind: Kind, at location: _CalendarLocation) -> (number: Int, year: Year) {
-        var number = Rules.sakaYear(at: Rules.julianDay(day), month: 4) + (kind == .amanta ? 0 : 135)
+        var number = Rules.sakaYear(at: Rules.julianDay(day), month: 2) + (kind == .amanta ? 0 : 135)
         var result = year(number, kind, at: location)
         while day < result.start || day >= result.end {
             number += day < result.start ? -1 : 1
