@@ -136,34 +136,29 @@ internal func _withFixedUCharBuffer(size: Int32 = ULOC_FULLNAME_CAPACITY + ULOC_
     }
 }
 
-/// Allocate a buffer with `size` `CChar`s and execute the given block.
+/// Allocate a UTF-8 buffer with `initialSize` bytes and retry once if the output does not fit.
 /// The closure should return the actual length of the string, or nil if there is an error in the ICU call or the result is zero length.
 internal func _withResizingCharBuffer(initialSize: Int32 = 32, _ body: (UnsafeMutablePointer<CChar>, Int32, inout UErrorCode) -> Int32?) -> String? {
-    withUnsafeTemporaryAllocation(of: CChar.self, capacity: Int(initialSize + 1)) {
-        buffer in
-        var status = U_ZERO_ERROR
-        if let len = body(buffer.baseAddress!, initialSize, &status) {
-            if status == U_BUFFER_OVERFLOW_ERROR {
-                // Retry, once
-                return withUnsafeTemporaryAllocation(of: CChar.self, capacity: Int(len + 1)) { innerBuffer in
-                    var innerStatus = U_ZERO_ERROR
-                    if let innerLen = body(innerBuffer.baseAddress!, len + 1, &innerStatus) {
-                        if innerStatus.isSuccess && innerLen > 0 {
-                            innerBuffer[Int(innerLen)] = 0
-                            return String(validatingUTF8: innerBuffer.baseAddress!)
-                        }
-                    }
+    func decode(_ buffer: UnsafeMutableBufferPointer<CChar>, length: Int32) -> String? {
+        guard length > 0, length <= buffer.count else { return nil }
+        return buffer.withMemoryRebound(to: UInt8.self) { bytes in
+            String(validating: bytes.prefix(Int(length)), as: UTF8.self)
+        }
+    }
 
-                    // At this point the retry has also failed
-                    return nil
-                }
-            } else if status.isSuccess && len > 0 {
-                buffer[Int(len)] = 0
-                return String(validatingUTF8: buffer.baseAddress!)
+    return withUnsafeTemporaryAllocation(of: CChar.self, capacity: Int(initialSize)) { buffer in
+        var status = U_ZERO_ERROR
+        guard let baseAddress = buffer.baseAddress, let length = body(baseAddress, initialSize, &status), length > 0 else { return nil }
+        if status == U_BUFFER_OVERFLOW_ERROR {
+            // Retry once with the reported byte count. The result can contain embedded nulls and does not need a terminator.
+            return withUnsafeTemporaryAllocation(of: CChar.self, capacity: Int(length)) { resizedBuffer in
+                var retryStatus = U_ZERO_ERROR
+                guard let retryBaseAddress = resizedBuffer.baseAddress, let actualLength = body(retryBaseAddress, length, &retryStatus), retryStatus.isSuccess else { return nil }
+                return decode(resizedBuffer, length: actualLength)
             }
         }
-
-        return nil
+        guard status.isSuccess else { return nil }
+        return decode(buffer, length: length)
     }
 }
 

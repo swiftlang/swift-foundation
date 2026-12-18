@@ -152,6 +152,24 @@ private struct StringLocaleTests {
         test("tr", "İİ", "ii")
     }
 
+    @Test func localizedCaseMappingPreservesNulls() {
+        for locale in [nil, Locale(identifier: "en"), Locale(identifier: "tr")] {
+            let input = "a\0B"
+            #expect(input.lowercased(with: locale).unicodeScalars.elementsEqual("a\0b".unicodeScalars), "Locale \(String(describing: locale))")
+            #expect(input.uppercased(with: locale).unicodeScalars.elementsEqual("A\0B".unicodeScalars), "Locale \(String(describing: locale))")
+            #expect(input.capitalized(with: locale).unicodeScalars.elementsEqual("A\0B".unicodeScalars), "Locale \(String(describing: locale))")
+        }
+
+        // Fill the initial 32-byte buffer exactly, then exceed it with one more two-byte letter.
+        for count in [15, 16] {
+            let input = "\0" + String(repeating: "é", count: count) + "\0"
+            let expected = "\0" + String(repeating: "É", count: count) + "\0"
+            #expect(input.uppercased(with: nil).unicodeScalars.elementsEqual(expected.unicodeScalars), "Letter count \(count)")
+        }
+
+        #expect("ΤΗΣ\0ΟΣΑ".lowercased(with: Locale(identifier: "el")).unicodeScalars.elementsEqual("της\0οσα".unicodeScalars))
+    }
+
     @Test func fuzzFailure() throws {
         let data = try #require(Data(base64Encoded: "77+977+977+977+977+977+977+977+977+977+9Cg=="))
         let input = try #require(String(data: data, encoding: .utf8))
