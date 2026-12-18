@@ -17,6 +17,7 @@ target_sources(FoundationEssentials PRIVATE
     CalendarConstants.swift
     CalendarEra.swift
     CalendarUtility.swift
+    CalendarValueCache.swift
     Calendar_Astronomy.swift
     Calendar_Autoupdating.swift
     Calendar_Cache.swift
@@ -25,6 +26,7 @@ target_sources(FoundationEssentials PRIVATE
     Calendar_FixedMonth.swift
     Calendar_Gregorian.swift
     Calendar_Hebrew.swift
+    Calendar_HinduLunisolar.swift
     Calendar_Protocol.swift
     Calendar_Recurrence.swift
     Date+FormatStyle.swift
