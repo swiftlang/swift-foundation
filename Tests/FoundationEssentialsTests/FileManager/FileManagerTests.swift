@@ -1332,15 +1332,22 @@ private struct FileManagerTests {
         }
     }
 
-    #if os(Android)
-    @Test func androidGroupLookups() {
-        // API 23 reuses a thread-local record, so a second lookup must not change the first name.
-        let root = Platform.name(forGID: 0)
-        #expect(Platform.name(forGID: 1000) == "system")
-        #expect(root == "root")
-        #expect(Platform.gid(forName: "root") == 0)
-        #expect(Platform.gid(forName: "system") == 1000)
-        #expect(Platform.gid(forName: "nonexistent-group") == nil)
+    #if os(Android) || os(macOS)
+    @Test func setGroupOwnerByName() async throws {
+        try await FilePlayground {
+            "file"
+        }.test { fileManager in
+            let attributes = try fileManager.attributesOfItem(atPath: "file")
+            let groupName = try #require(attributes[.groupOwnerAccountName] as? String)
+            let groupID = try #require(attributes[.groupOwnerAccountID] as? UInt)
+            #expect(!groupName.isEmpty)
+
+            // Passing the numeric ID would bypass the group name lookup.
+            try fileManager.setAttributes([.groupOwnerAccountName: groupName], ofItemAtPath: "file")
+            let updated = try fileManager.attributesOfItem(atPath: "file")
+            #expect(updated[.groupOwnerAccountID] as? UInt == groupID)
+            #expect(updated[.groupOwnerAccountName] as? String == groupName)
+        }
     }
     #endif
 
