@@ -105,11 +105,8 @@ internal enum _CalendarUtility {
 
     /// Floor division rounding toward negative infinity for any sign of divisor.
     static func floorDiv<I: FixedWidthInteger>(_ a: I, _ b: I) -> I {
-        if (a >= 0) == (b > 0) {
-            return a / b
-        } else {
-            return (a &- b &+ 1) / b
-        }
+        let (q, r) = a.quotientAndRemainder(dividingBy: b)
+        return (r != 0 && (r < 0) != (b < 0)) ? q - 1 : q
     }
 
     /// Splits the local seconds since the reference date into a rata die and the seconds since local midnight of that day.
