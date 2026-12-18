@@ -26,9 +26,9 @@ import WinSDK
 @preconcurrency import WASILibc
 #elseif os(Emscripten)
 @preconcurrency import EmscriptenLibc
+#elseif canImport(errno_h)
+import errno_h
 #endif
-
-#if !NO_POSIX_ERROR_CODE
 
 #if FOUNDATION_FRAMEWORK
 /// Describes an error in the POSIX error domain.
@@ -692,5 +692,3 @@ extension POSIXError {
     }
     #endif
 }
-
-#endif // !NO_POSIX_ERROR_CODE
