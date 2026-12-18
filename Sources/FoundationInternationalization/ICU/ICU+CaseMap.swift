@@ -21,6 +21,7 @@ import FoundationEssentials
 extension ICU {
     final class CaseMap : @unchecked Sendable {
         let casemap: OpaquePointer?
+        let languageCode: Locale.LanguageCode?
         
         let lock: Mutex<Void>
         
@@ -30,6 +31,7 @@ extension ICU {
             casemap = ucasemap_open(localeID, UInt32(), &status)
             try status.checkSuccess()
             
+            languageCode = Locale.Language(identifier: localeID).languageCode
             lock = Mutex(())
         }
 
