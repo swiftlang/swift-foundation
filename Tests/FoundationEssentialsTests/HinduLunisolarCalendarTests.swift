@@ -168,6 +168,11 @@ private struct HinduLunisolarCalendarTests {
         for (identifier, from, months, to) in cases {
             #expect(try Self.calendar(identifier).date(byAdding: .month, value: months, to: Self.date(from)) == Self.date(to), "\(identifier) \(from) \(months)")
         }
+        // A long move comes back to its day, and an amount that is too large gives no date.
+        let kannada = try Self.calendar(.kannada), start = Self.date((2025, 1, 18))
+        let far = try #require(kannada.date(byAdding: .month, value: 12_000, to: start))
+        #expect(kannada.date(byAdding: .month, value: -12_000, to: far) == start)
+        #expect(kannada.date(byAdding: .month, value: .max - 1, to: start) == nil)
     }
 
     // Adding years keeps the month, the leap flag and the day number. A missing leap month gives its nija month, and a month name that the year lost gives the next month.
@@ -186,6 +191,8 @@ private struct HinduLunisolarCalendarTests {
         let wrapped = try #require(kannada.date(byAdding: .month, value: 1, to: Self.date((2024, 3, 20)), wrappingComponents: true))
         #expect(kannada.component(.year, from: wrapped) == 1945)
         #expect(kannada.component(.month, from: wrapped) == 1)
+        let wrappedFar = try #require(kannada.date(byAdding: .month, value: 100, to: Self.date((2024, 3, 20)), wrappingComponents: true))
+        #expect(kannada.component(.year, from: wrappedFar) == 1945)
     }
 
     // The reported ranges.

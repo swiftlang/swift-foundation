@@ -402,16 +402,12 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
 
     // A day moved by a number of lunations, with the same tithi in the target lunation, or the nearest day by the rule of `day(_:repeated:in:)`.
     private func day(_ rataDie: Int, movedBy lunations: Int) -> Int? {
-        var (number, year) = Self.year(containing: rataDie, .amanta, at: location)
-        var index = year.months.lastIndex { $0.start <= rataDie }! + lunations
-        while index < 0 || index >= year.months.count {
-            number += index < 0 ? -1 : 1
-            guard Self.supportedYears.contains(number) else { return nil }
-            let next = Self.year(number, .amanta, at: location)
-            index += index < 0 ? next.months.count : -year.months.count
-            year = next
-        }
-        return day(Self.tithi(ofDay: rataDie, at: location), repeated: false, in: [year.months[index]])
+        let month = Self.year(containing: rataDie, .amanta, at: location).year.months.last { $0.start <= rataDie }!
+        // The target lunation starts that many mean lunations later, within a few days. So 14 days after that moment is a day inside it.
+        let middle = Double(month.start) + Double(lunations) * _CalendarEphemeris.meanLunation + 14.0
+        guard middle.magnitude < Double(Self.yearLimit) * 366.0 else { return nil }
+        let target = Self.year(containing: Int(middle), .amanta, at: location).year.months.last { $0.start <= Int(middle) }!
+        return day(Self.tithi(ofDay: rataDie, at: location), repeated: false, in: [target])
     }
 
     // The same day number in another month, or the nearest day that exists, at the same time of day.
@@ -435,7 +431,7 @@ internal final class _CalendarHinduLunisolar: _CalendarProtocol, Sendable {
             if let amount = components.month, amount != 0 {
                 // The move by lunations, folded back into the year by the number of its lunations. A Vikram year holds the lunations of one Saka year.
                 let count = kind == .vikram ? Self.year(fields.yearNumber - 135, .amanta, at: location).months.count : fields.year.months.count
-                var day = self.day(fields.rataDie, movedBy: amount)
+                var day = self.day(fields.rataDie, movedBy: amount % count)
                 for _ in 0..<3 {
                     guard let moved = day, !(fields.year.start..<fields.year.end).contains(moved) else { break }
                     day = self.day(moved, movedBy: moved < fields.year.start ? count : -count)

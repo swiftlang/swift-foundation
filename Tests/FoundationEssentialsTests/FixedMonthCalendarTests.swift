@@ -335,6 +335,15 @@ private struct FixedMonthCalendarTests {
         }
     }
 
+    // The fields of a day do not depend on the days that were asked before it. The same day in each of many years in a row gives that day.
+    @Test func hinduSolarSameDayInManyYears() throws {
+        let calendar = Self.calendar(.bangla, timeZone: try #require(TimeZone(secondsFromGMT: 19_800)))
+        for year in -5910 ... -5890 {
+            let date = try #require(calendar.date(from: DateComponents(year: year, month: 12, day: 28)))
+            #expect(Self.fields(calendar, date) == [0, year, 12, 28], "\(year)")
+        }
+    }
+
     // From noon on 2025-04-20, the searches find the next and the previous day 29 and first day of a year.
     @Test func hinduSolarSearches() throws {
         let timeZone = try #require(TimeZone(secondsFromGMT: 19_800))

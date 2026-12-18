@@ -1164,9 +1164,9 @@ extension _CalendarFixedMonth {
             }
         }
 
-        // The sankranti near a guess and the day it starts, cached by the sidereal year of the guess.
+        // The sankranti near a guess and the day it starts. The cache key is the sign and the year whose sankranti of that sign is nearest.
         private static func sankrantiStart(sign: Int, near guess: Double, _ kind: Kind, at location: _CalendarLocation) -> (sankranti: Double, start: Double) {
-            let cycle = Int((guess / _CalendarEphemeris.siderealYear).rounded(.down))
+            let cycle = Int(((guess - yearStartGuess(0, kind)) / siderealYear(kind) - Double(month(ofSign: sign, kind) - 1) / 12.0).rounded())
             return sankrantiStarts.value(for: SankrantiKey(kind: kind, location: location, sign: sign, cycle: cycle)) {
                 let sankranti = _CalendarEphemeris.sankranti(near: guess, longitude: Double(sign - 1) * 30.0, surya: usesSuryaSun(kind))
                 return (sankranti, startDay(ofSankranti: sankranti, sign: sign, kind, at: location))
@@ -1220,10 +1220,10 @@ extension _CalendarFixedMonth {
             let localMidnight = day - location.standardOffset / 24.0
             switch kind {
             case .tamil:
-                return _CalendarEphemeris.riseOrSet(after: localMidnight, longitude: location.longitude, latitude: location.latitude, rising: false) - 9.5 / (24.0 * 60.0)
+                return riseOrSet(after: localMidnight, rising: false, at: location) - 9.5 / (24.0 * 60.0)
             case .malayalam:
-                let sunrise = _CalendarEphemeris.riseOrSet(after: localMidnight, longitude: location.longitude, latitude: location.latitude, rising: true)
-                let sunset = _CalendarEphemeris.riseOrSet(after: localMidnight, longitude: location.longitude, latitude: location.latitude, rising: false)
+                let sunrise = riseOrSet(after: localMidnight, rising: true, at: location)
+                let sunset = riseOrSet(after: localMidnight, rising: false, at: location)
                 return sunrise + 0.6 * (sunset - sunrise) - 9.5 / (24.0 * 60.0)
             case .odia:
                 return day + (22.2 - location.standardOffset) / 24.0
@@ -1231,6 +1231,12 @@ extension _CalendarFixedMonth {
                 let critical = day + (4.593 - location.standardOffset) / 24.0
                 return sign == 5 ? critical + (3.830 - 4.593) * 60.0 / (24.0 * 60.0) : critical
             }
+        }
+
+        // Sunrise or sunset after the local midnight of a day. Where the sun does not rise or set, 6:00 and 18:00 local time stand for them.
+        private static func riseOrSet(after localMidnight: Double, rising: Bool, at location: _CalendarLocation) -> Double {
+            let event = _CalendarEphemeris.riseOrSet(after: localMidnight, longitude: location.longitude, latitude: location.latitude, rising: rising)
+            return event != 0 ? event : localMidnight + (rising ? 0.25 : 0.75)
         }
 
         // The civil day that a sankranti starts.

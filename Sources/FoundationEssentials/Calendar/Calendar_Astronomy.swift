@@ -1218,14 +1218,15 @@ internal enum _CalendarEphemeris {
         if let nextEstimate, surelyBefore(nextEstimate, midnight: midnight, julianDay: julianDay, rising: rising) {
             return riseOrSet(midnight: midnight + 1.0, from: nextEstimate, longitude: longitude, latitude: latitude, rising: rising)
         }
+        var sameDay = 0.0
         if let estimate = riseOrSetEstimate(midnight: midnight, longitude: longitude, latitude: latitude, rising: rising), !surelyBefore(estimate, midnight: midnight, julianDay: julianDay, rising: rising) {
-            let sameDay = riseOrSet(midnight: midnight, from: estimate, longitude: longitude, latitude: latitude, rising: rising)
+            sameDay = riseOrSet(midnight: midnight, from: estimate, longitude: longitude, latitude: latitude, rising: rising)
             if sameDay > 0 && sameDay >= julianDay - 0.0001 { return sameDay }
         }
-        if let nextEstimate {
-            return riseOrSet(midnight: midnight + 1.0, from: nextEstimate, longitude: longitude, latitude: latitude, rising: rising)
-        }
-        return riseOrSet(midnight: midnight + 1.0, longitude: longitude, latitude: latitude, rising: rising)
+        let next = nextEstimate.map { riseOrSet(midnight: midnight + 1.0, from: $0, longitude: longitude, latitude: latitude, rising: rising) } ?? riseOrSet(midnight: midnight + 1.0, longitude: longitude, latitude: latitude, rising: rising)
+        // Near the date line the event of a UT date can count for the day before or the day after it. Then the next date gives an event over a day away, and the event between is one day from a value above.
+        if next - julianDay > 1.0 { return rising && sameDay > 0 ? sameDay + 1.0 : next - 1.0 }
+        return next
     }
 }
 
@@ -1241,9 +1242,10 @@ internal struct _CalendarLocation: Hashable, Sendable {
 extension _CalendarLocation {
     // The place for a time zone and a locale:
     // 1. The point of the time zone, when the table has one.
-    // 2. A zone without a point (an offset such as GMT+05:30, an alias such as US/Eastern, a link such as Asia/Kuwait). Then the first zone of the locale's country with its offset, else the country's point.
-    // 3. A zone of another country: the point of its continent, the part of the name before "/".
-    // 4. Else the fallback of the calendar.
+    // 2. A zone that the table holds without a point (a link such as Asia/Kuwait): the point of its country.
+    // 3. Another zone with a continent before "/" in its name: the point of that continent.
+    // 4. Any other zone (GMT+05:30, US/Eastern): the first zone of the locale's country with its offset, else the country's point.
+    // 5. Else the fallback of the calendar.
     init(timeZone: TimeZone, locale: Locale?, at date: Date, fallback: _CalendarLocation) {
         let identifier = timeZone.identifier
         let standardSeconds = timeZone.secondsFromGMT(for: date) - Int(timeZone.daylightSavingTimeOffset(for: date))
@@ -1254,7 +1256,7 @@ extension _CalendarLocation {
         var reader = BitReader()
         var countryPoint: (latitude: Int, longitude: Int)?
         var countryZone: (latitude: Int, longitude: Int)?
-        var foundWithoutPoint = false
+        var zoneCountry: (latitude: Int, longitude: Int)?
         for _ in 0..<Self.countryCount {
             let code = reader.read(10)
             let latitude = reader.read(21) - 900_000
@@ -1271,7 +1273,7 @@ extension _CalendarLocation {
                         self.init(latitude: Double(zoneLatitude - 5_450) / 100, longitude: Double(zoneLongitude) / 100, standardOffset: standardOffset)
                         return
                     }
-                    foundWithoutPoint = true
+                    zoneCountry = (latitude, longitude)
                 }
                 if code == regionCode && hasPoint && countryZone == nil && quarters * 900 == standardSeconds {
                     countryZone = (zoneLatitude - 5_450, zoneLongitude)
@@ -1294,7 +1296,9 @@ extension _CalendarLocation {
             }
         }
 
-        if let continent, !foundWithoutPoint {
+        if let zoneCountry {
+            self.init(latitude: Double(zoneCountry.latitude) / 10_000, longitude: Double(zoneCountry.longitude) / 10_000, standardOffset: standardOffset)
+        } else if let continent {
             self.init(latitude: Double(continent.latitude) / 100, longitude: Double(continent.longitude) / 100, standardOffset: standardOffset)
         } else if let countryZone {
             self.init(latitude: Double(countryZone.latitude) / 100, longitude: Double(countryZone.longitude) / 100, standardOffset: standardOffset)
@@ -1342,24 +1346,42 @@ extension _CalendarLocation {
     // Then each zone by population: name hash (24 bits), latitude × 100 plus 5,450 (14 bits, all ones without a point). Then longitude × 100 plus 18,000 (16 bits), offset in quarter hours plus 48 (7 bits).
     // At the end the number of continents (4 bits). For each one the hash of its name, latitude and longitude as for a zone (24, 14 and 16 bits).
     private static let bits: [UInt64] = [
-        0x3031E16145DD2004, 0x1480B7D4F9617B05, 0x3BB9991C48A16574, 0xEA4FB508E847BE23, 0xDA03562119C00018, 0x490A96C3FEE0914F, 0xEAD3C6D87EF11A13, 0xFD4EF74B102C4407,
-        0x1FA01D6959F6448C, 0x57D0190B6C410B95, 0x3D3385F7CD880843, 0xD06BF252B9ACF8E4, 0x8919E33087359E5A, 0xA7239949EB9E839C, 0x50B2A2B3A00ED378, 0x69A27A386052641A,
-        0x18CBCA23775410C8, 0xBC0000FFFC3B4CA8, 0xA01A4938E3D90A16, 0x1A4869558014ACFB, 0xA01143FA9329536C, 0xF7262231B89F7CB3, 0x8AC5D405AF135DBE, 0x88D68480BB967569,
-        0xD4F1971016814E99, 0xBEAD49B202EB6A87, 0x2FE41E72384E9D32, 0x18CED52B470AE46E, 0xC9E30A151CC102ED, 0x16EA448B14182145, 0xBE8FAAFB1673044B, 0x18D1DD4CD1EA6075,
-        0x9FDA8D7AA00E4C0E, 0x3A8F824C34B15181, 0x04852FFD6D07A228, 0xA0BACD6274F38C65, 0x141662B10B568548, 0x628231F681096A17, 0x6E503F6AE519E3C0, 0x148A0B1C51134DF8,
-        0xCED413B06335BF5C, 0x17395A25C4D398B1, 0xDF045B44B89A7310, 0x64B09A01DAC67D5E, 0xA5FEC49E08C0238D, 0x187E9FF8816F4C02, 0x5EB2F5A4EB44739A, 0x3A5A6B661D056DC9,
-        0x874B4FE47B2B0464, 0x90E969803FF0608C, 0x321D2D3F522F2C11, 0x4643A5A5B95AF582, 0x14A5E3DD8ADA5A30, 0xA02F975FCBBA0D28, 0xAC19C1B8E287D86E, 0x71C668D5785EFE81,
-        0x5C5C1757B2E84046, 0xFE84344B3096A38B, 0x2825BC184559DB12, 0x6DC28D3C54B25328, 0xFDB456C818B259E4, 0x9D94CE943C0000FF, 0x5FFCE1B07019E993, 0x94617DD4A2466581,
-        0xE16F617C16E41A88, 0x0F5355501AA64A6B, 0x5CC635A66CB43819, 0x1ABED85C6CA8A840, 0xD0716957956DC244, 0xAC170D906B72F8AE, 0xB0B40000FFFC7DE5, 0xDB701A1F05A3EB72,
-        0xBCB5C767A480781B, 0x7829241D889B0EDD, 0xAC16BC608A951B8C, 0xFF12E808191A00A2, 0xA5C056C8400000FF, 0x7C07263E6019A748, 0xFB632DD6D0446081, 0x717CAB6D117018D4,
-        0xFB521517D2DF3C5A, 0x0000FFFE22FB1C18, 0x18A5F6230032EA40, 0x3C58907BA7F1B214, 0xA01AD3F95BDC02ED, 0xF2D06EE157296AC9, 0xD99014C3131D4190, 0x8D00A430C35E466F,
-        0x61D49C1485109EB8, 0x950D03A00000FFFC, 0xFE9563B8183AD4D9, 0x9B8FF7073C0000FF, 0xFFFC20FF80181BFF, 0x812755EF0D3C0000, 0x6794C659016E13ED, 0x2CF298A86C1D1C29,
-        0x2299D9D6C8669385, 0x0EA749A06DE71620, 0x018208A5CB69E68A, 0x384BBF2E9856E349, 0x070934243BFA3234, 0x30E1295C75A1DB2D, 0x4D9C24A8934D6C4E, 0x7E238483F23339F3,
-        0x2C7A7091F25536CB, 0xC32F0E124B48911A, 0xD3A009C2438914DC, 0x5363E2384A2B236C, 0xB9A49FA60904E5A3, 0xB1E924B4C1236483, 0x74C9CB7B98247A95, 0x7B292C2C330482F3,
-        0xCF2CB59BDE607AFA, 0xE9F03E9D778C0F59, 0x9D26835B09A181E8, 0x3B2653E44D9E283A, 0xD44C4B62F7E18506, 0x18208A5CE1F134A0, 0x8178569A4459B390, 0x30473AC104685D21,
-        0x8608BB5740DEF4CA, 0x18C12EAAB4C7688D, 0xA1181F77646A47BF, 0x10C3016CEE7C3D0E, 0x91C0400A7531C6FF, 0xCD450808A67676CB, 0x55F9801791BA111C, 0x7741FFB851402C26,
-        0x7CB7A34026DDD01B, 0x9BC0274D384F9490, 0xDE6DDB328A8F9CD1, 0x86C99F8143939E97, 0x91E6077DC6F9E24B, 0x0C3A98840AEC3139, 0x310EDEAA0B86E986, 0x290D9744C2CA34B7,
-        0x458986B6917ED116, 0x00000000000088B8,
+        0x3031E16145DD2004, 0x1480B7D4F9617B05, 0x3BB9991C48A16574, 0xEA4FB508E847BE23,
+        0xDA03562119C00018, 0x490A96C3FEE0914F, 0xEAD3C6D87EF11A13, 0xFD4EF74B102C4407,
+        0x1FA01D6959F6448C, 0x57D0190B6C410B95, 0x3D3385F7CD880843, 0xD06BF252B9ACF8E4,
+        0x8919E33087359E5A, 0xA7239949EB9E839C, 0x50B2A2B3A00ED378, 0x69A27A386052642A,
+        0x0D344F471FFBB248, 0x031979446EEA8219, 0xD780001FFF876995, 0x740549271C7B2142,
+        0x4B590D2AB002959F, 0xB06921A556005F27, 0xCE80450FEA4CA54D, 0xFBDC9888C6E27DF2,
+        0xA62B175016BC4D76, 0x66235A1202EE59D5, 0x1F53C65C405A053A, 0xCAFAB526C80BADAA,
+        0xB8BF9079C8E13A74, 0xB4633B54AD1C2B91, 0x17278C285473040B, 0x2C5BA9122C506085,
+        0xD6FA3EABEC59CC11, 0x386347753347A981, 0x067F6A35EA803930, 0xA0EA3E0930D2C546,
+        0x941214BFF5B41E88, 0x2282EB3589D3CE31, 0x5C50598AC42D5A15, 0x018A08C7DA0425A8,
+        0xE1B940FDAB94678F, 0x7052282C71444D37, 0xC73B504EC18CD6FD, 0x405CE56897134E62,
+        0x7B7C116D12E269CC, 0x3592C268076B19F5, 0x0A97FB127823008E, 0x6861FA7FE205BD30,
+        0x257ACBD693AD11CE, 0x90E969AD987415B7, 0x321D2D3F91ECAC11, 0x4643A5A600FFC182,
+        0x08C874B4FD48BCB0, 0xC1190E9696E56BD6, 0xA052978F762B6968, 0xBA80BE5D7F2EE834,
+        0x06B0A706E38A1F61, 0x565B19A355E17BFA, 0x2338E3346ABC2E9E, 0xC5AE2E0BABD97420,
+        0x897F421A25984B51, 0x941412DE0C22ACED, 0xF236E1469E2A5929, 0x7FFEDA2B640C592C,
+        0xC9CECA674A1E0000, 0xC0AFFE70D8380CF4, 0x444A30BEEA512332, 0x35F0B7B0BE0B7215,
+        0xA6BE16F61A7683A5, 0x8190F5355501AA64, 0x8405CC635A66CB43, 0x2442ABED85C6CA8A,
+        0x36CD0716957956DC, 0xF15DA00001FFF8D1, 0xFBCB582E1B20D6E5, 0xD6E561680001FFF8,
+        0xF037B6E0543E0B47, 0x1EF871728ECF4900, 0xC3B76F2D71D9E920, 0x46E31E0A49076226,
+        0x8028AB05AF1822A5, 0x003FFFC4BA020646, 0x69D2297015B21000, 0x18205F01C98F9806,
+        0x06353ED8CB75B411, 0xCF169C5F2ADB445C, 0xC7063ED48545F4B7, 0xBA9000003FFF88BE,
+        0x6C8506297D88C00C, 0x00BB4F16241EE9FC, 0x5AB26806B4FE56F7, 0x50643CB41BB855CA,
+        0x919BF6640530C4C7, 0x27AE2340290C30D7, 0x3FFF187527052144, 0xB536654340E80000,
+        0x003FFFA558EE060E, 0x06FFE6E3FDC1CF00, 0x00003FFF083FE006, 0x84FB6049D57BC34F,
+        0x470A59E53196405B, 0xA4E14B3CA62A1B07, 0xC58808A67675B219, 0x79A283A9D2681B79,
+        0xB8D24060822972DA, 0x8C8D0E12EFCBA615, 0x76CB41C24D090EFE, 0x5B138C384A571D68,
+        0xCE7CD367092A24D3, 0x4DB2DF88E120FC8C, 0x24468B1E9C247C95, 0x453730CBC38492D2,
+        0xC8DB34E8027090E2, 0x3968D4D8F88E128A, 0xD920EE6927E98241, 0x1EA56C7A492D3048,
+        0x20BCDD3272DEE609, 0x1EBE9ECA4B0B0CC1, 0x03D673CB2D66F798, 0x607A3A7C0FA75DE3,
+        0x8A0EA749A0D6C268, 0x61418EC994F91367, 0x4D28351312D8BDF8, 0x6CE406082297387C,
+        0x1748605E15A69116, 0xBD328C11CEB0411A, 0xDA2361822ED5D037, 0x91EFC6304BAAAD31,
+        0x0F43A84607DDD91A, 0x71BFC430C05B3B9F, 0x9DB2E47010029D4C, 0x844733514202299D,
+        0x0B09957E6005E46E, 0x7406DDD07FEE1450, 0xE5241F2DE8D009B7, 0xE73466F009D34E13,
+        0xE7A5F79B76CCA2A3, 0x7892E1B267E050E4, 0x0C4E647981DF71BE, 0xBA61830EA62102BB,
+        0x8D2DCC43B7AA82E1, 0xB4458A4365D130B2, 0x222E116261ADA45F,
     ]
 }
 

@@ -103,14 +103,15 @@ With the sidereal sun and the critical times available, the calendar rules are s
 
 ## The place
 
-The critical times and the tithi at sunrise depend on sunrise, sunset and the local day, so every calendar instance has a `_CalendarLocation`: a latitude, a longitude (east positive) and the standard offset of its time zone. `_CalendarLocation(timeZone:locale:at:fallback:)` finds it in four steps:
+The critical times and the tithi at sunrise depend on sunrise, sunset and the local day, so every calendar instance has a `_CalendarLocation`: a latitude, a longitude (east positive) and the standard offset of its time zone. `_CalendarLocation(timeZone:locale:at:fallback:)` finds it in five steps:
 
-1. The **point of the time zone**, when the table has one. For example, `Asia/Kolkata` is Kolkata.
-2. A zone without a point (an offset such as `GMT+05:30`, an alias such as `US/Eastern`, or a link such as `Asia/Kuwait`): the first zone of the locale's country that has the same offset, else the point of the country.
-3. A zone of another country: the point of its continent, the part of the zone name before "/".
-4. Else the **fallback** of the calendar. For the Hindu calendars this is Ujjain (23.15 N, 75.7667 E, UTC+05:30), the traditional meridian of Indian astronomy.
+1. The **point of the time zone**, when the table has one. For example, `Asia/Kolkata` is Kolkata, and the old name `Asia/Calcutta` too.
+2. A zone that the table holds without a point (a link such as `Asia/Kuwait`): the point of its country.
+3. Another zone with a continent before "/" in its name: the point of that continent.
+4. Any other zone (an offset such as `GMT+05:30`, or an alias such as `US/Eastern`): the first zone of the locale's country that has the same offset, else the point of that country.
+5. Else the **fallback** of the calendar. For the Hindu calendars this is Ujjain (23.15 N, 75.7667 E, UTC+05:30), the traditional meridian of Indian astronomy.
 
-The table holds the 35 countries where the Hindu calendars are used or have large communities abroad, the zones of each country by population, and the continents. Zone names are stored as 24 bit hashes (FNV-1a), and all values are packed into bits, so the whole table takes 1,104 bytes. Other calendars that depend on a place can add their countries.
+The table holds the 35 countries where the Hindu calendars are used or have large communities abroad, the zones of each country by population, and the continents. Zone names are stored as 24 bit hashes (FNV-1a), and all values are packed into bits, so the whole table takes 1,144 bytes. Other calendars that depend on a place can add their countries.
 
 The **standard offset** is the offset of the time zone without summer time. The local day of a sankranti and the clock times of Odia and Bangla use it all year. In New York, a Bangla month in July still starts by the clock of standard time. The civil date of a `Date` is still Foundation's normal local date, with summer time, in the calendar's time zone.
 

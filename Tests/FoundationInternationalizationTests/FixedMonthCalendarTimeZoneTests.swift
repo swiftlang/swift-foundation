@@ -180,7 +180,7 @@ private struct FixedMonthCalendarTimeZoneTests {
 
     // MARK: Hindu solar calendars
 
-    // The location comes from the point of the time zone. Else from a zone of the locale's country with the same offset or the country's point, then the continent in the zone name, else Ujjain.
+    // The location is the point of the time zone or of its country, also for an old zone name. Else it comes from the continent in the zone name, then the locale's country, else Ujjain.
     @Test func hinduSolarLocationRule() throws {
         let cases: [(zone: TimeZone?, locale: String?, expected: (latitude: Double, longitude: Double, offset: Double))] = [
             (TimeZone(identifier: "Asia/Kolkata"), nil, (22.53, 88.37, 5.5)),
@@ -189,6 +189,9 @@ private struct FixedMonthCalendarTimeZoneTests {
             (TimeZone(secondsFromGMT: 19_800), "en_IN", (22.53, 88.37, 5.5)),
             (TimeZone(identifier: "US/Eastern"), "en_US", (40.71, -74.01, -5)),
             (TimeZone(identifier: "Asia/Kuwait"), "ar_KW", (29.3697, 47.9783, 3)),
+            (TimeZone(identifier: "Europe/Amsterdam"), "en_US", (52.374, 4.8897, 1)),
+            (TimeZone(identifier: "Asia/Kuala_Lumpur"), nil, (3.1412, 101.6865, 8)),
+            (TimeZone(identifier: "Asia/Calcutta"), nil, (22.53, 88.37, 5.5)),
             (TimeZone(identifier: "Europe/Madrid"), "en_US", (50, 15, 1)),
             (TimeZone(secondsFromGMT: 19_800), nil, (23.15, 75.7667, 5.5)),
         ]
@@ -215,6 +218,17 @@ private struct FixedMonthCalendarTimeZoneTests {
                 let components = calendar.dateComponents([.year, .month, .day], from: noon)
                 #expect([components.year, components.month, components.day] == expected, "\(identifier) \(timeZone.identifier)")
             }
+        }
+    }
+
+    // Where the sun does not set or rise on a day, 18:00 and 6:00 local time stand for sunset and sunrise.
+    @Test func hinduSolarWhereTheSunDoesNotSet() throws {
+        let inuvik = try #require(TimeZone(identifier: "America/Inuvik"))
+        for (identifier, expected) in [(Calendar.Identifier.tamil, [1947, 3]), (.malayalam, [1200, 11])] {
+            let calendar = Calendar(inner: _CalendarFixedMonth(identifier: identifier, timeZone: inuvik, locale: nil, firstWeekday: nil, minimumDaysInFirstWeek: nil, gregorianStartDate: nil))
+            // 19:00 UTC is 12:00 in Inuvik.
+            let components = calendar.dateComponents([.year, .month], from: Self.date(rataDie: _CalendarAstronomy.gregorianRataDie(2025, 6, 21), hour: 19))
+            #expect([components.year, components.month] == expected, "\(identifier)")
         }
     }
 
@@ -272,6 +286,15 @@ private struct HinduLunisolarCalendarPlaceTests {
                 #expect(Self.fields(calendar, noon) == expected, "\(day) \(timeZone.identifier)")
             }
         }
+    }
+
+    // Near the date line a sunrise comes close to the change of the UT date. Each day still takes the tithi at its own sunrise.
+    @Test func fijiNearTheDateLine() throws {
+        let fiji = try #require(TimeZone(identifier: "Pacific/Fiji"))
+        let calendar = Calendar(inner: _CalendarHinduLunisolar(identifier: .kannada, timeZone: fiji, locale: nil, firstWeekday: nil, minimumDaysInFirstWeek: nil, gregorianStartDate: nil))
+        // 00:00 UTC is 12:00 in Fiji.
+        let days = (16...18).map { Self.fields(calendar, Self.date(rataDie: _CalendarAstronomy.gregorianRataDie(2025, 9, $0), hour: 0))[3] }
+        #expect(days == [24, 25, 26])
     }
 
     // In New York the civil day follows summer time: 00:30 summer time is already the next day.
