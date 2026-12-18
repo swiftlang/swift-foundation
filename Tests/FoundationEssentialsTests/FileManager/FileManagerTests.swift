@@ -1332,7 +1332,7 @@ private struct FileManagerTests {
         }
     }
 
-    #if os(Android) || os(macOS)
+    #if !os(Windows) && !os(WASI) && !os(Emscripten)
     @Test func setGroupOwnerByName() async throws {
         try await FilePlayground {
             "file"
