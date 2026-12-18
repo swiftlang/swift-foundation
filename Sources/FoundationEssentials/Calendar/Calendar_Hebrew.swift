@@ -472,7 +472,7 @@ internal final class _CalendarHebrew: _CalendarProtocol, @unchecked Sendable {
             return _CalendarUtility.utcDate(fromRataDie: rataDie, secondsInDay: secondsInDay, in: resolvedTimeZone, repeatedTimePolicy: .former, skippedTimePolicy: .former)
         }
 
-        guard let yearValue = components.year else { return nil }
+        let yearValue = components.year ?? 1
         guard yearValue >= Int(Int32.min) && yearValue <= Int(Int32.max) else { return nil }
         let year = Int32(yearValue)
 
