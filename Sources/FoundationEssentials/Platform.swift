@@ -198,7 +198,13 @@ extension Platform {
     }
     
     static func gid(forName name: String) -> gid_t? {
-        withUserGroupBuffer(name, group(), sizeProperty: Int32(_SC_GETGR_R_SIZE_MAX), operation: _filemanager_shims_getgrnam_r) {
+        #if os(Android)
+        guard #available(Android 24, *) else {
+            // Before API 24, copy the ID from Bionic's thread-local group record.
+            return getgrnam(name)?.pointee.gr_gid
+        }
+        #endif
+        return withUserGroupBuffer(name, group(), sizeProperty: Int32(_SC_GETGR_R_SIZE_MAX), operation: getgrnam_r) {
             $0.gr_gid
         }
     }
@@ -227,7 +233,14 @@ extension Platform {
     }
     
     static func name(forGID gid: gid_t) -> String? {
-        withUserGroupBuffer(gid, group(), sizeProperty: Int32(_SC_GETGR_R_SIZE_MAX), operation: _filemanager_shims_getgrgid_r) {
+        #if os(Android)
+        guard #available(Android 24, *) else {
+            // Copy the name before another lookup reuses Bionic's thread-local storage.
+            guard let name = getgrgid(gid)?.pointee.gr_name else { return nil }
+            return String(cString: name)
+        }
+        #endif
+        return withUserGroupBuffer(gid, group(), sizeProperty: Int32(_SC_GETGR_R_SIZE_MAX), operation: getgrgid_r) {
             // Android's gr_name `char *`` is nullable when it should be non-null.
             // FIXME: avoid the coerce cast workaround once https://github.com/android/ndk/issues/2098 is fixed.
             let gr_name: UnsafeMutablePointer<CChar>? = $0.gr_name

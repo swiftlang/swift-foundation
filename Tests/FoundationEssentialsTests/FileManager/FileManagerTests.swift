@@ -1332,6 +1332,18 @@ private struct FileManagerTests {
         }
     }
 
+    #if os(Android)
+    @Test func androidGroupLookups() {
+        // API 23 reuses a thread-local record, so a second lookup must not change the first name.
+        let root = Platform.name(forGID: 0)
+        #expect(Platform.name(forGID: 1000) == "system")
+        #expect(root == "root")
+        #expect(Platform.gid(forName: "root") == 0)
+        #expect(Platform.gid(forName: "system") == 1000)
+        #expect(Platform.gid(forName: "nonexistent-group") == nil)
+    }
+    #endif
+
     #if !canImport(Darwin) || os(macOS)
     @Test func currentUserHomeDirectory() async throws {
         let userName = ProcessInfo.processInfo.userName
