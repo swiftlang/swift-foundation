@@ -85,12 +85,6 @@ enum BundleEntryType {
     static let directory: UInt8 = 4
     static let regular: UInt8 = 8
     static let link: UInt8 = 10
-#elseif os(WASI)
-    // wasi-libc defines these as function-like macros, which Swift cannot import
-    static let unknown = _platform_shims_DT_UNKNOWN()
-    static let directory = _platform_shims_DT_DIR()
-    static let regular = _platform_shims_DT_REG()
-    static let link = _platform_shims_DT_LNK()
 #else
     static let unknown = UInt8(DT_UNKNOWN)
     static let directory = UInt8(DT_DIR)
