@@ -105,7 +105,7 @@ private struct LocaleCanonicalIdentifierTests {
         ("in_ID", "id_ID"),
         ("ji", "yi"),
         ("jw", "jv"),
-        ("mo", "mo"),
+        ("mo", "ro"),
         ("tw", "ak"),
 
         // Deprecated RFC 3066 tags
@@ -122,16 +122,16 @@ private struct LocaleCanonicalIdentifierTests {
         ("sk_CS", "sk_SK"),
         ("sr_CS", "sr_RS"),
         ("sr_YU", "sr_RS"),
-        ("sh_HR", "hr_HR"),
-        ("sh_RS", "sr_RS"),
-        ("sh_YU", "sr_RS"),
-        ("sh_CS", "sr_RS"),
-        ("sh-YU", "sr-RS"),
-        ("sh-CS", "sr-RS"),
+        ("sh_HR", "sr-Latn_HR"),
+        ("sh_RS", "sr-Latn_RS"),
+        ("sh_YU", "sr-Latn_RS"),
+        ("sh_CS", "sr-Latn_RS"),
+        ("sh-YU", "sr-Latn-RS"),
+        ("sh-CS", "sr-Latn-RS"),
         ("sh_Latn_YU", "sr-Latn_RS"),
-        ("sh_US-YU", "sr_US-RS"),
-        ("sh_HR_YU", "hr_HR_YU"),
-        ("sh-US-HR", "sh-US-hr"),
+        ("sh_US-YU", "sr-Latn_US-RS"),
+        ("sh_HR_YU", "sr-Latn_HR_YU"),
+        ("sh-US-HR", "sr-Latn-US-hr"),
         ("sk_YU-CS", "sk_RS-SK"),
         ("sr_RS-CS", "sr_RS-RS"),
         ("en_US-UK", "en_US-GB"),
@@ -218,7 +218,7 @@ private struct LocaleCanonicalIdentifierTests {
         ("es-MX_AR", "es-MX_AR"),
 
         // Fuzzer tests
-        ("sh", "sh"),
+        ("sh", "sr-Latn"),
         ("-----------AAA------------------------------------------BB-------CC", "-----------aaa------------------------------------------BB-------cc"),
         // trailing "@" with empty keyword values is trimmed
         ("BRBBrrrrrrrrrrrrrrrrrrrrrrrrrrrtrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrtrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrBB@",

@@ -24,11 +24,6 @@ internal import os
 import System
 #endif
 
-#if ICU
-// ualoc_localizationsToUse
-internal import _FoundationICU
-#endif
-
 enum BundleLocale {    
     /// Return a string as it appears in the localizations, if it matches the input language in any form.
     /// For example, if the input language is `en`, and the array contains `English`, return `English`.
@@ -78,106 +73,6 @@ enum BundleLocale {
         
         // The language was not found in the array in any form
         return nil
-    }
-    
-    // Given a list of localizations (e.g., provided as argument to API, or present as .lproj directories), return an  array of localizations in preferred order. Returns `nil` if nothing is found.
-    static func fallbackLocalizations(forAvailableLocalizations availableLocalizations: [String], preferredLocalizations: [String]) -> [String]? {
-#if !ICU
-        // Without ICU, there is no fallback matching
-        return nil
-#else
-        /*
-         func ualoc_localizationsToUse(
-         _ preferredLanguages: UnsafePointer<UnsafePointer<CChar>?>!,
-         _ preferredLanguagesCount: Int32,
-         _ availableLocalizations: UnsafePointer<UnsafePointer<CChar>?>!,
-         _ availableLocalizationsCount: Int32,
-         _ localizationsToUse: UnsafeMutablePointer<UnsafePointer<CChar>?>!,
-         _ localizationsToUseCapacity: Int32,
-         _ status: UnsafeMutablePointer<UErrorCode>!
-         ) -> Int32
-         */
-        guard preferredLocalizations.count < Int32.max else { return nil }
-        guard availableLocalizations.count < Int32.max else { return nil }
-        
-        var preferredLocalizationsPointerPlaces = [Int]()
-        var preferredLanguagesBuffer = Data(capacity: availableLocalizations.count * Int(ULOC_FULLNAME_CAPACITY))
-        for language in preferredLocalizations {
-            preferredLocalizationsPointerPlaces.append(preferredLanguagesBuffer.count)
-            preferredLanguagesBuffer.append(contentsOf: language.utf8)
-            preferredLanguagesBuffer.append(contentsOf: CollectionOfOne(0)) // Null-terminate
-        }
-        
-        if preferredLanguagesBuffer.count > (Int32(preferredLocalizations.count) * ULOC_FULLNAME_CAPACITY) {
-            return nil
-        }
-        
-        var availableLocalizationsPointerPlaces = [Int]()
-        var availableLocalizationsBuffer = UniqueArray<UInt8>()
-        for language in availableLocalizations {
-            availableLocalizationsPointerPlaces.append(availableLocalizationsBuffer.count)
-            availableLocalizationsBuffer.append(copying: language.utf8)
-            availableLocalizationsBuffer.append(copying: CollectionOfOne(0)) // Null-terminate
-        }
-        
-        if availableLocalizationsBuffer.count > (Int32(availableLocalizations.count) * ULOC_FULLNAME_CAPACITY) {
-            return nil
-        }
-        
-        var results: [String]?
-        withUnsafeTemporaryAllocation(of: UnsafePointer<CChar>?.self, capacity: 512) { outputBuffer in            
-            preferredLanguagesBuffer.withUnsafeBytes { preferredRaw in
-                preferredRaw.withMemoryRebound(to: CChar.self) { preferredTyped in
-                    var preferredLanguagesPointers: [UnsafePointer<CChar>?] = preferredLocalizationsPointerPlaces.map {
-                        preferredTyped.baseAddress!.advanced(by: $0)
-                    }
-                    preferredLanguagesPointers.append(UnsafePointer<CChar>(bitPattern: 0))
-                    
-                    
-                    availableLocalizationsBuffer.span.withUnsafeBytes { availableRaw in
-                        availableRaw.withMemoryRebound(to: CChar.self) { availableTyped in
-                            var availableLanguagesPointers: [UnsafePointer<CChar>?] = availableLocalizationsPointerPlaces.map {
-                                availableTyped.baseAddress!.advanced(by: $0)
-                            }
-                            availableLanguagesPointers.append(UnsafePointer<CChar>(bitPattern: 0))
-                            
-                            
-                            // We can finally call ualoc_localizationsToUse
-                            
-                            
-                            var status: UErrorCode = U_ZERO_ERROR
-                            let numberOfResults = ualoc_localizationsToUse(
-                                preferredLanguagesPointers, Int32(preferredLocalizations.count),
-                                availableLanguagesPointers, Int32(availableLocalizations.count),
-                                outputBuffer.baseAddress, Int32(outputBuffer.count),
-                                &status)
-                            
-                            if status != U_ZERO_ERROR {
-                                return
-                            }
-                            
-                            // Build the result array here, because the pointer values given back to us are inside of our temporary allocation and are not valid beyond the end of the scope.
-                            results = []
-                            for i in 0..<numberOfResults {
-                                if let stringPointer = outputBuffer.baseAddress!.advanced(by: Int(i)).pointee {
-                                    results?.append(String(cString: stringPointer))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            
-            outputBuffer.deinitialize()
-        }
-        
-        // Don't return an empty array
-        guard let results, !results.isEmpty else {
-            return nil
-        }
-        
-        return results
-#endif
     }
     
     static func alternateNameForLangauge(_ language: String) -> String? {
@@ -312,22 +207,22 @@ enum BundleLocale {
         }
         
         if !mainBundleLanguages.isEmpty {
-            result = fallbackLocalizations(forAvailableLocalizations: searchLanguages, preferredLocalizations: mainBundleLanguages)
+            result = Locale.localizationsToUse(forAvailableLocalizations: searchLanguages, preferredLocalizations: mainBundleLanguages)
         }
         
         if result == nil {
             // If we didn't find the main bundle's preferred language, look at the users' prefs again and find the best one.
             if userLanguages.count > 0 {
-                result = fallbackLocalizations(forAvailableLocalizations: searchLanguages, preferredLocalizations: userLanguages)
+                result = Locale.localizationsToUse(forAvailableLocalizations: searchLanguages, preferredLocalizations: userLanguages)
             }
             
             // use development region and U.S. English as backstops
             if result == nil, let developmentLanguage {
-                result = fallbackLocalizations(forAvailableLocalizations: searchLanguages, preferredLocalizations: [developmentLanguage])
+                result = Locale.localizationsToUse(forAvailableLocalizations: searchLanguages, preferredLocalizations: [developmentLanguage])
             }
             
             if result == nil {
-                result = fallbackLocalizations(forAvailableLocalizations: searchLanguages, preferredLocalizations: ["en_US"])
+                result = Locale.localizationsToUse(forAvailableLocalizations: searchLanguages, preferredLocalizations: ["en_US"])
             }
         }
         

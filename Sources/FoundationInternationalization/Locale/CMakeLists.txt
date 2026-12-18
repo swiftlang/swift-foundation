@@ -16,6 +16,7 @@ target_include_directories(FoundationInternationalization PRIVATE .)
 target_sources(FoundationInternationalization PRIVATE
     Locale+CanonicalizedIdentifier.swift
     Locale+Components_ICU.swift
+    Locale+FallbackLocalizations.swift
     Locale+KeywordList.swift
     Locale_Bridge.swift
     Locale_CanonicalIdentifierTables.swift
