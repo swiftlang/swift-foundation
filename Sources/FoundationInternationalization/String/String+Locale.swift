@@ -40,11 +40,33 @@ extension String {
         return result
     }
 
+    // Turkish uppercasing adds its own dot to lowercase i. Skip one explicit dot in that context, even if a mark below the i comes first.
+    private var turkishUppercaseInput: String {
+        let scalars = unicodeScalars
+        var result = ""
+        var start = scalars.startIndex
+
+        for dot in scalars.indices where scalars[dot] == "\u{0307}" {
+            // A new base or another mark above ends the context for the dot.
+            let preceding = scalars[..<dot].last { scalar in
+                let combiningClass = scalar.properties.canonicalCombiningClass
+                return combiningClass == .notReordered || combiningClass == .above
+            }
+            guard preceding == "i" else { continue }
+            result.unicodeScalars.append(contentsOf: scalars[start..<dot])
+            start = scalars.index(after: dot)
+        }
+
+        guard start != scalars.startIndex else { return self }
+        result.unicodeScalars.append(contentsOf: scalars[start...])
+        return result
+    }
+
     func _uppercased(with locale: Locale?) -> String {
-        guard let casemap = ICU.CaseMap.caseMappingForLocale(locale?.identifier), let uppered = casemap.uppercase(self) else {
+        guard let casemap = ICU.CaseMap.caseMappingForLocale(locale?.identifier) else {
             return uppercased()
         }
-        return uppered
+        return casemap.uppercase(casemap.languageCode == .turkish ? turkishUppercaseInput : self) ?? uppercased()
     }
 }
 
