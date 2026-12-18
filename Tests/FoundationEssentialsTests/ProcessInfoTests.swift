@@ -27,6 +27,7 @@ import Darwin
 import Android
 #elseif canImport(CRT)
 import CRT
+import func WinSDK.SetEnvironmentVariableW
 #endif
 
 // Since we can't really mock system settings like OS name,
@@ -38,23 +39,24 @@ private struct ProcessInfoTests {
         #expect(!args.isEmpty, "arguments should not have been empty")
     }
 
-    @Test func environment() {
-#if os(Windows)
-        func setenv(_ key: String, _ value: String, _ overwrite: Int) -> Int32 {
-          assert(overwrite == 1)
-          guard !key.contains("=") else {
-              errno = EINVAL
-              return -1
-          }
-          return _putenv("\(key)=\(value)")
-        }
-#endif
+    @Test func environment() throws {
         let env = ProcessInfo.processInfo.environment
         #expect(!env.isEmpty, "environment should not have been empty")
-        
-        #expect(ProcessInfo.processInfo.environment["test"] == nil)
-        setenv("test", "worked", 1)
-        #expect(ProcessInfo.processInfo.environment["test"] == "worked")
+
+        let key = "SwiftFoundationTests_\(UUID().uuidString)"
+        let value = "Hello, 世界"
+        #if os(Windows)
+        // Set the value through the wide API so it does not depend on the active code page.
+        let name = Array(key.utf16) + [0]
+        let contents = Array(value.utf16) + [0]
+        let didSet = SetEnvironmentVariableW(name, contents)
+        try #require(didSet)
+        defer { _ = SetEnvironmentVariableW(name, nil) }
+        #else
+        try #require(setenv(key, value, 1) == 0)
+        defer { unsetenv(key) }
+        #endif
+        #expect(ProcessInfo.processInfo.environment[key] == value)
     }
 
     @Test func processIdentifier() {
