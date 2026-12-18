@@ -23,13 +23,6 @@
 #include <security.h>
 #endif
 
-#if TARGET_OS_WINDOWS
-#include <stdlib.h>
-static inline char** _platform_shims__environ(void) {
-    return _environ;
-}
-#endif
-
 #if defined(__FreeBSD__)
 #include <sys/sysctl.h>
 #endif
