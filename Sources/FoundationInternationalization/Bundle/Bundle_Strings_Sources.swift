@@ -70,6 +70,25 @@ struct StringsSource : ~Copyable {
     var preferStringsDictContent = true
     var locTableIgnoredForPreferredLanguage = false
     
+    var isReadFromLoctable: Bool {
+        stringsPath == nil && locTablePath != nil
+    }
+    
+    /// What reading the `.strings` file gave. `stringsData` is dropped when it is not mapped, so the result of the read is kept here.
+    enum StringsFileState {
+        case notRead
+        case empty
+        case hasContent
+        case unreadable
+    }
+    
+    var stringsFileState = StringsFileState.notRead
+    
+    /// True if there is a `.strings` file for the table that can be read and is not zero bytes long, whether or not it has any entries. A file of zero bytes is not a property list, and a file that cannot be read is no source.
+    var isReadFromStringsFile: Bool {
+        stringsPath != nil && stringsFileState != .empty && stringsFileState != .unreadable
+    }
+    
     // MARK: -
     
     init(tableName: String, localizationNames: [String]?) {
@@ -79,7 +98,7 @@ struct StringsSource : ~Copyable {
     }
     
     // For reinitializing self, until we can partially consume.
-    private init(tableName: String, localizationNames: [String]?, stringsPath: consuming FileSystemRepresentation?, stringsOrder: consuming ProductPlatformOrder?, stringsLang: String?, stringsData: consuming StringsTableData?, stringsDictPath: consuming FileSystemRepresentation?, stringsDictOrder: ProductPlatformOrder?, stringsDictLang: String?, stringsDictData: consuming StringsDictTableData?, locTablePath: consuming FileSystemRepresentation?, locTableData: consuming LocTableStringsTableData?, loctableStringsLang: String?, loctableStringsDictLang: String?, preferStringsDictContent: Bool, locTableIgnoredForPreferredLanguage: Bool) {
+    private init(tableName: String, localizationNames: [String]?, stringsPath: consuming FileSystemRepresentation?, stringsOrder: consuming ProductPlatformOrder?, stringsLang: String?, stringsData: consuming StringsTableData?, stringsDictPath: consuming FileSystemRepresentation?, stringsDictOrder: ProductPlatformOrder?, stringsDictLang: String?, stringsDictData: consuming StringsDictTableData?, locTablePath: consuming FileSystemRepresentation?, locTableData: consuming LocTableStringsTableData?, loctableStringsLang: String?, loctableStringsDictLang: String?, preferStringsDictContent: Bool, locTableIgnoredForPreferredLanguage: Bool, stringsFileState: StringsFileState) {
         self.tableName = tableName
         self.localizationNames = localizationNames
         self.stringsPath = stringsPath
@@ -96,6 +115,7 @@ struct StringsSource : ~Copyable {
         self.loctableStringsDictLang = loctableStringsDictLang
         self.preferStringsDictContent = preferStringsDictContent
         self.locTableIgnoredForPreferredLanguage = locTableIgnoredForPreferredLanguage
+        self.stringsFileState = stringsFileState
     }
     
     // MARK: -
@@ -249,7 +269,7 @@ struct StringsSource : ~Copyable {
             if useLocTableForStrings {
                 // If we're using the loctable, then clear out the fileURL we aren't using, and record the variant to read inside the loctable. `stringsLang` stays as the localization we resolved to.
                 // TODO: awaiting "Partial reinitialization of noncopyable values"
-                self = StringsSource(tableName: tableName, localizationNames: localizationNames, stringsPath: nil, stringsOrder: nil, stringsLang: stringsLang, stringsData: stringsData, stringsDictPath: stringsDictPath, stringsDictOrder: stringsDictOrder, stringsDictLang: stringsDictLang, stringsDictData: stringsDictData, locTablePath: locTablePath, locTableData: locTableData, loctableStringsLang: loctableStringsLang, loctableStringsDictLang: loctableStringsDictLang, preferStringsDictContent: preferStringsDictContent, locTableIgnoredForPreferredLanguage: locTableIgnoredForPreferredLanguage)
+                self = StringsSource(tableName: tableName, localizationNames: localizationNames, stringsPath: nil, stringsOrder: nil, stringsLang: stringsLang, stringsData: stringsData, stringsDictPath: stringsDictPath, stringsDictOrder: stringsDictOrder, stringsDictLang: stringsDictLang, stringsDictData: stringsDictData, locTablePath: locTablePath, locTableData: locTableData, loctableStringsLang: loctableStringsLang, loctableStringsDictLang: loctableStringsDictLang, preferStringsDictContent: preferStringsDictContent, locTableIgnoredForPreferredLanguage: locTableIgnoredForPreferredLanguage, stringsFileState: stringsFileState)
                 loctableStringsLang = stringsVariant
             }
         } else {
@@ -264,7 +284,7 @@ struct StringsSource : ~Copyable {
             
             if useLocTableForStringsDict {
                 // If we're using the loctable, then clear out the fileURL we aren't using, and record the variant to read inside the loctable.
-                self = StringsSource(tableName: tableName, localizationNames: localizationNames, stringsPath: stringsPath, stringsOrder: stringsOrder, stringsLang: stringsLang, stringsData: stringsData, stringsDictPath: nil, stringsDictOrder: nil, stringsDictLang: stringsDictLang, stringsDictData: stringsDictData, locTablePath: locTablePath, locTableData: locTableData, loctableStringsLang: loctableStringsLang, loctableStringsDictLang: loctableStringsDictLang, preferStringsDictContent: preferStringsDictContent, locTableIgnoredForPreferredLanguage: locTableIgnoredForPreferredLanguage)
+                self = StringsSource(tableName: tableName, localizationNames: localizationNames, stringsPath: stringsPath, stringsOrder: stringsOrder, stringsLang: stringsLang, stringsData: stringsData, stringsDictPath: nil, stringsDictOrder: nil, stringsDictLang: stringsDictLang, stringsDictData: stringsDictData, locTablePath: locTablePath, locTableData: locTableData, loctableStringsLang: loctableStringsLang, loctableStringsDictLang: loctableStringsDictLang, preferStringsDictContent: preferStringsDictContent, locTableIgnoredForPreferredLanguage: locTableIgnoredForPreferredLanguage, stringsFileState: stringsFileState)
                 loctableStringsDictLang = stringsDictVariant
             }
         } else {
@@ -272,7 +292,7 @@ struct StringsSource : ~Copyable {
         }
 
         if !useLocTableForStrings && !useLocTableForStringsDict {
-            self = StringsSource(tableName: tableName, localizationNames: localizationNames, stringsPath: stringsPath, stringsOrder: stringsOrder, stringsLang: stringsLang, stringsData: stringsData, stringsDictPath: stringsDictPath, stringsDictOrder: stringsDictOrder, stringsDictLang: stringsDictLang, stringsDictData: stringsDictData, locTablePath: locTablePath /* we keep the path but nil out the data */, locTableData: nil, loctableStringsLang: loctableStringsLang, loctableStringsDictLang: loctableStringsDictLang, preferStringsDictContent: preferStringsDictContent, locTableIgnoredForPreferredLanguage: locTableIgnoredForPreferredLanguage)
+            self = StringsSource(tableName: tableName, localizationNames: localizationNames, stringsPath: stringsPath, stringsOrder: stringsOrder, stringsLang: stringsLang, stringsData: stringsData, stringsDictPath: stringsDictPath, stringsDictOrder: stringsDictOrder, stringsDictLang: stringsDictLang, stringsDictData: stringsDictData, locTablePath: locTablePath /* we keep the path but nil out the data */, locTableData: nil, loctableStringsLang: loctableStringsLang, loctableStringsDictLang: loctableStringsDictLang, preferStringsDictContent: preferStringsDictContent, locTableIgnoredForPreferredLanguage: locTableIgnoredForPreferredLanguage, stringsFileState: stringsFileState)
         }
         
         if (stringsPath != nil && !useLocTableForStrings) || (stringsDictPath != nil && !useLocTableForStringsDict) {
@@ -297,7 +317,9 @@ struct StringsSource : ~Copyable {
                 do {
                     // `cacheMapping` decides whether to map, which reads backwards but matches `_CFBundleLoadNonLocTableData`: it passes its own `cacheMapping` as the `attemptToMap` argument of `_CFBundleCreateMappedOrLoadedPlistData`.
                     stringsData = try StringsTableData(at: stringsPath, map: cacheMapping, dataCache: &dataCache, tableName: tableName)
+                    stringsFileState = stringsData._borrowingMap { $0.data.data.isEmpty } == true ? .empty : .hasContent
                 } catch {
+                    stringsFileState = .unreadable
                     // Be sure to use unlocalized descriptions here, otherwise we will recursively enter Bundle
 #if canImport(os)
                     Logger(bundleStringsLog).error("Unable to load .strings file: \(bundle.path) / \(tableName): \(unlocalizedDescription(of: error))")

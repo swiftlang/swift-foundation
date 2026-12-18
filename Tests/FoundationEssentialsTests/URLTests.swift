@@ -3216,6 +3216,23 @@ private struct URLTests {
         #expect(URL(string: "a b:c[d]") == nil)
     }
 
+    @Test func invalidSchemeBeforeColon() throws {
+        // Without a "[", "]", or "@" first, a ":" in the first segment can't be part of a relative-ref.
+        let base = try #require(URL(string: "https://example.com/dir/"))
+        for string in ["ht!tp://example.com", "1.1.1.1:443", "ht_tp:path"] {
+            #expect(URL(string: string) == nil, "\(string)")
+            #expect(URL(string: string, relativeTo: base) == nil, "\(string)")
+            #expect(URL(string: string, encodingInvalidCharacters: false) == nil, "\(string)")
+        }
+
+        var url = try #require(URL(string: "./ht!tp://example.com", relativeTo: base))
+        #expect(url.absoluteString == "https://example.com/dir/ht!tp://example.com")
+
+        url = try #require(URL(string: "git@example.com:org/repo.git"))
+        #expect(url.absoluteString == "git@example.com:org/repo.git")
+        #expect(url.scheme == nil)
+    }
+
     @Test func emptySchemeCompatibility() throws {
         var url = try #require(URL(string: ":memory:"))
         #expect(url.scheme == "")
