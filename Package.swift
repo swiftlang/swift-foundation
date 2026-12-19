@@ -76,7 +76,7 @@ if let useLocalDepsEnv = Context.environment["SWIFTCI_USE_LOCAL_DEPS"], !useLoca
         ]
 } else {
     // These dependencies should match `update-checkout`
-    // See `update-checkout-config.json` for the `main` branch-scheme
+    // See `update-checkout-config.json` for the `release/6.5.x` branch-scheme
     dependencies += 
         [
             .package(
@@ -84,10 +84,10 @@ if let useLocalDepsEnv = Context.environment["SWIFTCI_USE_LOCAL_DEPS"], !useLoca
                 exact: "1.7.3"),
             .package(
                 url: "https://github.com/swiftlang/swift-syntax",
-                branch: "main"),
+                branch: "release/6.5.x"),
             .package(
                 url: "https://github.com/apple/swift-foundation-icu",
-                branch: "main")
+                branch: "release/6.5.x")
         ]
 }
 
