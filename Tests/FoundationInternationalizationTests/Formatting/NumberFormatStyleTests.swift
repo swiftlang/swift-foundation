@@ -780,6 +780,50 @@ private struct NumberFormatStyleTests {
         #expect(FloatingPointFormatStyle<Double>(locale: frFRLocale).notation(.printfScientific).precision(.significantDigits(3)).format(1234.5678) == "1,23E+03")
     }
 
+    @Test func signDisplayEdgeCases() {
+        let style = FloatingPointFormatStyle<Double>(locale: enUSLocale)
+
+        #expect(style.sign(strategy: .always()).format(.nan) == "+NaN")
+        #expect(style.sign(strategy: .always(includingZero: false)).format(.nan) == "NaN")
+        #expect(style.format(-.nan) == "-NaN")
+        #expect(style.sign(strategy: .always()).format(-.nan) == "-NaN")
+        #expect(style.sign(strategy: .always(includingZero: false)).format(-.nan) == "NaN")
+        #expect(style.sign(strategy: .never).format(-.nan) == "NaN")
+
+        // The sign comes from the value before a maximum integer length drops digits
+        let exceptZero = style.sign(strategy: .always(includingZero: false)).precision(.integerLength(...2))
+        #expect(exceptZero.format(1000) == "+0")
+        #expect(exceptZero.format(-1000) == "-0")
+        #expect(exceptZero.format(0) == "0")
+    }
+
+    @Test func scientificIntegerLength() {
+        let style = FloatingPointFormatStyle<Double>(locale: enUSLocale).notation(.scientific)
+        #expect(style.precision(.integerLength(3...)).format(12345) == "001.2345E4")
+        #expect(style.precision(.integerLength(2...2)).format(0.00123) == "01.23E-3")
+        // A carry from rounding moves to the next exponent and rounds again.
+        #expect(style.precision(.fractionLength(2)).format(99.96) == "1.00E2")
+        #expect(style.rounded(increment: 0.6).format(9.95) == "1.2E1")
+    }
+
+    @Test func localeSymbolsAndGrouping() {
+        func format(_ value: Double, _ identifier: String) -> String {
+            FloatingPointFormatStyle<Double>(locale: Locale(identifier: identifier)).format(value)
+        }
+
+        #expect(format(1234567, "hi") == "12,34,567")
+        #expect(format(1234.5, "es") == "1234,5")
+        #expect(format(12345.5, "es") == "12.345,5")
+        #expect(format(-1234.5, "sv") == "\u{2212}1\u{A0}234,5")
+
+        #expect(format(-1234.5, "ar_EG") == "\u{061C}-\u{0661}\u{066C}\u{0662}\u{0663}\u{0664}\u{066B}\u{0665}")
+        #expect(format(-1234.5, "en@numbers=arab") == "\u{061C}-\u{0661}\u{066C}\u{0662}\u{0663}\u{0664}\u{066B}\u{0665}")
+        #expect(format(-1234.5, "fa") == "\u{200E}\u{2212}\u{06F1}\u{066C}\u{06F2}\u{06F3}\u{06F4}\u{066B}\u{06F5}")
+        #expect(format(1234.5, "th@numbers=thai") == "\u{0E51},\u{0E52}\u{0E53}\u{0E54}.\u{0E55}")
+        #expect(format(-1234.5, "ar") == "\u{200E}-1,234.5")
+        #expect(format(1234.5, "ta@numbers=native") == "\u{0BE7},\u{0BE8}\u{0BE9}\u{0BEA}.\u{0BEB}")
+    }
+
     // ICU has an internal limit of 999 for individual parts (so we end up limiting the input to 998). Until we remove the ICU dependency (and can remove this artificial limit), validate that we at least clamp the provided value rather than dropping it
     @Test func clampToICUPartLimits() {
         let style = FloatingPointFormatStyle<Double>(locale: enUSLocale)
@@ -1800,6 +1844,12 @@ private struct NumberAttributedFormatStyleTests {
         #expect(currency.presentation(.fullName).attributed.format(value) ==
                        [("-", nil, .sign), ("3", .integer, nil), (",", .integer, .groupingSeparator), ("000", .integer, nil), (".", nil, .decimalSeparator), ("14", .fraction, nil), ("歐元", nil, .currency)].attributedString)
 
+    }
+
+    @Test func bidiMarkInSign() throws {
+        // Only the visible minus sign is the sign, not the Arabic letter mark before it
+        let style = IntegerFormatStyle<Int>(locale: Locale(identifier: "ar_EG"))
+        #expect(style.attributed.format(-12345) == [("\u{061C}", nil, nil), ("-", nil, .sign), ("\u{0661}\u{0662}", .integer, nil), ("\u{066C}", .integer, .groupingSeparator), ("\u{0663}\u{0664}\u{0665}", .integer, nil)].attributedString)
     }
 
     @Test func decimalStyle() throws {

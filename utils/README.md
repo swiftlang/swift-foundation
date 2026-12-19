@@ -25,9 +25,9 @@ DateFormatData.json, LocaleNumberData.json, ListFormatData.json
 DateFormatData.swift, LocaleNumberData.swift, LocaleIDData.swift, ListFormatData.swift
 ```
 
-Both the JSON files and the Swift files are in the repository, so you only run these scripts to change the data.
+Both the JSON files and the Swift files are in the repository. Run these scripts to change the data.
 
-### Update the JSON from CLDR
+### Update the data when there is a new version of CLDR
 
 Run `update-locale-data` when you move to new CLDR data. Set `CLDR_PATH` to the CLDR root, the directory that contains `common/main/` and `common/supplemental/`:
 
@@ -73,7 +73,7 @@ Each kind of data has a schema, an update tool (CLDR XML to JSON), a build tool 
 | Data | Files |
 |---|---|
 | Date names | `date-format-data-schema.swift`, `update-date-format-data-impl.swift`, `build-date-format-data-impl.swift`, `DateFormatLookup.swift` |
-| Numbering systems and number symbols | `locale-number-data-schema.swift`, `update-locale-number-data-impl.swift`, `build-locale-number-data-impl.swift`, `LocaleNumberLookup.swift` |
+| Numbering systems, number symbols, and decimal patterns | `locale-number-data-schema.swift`, `update-locale-number-data-impl.swift`, `number-pattern.swift`, `build-locale-number-data-impl.swift`, `LocaleNumberLookup.swift` |
 | List patterns | `list-format-data-schema.swift`, `update-list-format-data-impl.swift`, `build-list-format-data-impl.swift`, `ListFormatLookup.swift` |
 | Locale IDs and redirects | `build-locale-id-data-impl.swift`, `LocaleIDLookup.swift` |
 

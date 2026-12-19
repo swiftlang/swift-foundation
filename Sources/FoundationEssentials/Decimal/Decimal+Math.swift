@@ -258,7 +258,7 @@ extension Decimal {
         @inline(__always) get { -128 }
     }
 
-    internal enum _CalculationError: Error {
+    package enum _CalculationError: Error {
         case overflow
         case underflow
         case divideByZero
@@ -801,7 +801,7 @@ extension Decimal {
         return __normalize(large: &a, small: &b, diffExp: diffExp, roundingMode: roundingMode)
     }
 
-    internal mutating func compact() {
+    package mutating func compact() {
         if self._isCompact != 0 || self._length == 0 { return }
 
         var significand = self._significand
@@ -895,7 +895,7 @@ extension Decimal {
             roundingMode: roundingMode)
     }
 
-    internal func _round(
+    package func _round(
         scale: Int,
         roundingMode: RoundingMode
     ) throws(_CalculationError) -> Decimal {

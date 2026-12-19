@@ -63,6 +63,16 @@
     "zh_TW" : "zh_Hant_TW"
   },
   "cldrVersion" : "48",
+  "decimalPatternFields" : [
+    "primaryGroupingSize",
+    "secondaryGroupingSize",
+    "positivePrefix",
+    "positiveSuffix",
+    "negativePrefix",
+    "negativeSuffix",
+    "explicitPlusPrefix",
+    "explicitPlusSuffix"
+  ],
   "defaultScripts" : {
     "aaf" : "Mlym",
     "aao" : "Arab",
@@ -1138,4600 +1148,7490 @@
     "zzj" : "Hani"
   },
   "generatedFrom" : "CLDR 48",
-  "groupBlocks" : {
-    "symbols" : [
-      [
-        "-",
-        "؜-",
-        "‎-‎"
-      ],
-      [
-        "‎-",
-        "؜-",
-        "‎-‎"
-      ],
-      [
-        "-",
-        "‏-",
-        "‎-‎"
-      ],
-      [
-        "-",
-        "-",
-        "-"
-      ],
-      [
-        "−",
-        "؜-",
-        "‎-‎"
-      ],
-      [
-        "−",
-        "-",
-        "‎-‎"
-      ],
-      [
-        "‎−",
-        "؜-",
-        "‎−"
-      ],
-      [
-        "-",
-        "؜-",
-        "-"
-      ],
-      [
-        "−",
-        "؜−",
-        "‎−‎"
-      ],
-      [
-        "‎−",
-        "؜-",
-        "‎-‎"
-      ],
-      [
-        "-",
-        "-",
-        "‎-‎"
-      ]
+  "numberSystemDecimalPatternRowIndexes" : {
+    "acf" : 0,
+    "af" : 0,
+    "af_NA" : 0,
+    "af_ZA" : 0,
+    "agq" : 0,
+    "agq_CM" : 0,
+    "ain" : 0,
+    "ain_JP" : 0,
+    "ak" : 0,
+    "ak_GH" : 0,
+    "am" : 0,
+    "am_ET" : 0,
+    "apw" : 0,
+    "apw_US" : 0,
+    "ar" : 0,
+    "ar_001" : 0,
+    "ar_AE" : 0,
+    "ar_BH" : 0,
+    "ar_DJ" : 0,
+    "ar_DZ" : 0,
+    "ar_EG" : 0,
+    "ar_EH" : 0,
+    "ar_ER" : 0,
+    "ar_IL" : 0,
+    "ar_IQ" : 0,
+    "ar_JO" : 0,
+    "ar_KM" : 0,
+    "ar_KW" : 0,
+    "ar_LB" : 0,
+    "ar_LY" : 0,
+    "ar_MA" : 0,
+    "ar_MR" : 0,
+    "ar_OM" : 0,
+    "ar_PS" : 0,
+    "ar_QA" : 0,
+    "ar_SA" : 0,
+    "ar_SD" : 0,
+    "ar_SO" : 0,
+    "ar_SS" : 0,
+    "ar_SY" : 0,
+    "ar_TD" : 0,
+    "ar_TN" : 0,
+    "ar_YE" : 0,
+    "arn" : 0,
+    "arn_CL" : 0,
+    "as" : 1,
+    "as_IN" : 1,
+    "asa" : 0,
+    "asa_TZ" : 0,
+    "ast" : 0,
+    "ast_ES" : 0,
+    "az" : 2,
+    "az_Cyrl" : 0,
+    "az_Cyrl_AZ" : 0,
+    "az_Latn" : 2,
+    "az_Latn_AZ" : 2,
+    "ba" : 0,
+    "ba_RU" : 0,
+    "bas" : 0,
+    "bas_CM" : 0,
+    "be" : 0,
+    "be_BY" : 0,
+    "bem" : 0,
+    "bem_ZM" : 0,
+    "ber" : 0,
+    "ber_Latn" : 0,
+    "ber_Latn_MA" : 0,
+    "ber_Tfng" : 0,
+    "ber_Tfng_MA" : 0,
+    "bez" : 0,
+    "bez_TZ" : 0,
+    "bg" : 0,
+    "bg_BG" : 0,
+    "bgc" : 0,
+    "bgc_IN" : 0,
+    "bho" : 0,
+    "bho_IN" : 0,
+    "bla" : 0,
+    "blo" : 0,
+    "blo_BJ" : 0,
+    "bm" : 0,
+    "bm_ML" : 0,
+    "bn" : 1,
+    "bn_BD" : 1,
+    "bn_IN" : 1,
+    "bo" : 0,
+    "bo_CN" : 0,
+    "bo_IN" : 0,
+    "br" : 0,
+    "br_FR" : 0,
+    "brx" : 1,
+    "brx_IN" : 1,
+    "bs" : 0,
+    "bs_Cyrl" : 0,
+    "bs_Cyrl_BA" : 0,
+    "bs_Latn" : 0,
+    "bs_Latn_BA" : 0,
+    "bua" : 0,
+    "bua_RU" : 0,
+    "byn" : 0,
+    "byn_ER" : 0,
+    "ca" : 0,
+    "ca_AD" : 0,
+    "ca_ES" : 0,
+    "ca_FR" : 0,
+    "ca_IT" : 0,
+    "ccp" : 1,
+    "ccp_BD" : 1,
+    "ccp_IN" : 1,
+    "ce" : 0,
+    "ce_RU" : 0,
+    "ceb" : 0,
+    "ceb_PH" : 0,
+    "cgg" : 0,
+    "cgg_UG" : 0,
+    "cho" : 0,
+    "cho_US" : 0,
+    "chr" : 0,
+    "chr_US" : 0,
+    "cic" : 0,
+    "cic_US" : 0,
+    "ckb" : 0,
+    "ckb_IQ" : 0,
+    "ckb_IR" : 0,
+    "co" : 0,
+    "co_FR" : 0,
+    "com" : 0,
+    "cr" : 0,
+    "crj" : 0,
+    "crk" : 0,
+    "crl" : 0,
+    "crm" : 0,
+    "cs" : 0,
+    "cs_CZ" : 0,
+    "cst" : 0,
+    "csw" : 0,
+    "csw_CA" : 0,
+    "cv" : 0,
+    "cv_RU" : 0,
+    "cwd" : 0,
+    "cy" : 0,
+    "cy_GB" : 0,
+    "da" : 0,
+    "da_DK" : 0,
+    "da_GL" : 0,
+    "dav" : 0,
+    "dav_KE" : 0,
+    "de" : 0,
+    "de_AT" : 0,
+    "de_BE" : 0,
+    "de_CH" : 0,
+    "de_DE" : 0,
+    "de_IT" : 0,
+    "de_LI" : 0,
+    "de_LU" : 0,
+    "dje" : 0,
+    "dje_NE" : 0,
+    "doi" : 0,
+    "doi_IN" : 0,
+    "dsb" : 0,
+    "dsb_DE" : 0,
+    "dua" : 0,
+    "dua_CM" : 0,
+    "dv" : 0,
+    "dv_MV" : 0,
+    "dyo" : 0,
+    "dyo_SN" : 0,
+    "dz" : 1,
+    "dz_BT" : 1,
+    "ebu" : 0,
+    "ebu_KE" : 0,
+    "ee" : 0,
+    "ee_GH" : 0,
+    "ee_TG" : 0,
+    "el" : 0,
+    "el_CY" : 0,
+    "el_GR" : 0,
+    "en" : 0,
+    "en_001" : 0,
+    "en_150" : 0,
+    "en_AE" : 0,
+    "en_AG" : 0,
+    "en_AI" : 0,
+    "en_AL" : 0,
+    "en_AR" : 0,
+    "en_AS" : 0,
+    "en_AT" : 0,
+    "en_AU" : 0,
+    "en_BB" : 0,
+    "en_BD" : 1,
+    "en_BE" : 0,
+    "en_BG" : 0,
+    "en_BI" : 0,
+    "en_BM" : 0,
+    "en_BN" : 0,
+    "en_BR" : 0,
+    "en_BS" : 0,
+    "en_BW" : 0,
+    "en_BZ" : 0,
+    "en_CA" : 0,
+    "en_CC" : 0,
+    "en_CH" : 0,
+    "en_CK" : 0,
+    "en_CL" : 0,
+    "en_CM" : 0,
+    "en_CN" : 0,
+    "en_CO" : 0,
+    "en_CV" : 0,
+    "en_CX" : 0,
+    "en_CY" : 0,
+    "en_CZ" : 0,
+    "en_DE" : 0,
+    "en_DG" : 0,
+    "en_DK" : 0,
+    "en_DM" : 0,
+    "en_EE" : 0,
+    "en_ER" : 0,
+    "en_ES" : 0,
+    "en_FI" : 0,
+    "en_FJ" : 0,
+    "en_FK" : 0,
+    "en_FM" : 0,
+    "en_FR" : 0,
+    "en_GB" : 0,
+    "en_GD" : 0,
+    "en_GE" : 0,
+    "en_GG" : 0,
+    "en_GH" : 0,
+    "en_GI" : 0,
+    "en_GM" : 0,
+    "en_GR" : 0,
+    "en_GS" : 0,
+    "en_GU" : 0,
+    "en_GY" : 0,
+    "en_HK" : 0,
+    "en_HU" : 0,
+    "en_ID" : 0,
+    "en_IE" : 0,
+    "en_IL" : 0,
+    "en_IM" : 0,
+    "en_IN" : 1,
+    "en_IO" : 0,
+    "en_IT" : 0,
+    "en_JE" : 0,
+    "en_JM" : 0,
+    "en_JP" : 0,
+    "en_KE" : 0,
+    "en_KI" : 0,
+    "en_KN" : 0,
+    "en_KR" : 0,
+    "en_KY" : 0,
+    "en_LC" : 0,
+    "en_LR" : 0,
+    "en_LS" : 0,
+    "en_LT" : 0,
+    "en_LV" : 0,
+    "en_MG" : 0,
+    "en_MH" : 0,
+    "en_MM" : 0,
+    "en_MO" : 0,
+    "en_MP" : 0,
+    "en_MS" : 0,
+    "en_MT" : 0,
+    "en_MU" : 0,
+    "en_MV" : 0,
+    "en_MW" : 0,
+    "en_MX" : 0,
+    "en_MY" : 0,
+    "en_NA" : 0,
+    "en_NF" : 0,
+    "en_NG" : 0,
+    "en_NL" : 0,
+    "en_NO" : 0,
+    "en_NR" : 0,
+    "en_NU" : 0,
+    "en_NZ" : 0,
+    "en_PG" : 0,
+    "en_PH" : 0,
+    "en_PK" : 0,
+    "en_PL" : 0,
+    "en_PN" : 0,
+    "en_PR" : 0,
+    "en_PT" : 0,
+    "en_PW" : 0,
+    "en_RO" : 0,
+    "en_RU" : 0,
+    "en_RW" : 0,
+    "en_SA" : 0,
+    "en_SB" : 0,
+    "en_SC" : 0,
+    "en_SD" : 0,
+    "en_SE" : 0,
+    "en_SG" : 0,
+    "en_SH" : 0,
+    "en_SI" : 0,
+    "en_SK" : 0,
+    "en_SL" : 0,
+    "en_SS" : 0,
+    "en_SX" : 0,
+    "en_SZ" : 0,
+    "en_TC" : 0,
+    "en_TH" : 0,
+    "en_TK" : 0,
+    "en_TO" : 0,
+    "en_TR" : 0,
+    "en_TT" : 0,
+    "en_TV" : 0,
+    "en_TW" : 0,
+    "en_TZ" : 0,
+    "en_UA" : 0,
+    "en_UG" : 0,
+    "en_UM" : 0,
+    "en_US" : 0,
+    "en_US_POSIX" : 3,
+    "en_VC" : 0,
+    "en_VG" : 0,
+    "en_VI" : 0,
+    "en_VU" : 0,
+    "en_WS" : 0,
+    "en_ZA" : 0,
+    "en_ZM" : 0,
+    "en_ZW" : 0,
+    "eo" : 0,
+    "eo_001" : 0,
+    "es" : 0,
+    "es_419" : 0,
+    "es_AG" : 0,
+    "es_AR" : 0,
+    "es_BB" : 0,
+    "es_BM" : 0,
+    "es_BO" : 0,
+    "es_BQ" : 0,
+    "es_BR" : 0,
+    "es_BS" : 0,
+    "es_BZ" : 0,
+    "es_CA" : 0,
+    "es_CL" : 0,
+    "es_CO" : 0,
+    "es_CR" : 0,
+    "es_CU" : 0,
+    "es_CW" : 0,
+    "es_DM" : 0,
+    "es_DO" : 0,
+    "es_EA" : 0,
+    "es_EC" : 0,
+    "es_ES" : 0,
+    "es_GD" : 0,
+    "es_GQ" : 0,
+    "es_GT" : 0,
+    "es_GY" : 0,
+    "es_HN" : 0,
+    "es_HT" : 0,
+    "es_IC" : 0,
+    "es_KN" : 0,
+    "es_KY" : 0,
+    "es_LC" : 0,
+    "es_MX" : 0,
+    "es_NI" : 0,
+    "es_PA" : 0,
+    "es_PE" : 0,
+    "es_PH" : 0,
+    "es_PR" : 0,
+    "es_PY" : 0,
+    "es_SV" : 0,
+    "es_TC" : 0,
+    "es_TT" : 0,
+    "es_US" : 0,
+    "es_UY" : 0,
+    "es_VC" : 0,
+    "es_VE" : 0,
+    "es_VG" : 0,
+    "es_VI" : 0,
+    "et" : 0,
+    "et_EE" : 0,
+    "eu" : 0,
+    "eu_ES" : 0,
+    "ewo" : 0,
+    "ewo_CM" : 0,
+    "fa" : 0,
+    "fa_AF" : 0,
+    "fa_IR" : 0,
+    "ff" : 0,
+    "ff_Adlm" : 0,
+    "ff_Adlm_BF" : 0,
+    "ff_Adlm_CM" : 0,
+    "ff_Adlm_GH" : 0,
+    "ff_Adlm_GM" : 0,
+    "ff_Adlm_GN" : 0,
+    "ff_Adlm_GW" : 0,
+    "ff_Adlm_LR" : 0,
+    "ff_Adlm_MR" : 0,
+    "ff_Adlm_NE" : 0,
+    "ff_Adlm_NG" : 0,
+    "ff_Adlm_SL" : 0,
+    "ff_Adlm_SN" : 0,
+    "ff_Latn" : 0,
+    "ff_Latn_BF" : 0,
+    "ff_Latn_CM" : 0,
+    "ff_Latn_GH" : 0,
+    "ff_Latn_GM" : 0,
+    "ff_Latn_GN" : 0,
+    "ff_Latn_GW" : 0,
+    "ff_Latn_LR" : 0,
+    "ff_Latn_MR" : 0,
+    "ff_Latn_NE" : 0,
+    "ff_Latn_NG" : 0,
+    "ff_Latn_SL" : 0,
+    "ff_Latn_SN" : 0,
+    "fi" : 0,
+    "fi_FI" : 0,
+    "fil" : 0,
+    "fil_PH" : 0,
+    "fla" : 0,
+    "fo" : 0,
+    "fo_DK" : 0,
+    "fo_FO" : 0,
+    "fr" : 0,
+    "fr_BE" : 0,
+    "fr_BF" : 0,
+    "fr_BI" : 0,
+    "fr_BJ" : 0,
+    "fr_BL" : 0,
+    "fr_CA" : 0,
+    "fr_CD" : 0,
+    "fr_CF" : 0,
+    "fr_CG" : 0,
+    "fr_CH" : 0,
+    "fr_CI" : 0,
+    "fr_CM" : 0,
+    "fr_DJ" : 0,
+    "fr_DZ" : 0,
+    "fr_FR" : 0,
+    "fr_GA" : 0,
+    "fr_GF" : 0,
+    "fr_GN" : 0,
+    "fr_GP" : 0,
+    "fr_GQ" : 0,
+    "fr_HT" : 0,
+    "fr_KM" : 0,
+    "fr_LU" : 0,
+    "fr_MA" : 0,
+    "fr_MC" : 0,
+    "fr_MF" : 0,
+    "fr_MG" : 0,
+    "fr_ML" : 0,
+    "fr_MQ" : 0,
+    "fr_MR" : 0,
+    "fr_MU" : 0,
+    "fr_NC" : 0,
+    "fr_NE" : 0,
+    "fr_PF" : 0,
+    "fr_PM" : 0,
+    "fr_RE" : 0,
+    "fr_RW" : 0,
+    "fr_SC" : 0,
+    "fr_SN" : 0,
+    "fr_SY" : 0,
+    "fr_TD" : 0,
+    "fr_TG" : 0,
+    "fr_TN" : 0,
+    "fr_VU" : 0,
+    "fr_WF" : 0,
+    "fr_YT" : 0,
+    "fur" : 0,
+    "fur_IT" : 0,
+    "fy" : 0,
+    "fy_NL" : 0,
+    "ga" : 0,
+    "ga_GB" : 0,
+    "ga_IE" : 0,
+    "gaa" : 0,
+    "gaa_GH" : 0,
+    "gcf" : 0,
+    "gd" : 0,
+    "gd_GB" : 0,
+    "gl" : 0,
+    "gl_ES" : 0,
+    "gn" : 0,
+    "gn_PY" : 0,
+    "gsw" : 0,
+    "gsw_CH" : 0,
+    "gsw_FR" : 0,
+    "gsw_LI" : 0,
+    "gu" : 1,
+    "gu_IN" : 1,
+    "guz" : 0,
+    "guz_KE" : 0,
+    "gv" : 0,
+    "gv_IM" : 0,
+    "ha" : 0,
+    "ha_GH" : 0,
+    "ha_NE" : 0,
+    "ha_NG" : 0,
+    "haw" : 0,
+    "haw_US" : 0,
+    "hch" : 0,
+    "he" : 0,
+    "he_IL" : 0,
+    "hi" : 1,
+    "hi_IN" : 1,
+    "hi_Latn" : 1,
+    "hi_Latn_IN" : 1,
+    "hmn" : 0,
+    "hmn_CN" : 0,
+    "hr" : 0,
+    "hr_BA" : 0,
+    "hr_HR" : 0,
+    "hsb" : 0,
+    "hsb_DE" : 0,
+    "ht" : 0,
+    "ht_HT" : 0,
+    "hu" : 0,
+    "hu_HU" : 0,
+    "hy" : 0,
+    "hy_AM" : 0,
+    "ia" : 0,
+    "ia_001" : 0,
+    "id" : 0,
+    "id_ID" : 0,
+    "ie" : 0,
+    "ie_EE" : 0,
+    "ig" : 0,
+    "ig_NG" : 0,
+    "ii" : 0,
+    "ii_CN" : 0,
+    "inh" : 0,
+    "io" : 0,
+    "io_001" : 0,
+    "is" : 0,
+    "is_IS" : 0,
+    "isc" : 0,
+    "it" : 0,
+    "it_CH" : 0,
+    "it_IT" : 0,
+    "it_SM" : 0,
+    "it_VA" : 0,
+    "iu" : 0,
+    "iu_CA" : 0,
+    "ja" : 0,
+    "ja_JP" : 0,
+    "jbo" : 0,
+    "jbo_001" : 0,
+    "jgo" : 0,
+    "jgo_CM" : 0,
+    "jmc" : 0,
+    "jmc_TZ" : 0,
+    "jv" : 0,
+    "jv_ID" : 0,
+    "ka" : 0,
+    "ka_GE" : 0,
+    "kab" : 0,
+    "kab_DZ" : 0,
+    "kaj" : 0,
+    "kaj_NG" : 0,
+    "kam" : 0,
+    "kam_KE" : 0,
+    "kcg" : 0,
+    "kcg_NG" : 0,
+    "kde" : 0,
+    "kde_TZ" : 0,
+    "kea" : 0,
+    "kea_CV" : 0,
+    "kgp" : 0,
+    "kgp_BR" : 0,
+    "khq" : 0,
+    "khq_ML" : 0,
+    "ki" : 0,
+    "ki_KE" : 0,
+    "kio" : 0,
+    "kk" : 0,
+    "kk_Arab" : 0,
+    "kk_Arab_CN" : 0,
+    "kk_Cyrl" : 0,
+    "kk_Cyrl_KZ" : 0,
+    "kk_KZ" : 0,
+    "kkj" : 0,
+    "kkj_CM" : 0,
+    "kl" : 0,
+    "kl_GL" : 0,
+    "kln" : 0,
+    "kln_KE" : 0,
+    "km" : 0,
+    "km_KH" : 0,
+    "kn" : 1,
+    "kn_IN" : 1,
+    "ko" : 0,
+    "ko_CN" : 0,
+    "ko_KP" : 0,
+    "ko_KR" : 0,
+    "kok" : 1,
+    "kok_Deva" : 1,
+    "kok_Deva_IN" : 1,
+    "kok_Latn" : 1,
+    "kok_Latn_IN" : 1,
+    "kpe" : 0,
+    "kpe_GN" : 0,
+    "kpe_LR" : 0,
+    "ks" : 0,
+    "ks_Arab" : 0,
+    "ks_Arab_IN" : 0,
+    "ks_Aran_IN" : 0,
+    "ks_Deva" : 0,
+    "ks_Deva_IN" : 0,
+    "ksb" : 0,
+    "ksb_TZ" : 0,
+    "ksf" : 0,
+    "ksf_CM" : 0,
+    "ksh" : 0,
+    "ksh_DE" : 0,
+    "ku" : 0,
+    "ku_Latn" : 0,
+    "ku_Latn_IQ" : 0,
+    "ku_Latn_SY" : 0,
+    "ku_Latn_TR" : 0,
+    "ku_TR" : 0,
+    "kw" : 0,
+    "kw_GB" : 0,
+    "kxv" : 1,
+    "kxv_Deva" : 1,
+    "kxv_Deva_IN" : 1,
+    "kxv_Latn" : 1,
+    "kxv_Latn_IN" : 1,
+    "kxv_Orya" : 1,
+    "kxv_Orya_IN" : 1,
+    "kxv_Telu" : 1,
+    "kxv_Telu_IN" : 1,
+    "ky" : 0,
+    "ky_KG" : 0,
+    "lag" : 0,
+    "lag_TZ" : 0,
+    "lb" : 0,
+    "lb_LU" : 0,
+    "lg" : 0,
+    "lg_UG" : 0,
+    "lij" : 0,
+    "lij_IT" : 0,
+    "lkt" : 0,
+    "lkt_US" : 0,
+    "lmo" : 0,
+    "lmo_IT" : 0,
+    "ln" : 0,
+    "ln_AO" : 0,
+    "ln_CD" : 0,
+    "ln_CF" : 0,
+    "ln_CG" : 0,
+    "lo" : 0,
+    "lo_LA" : 0,
+    "lrc" : 0,
+    "lrc_IQ" : 0,
+    "lrc_IR" : 0,
+    "lt" : 0,
+    "lt_LT" : 0,
+    "lu" : 0,
+    "lu_CD" : 0,
+    "luo" : 0,
+    "luo_KE" : 0,
+    "lut" : 0,
+    "luy" : 0,
+    "luy_KE" : 0,
+    "lv" : 0,
+    "lv_LV" : 0,
+    "mai" : 0,
+    "mai_IN" : 0,
+    "mas" : 0,
+    "mas_KE" : 0,
+    "mas_TZ" : 0,
+    "mer" : 0,
+    "mer_KE" : 0,
+    "mfe" : 0,
+    "mfe_MU" : 0,
+    "mg" : 0,
+    "mg_MG" : 0,
+    "mgh" : 0,
+    "mgh_MZ" : 0,
+    "mgo" : 0,
+    "mgo_CM" : 0,
+    "mi" : 0,
+    "mi_NZ" : 0,
+    "mic" : 0,
+    "mic_CA" : 0,
+    "mid" : 0,
+    "mid_IQ" : 0,
+    "mk" : 0,
+    "mk_MK" : 0,
+    "ml" : 1,
+    "ml_IN" : 1,
+    "mn" : 0,
+    "mn_MN" : 0,
+    "mni" : 0,
+    "mni_Beng" : 0,
+    "mni_Beng_IN" : 0,
+    "mni_Mtei" : 0,
+    "mni_Mtei_IN" : 0,
+    "moh" : 0,
+    "moh_CA" : 0,
+    "mr" : 1,
+    "mr_IN" : 1,
+    "ms" : 0,
+    "ms_Arab" : 0,
+    "ms_Arab_BN" : 0,
+    "ms_Arab_MY" : 0,
+    "ms_BN" : 0,
+    "ms_ID" : 0,
+    "ms_MY" : 0,
+    "ms_SG" : 0,
+    "mt" : 0,
+    "mt_MT" : 0,
+    "mua" : 0,
+    "mua_CM" : 0,
+    "mus" : 0,
+    "mus_US" : 0,
+    "my" : 0,
+    "my_MM" : 0,
+    "myv" : 0,
+    "myv_RU" : 0,
+    "mzn" : 0,
+    "mzn_IR" : 0,
+    "naq" : 0,
+    "naq_NA" : 0,
+    "nb" : 0,
+    "nb_NO" : 0,
+    "nb_SJ" : 0,
+    "nd" : 0,
+    "nd_ZW" : 0,
+    "nds" : 0,
+    "nds_DE" : 0,
+    "nds_NL" : 0,
+    "ne" : 1,
+    "ne_IN" : 1,
+    "ne_NP" : 1,
+    "nez" : 0,
+    "nl" : 0,
+    "nl_AW" : 0,
+    "nl_BE" : 0,
+    "nl_BQ" : 0,
+    "nl_CW" : 0,
+    "nl_NL" : 0,
+    "nl_SR" : 0,
+    "nl_SX" : 0,
+    "nmg" : 0,
+    "nmg_CM" : 0,
+    "nn" : 0,
+    "nn_NO" : 0,
+    "nnh" : 0,
+    "nnh_CM" : 0,
+    "nnp" : 0,
+    "nnp_IN" : 0,
+    "no" : 0,
+    "nqo" : 0,
+    "nqo_GN" : 0,
+    "nr" : 0,
+    "nr_ZA" : 0,
+    "nso" : 0,
+    "nso_ZA" : 0,
+    "nus" : 0,
+    "nus_SS" : 0,
+    "nv" : 0,
+    "nv_US" : 0,
+    "ny" : 0,
+    "ny_MW" : 0,
+    "nyn" : 0,
+    "nyn_UG" : 0,
+    "oc" : 0,
+    "oc_ES" : 0,
+    "oc_FR" : 0,
+    "om" : 0,
+    "om_ET" : 0,
+    "om_KE" : 0,
+    "or" : 1,
+    "or_IN" : 1,
+    "os" : 0,
+    "os_GE" : 0,
+    "os_RU" : 0,
+    "osa" : 0,
+    "osa_US" : 0,
+    "pa" : 1,
+    "pa_Arab" : 0,
+    "pa_Arab_PK" : 0,
+    "pa_Aran_PK" : 0,
+    "pa_Guru" : 1,
+    "pa_Guru_IN" : 1,
+    "pcm" : 0,
+    "pcm_NG" : 0,
+    "pl" : 0,
+    "pl_PL" : 0,
+    "pms" : 0,
+    "pms_IT" : 0,
+    "pqm" : 0,
+    "pqm_CA" : 0,
+    "prg" : 0,
+    "prg_PL" : 0,
+    "ps" : 0,
+    "ps_AF" : 0,
+    "ps_PK" : 0,
+    "pt" : 0,
+    "pt_AO" : 0,
+    "pt_BR" : 0,
+    "pt_CH" : 0,
+    "pt_CV" : 0,
+    "pt_FR" : 0,
+    "pt_GQ" : 0,
+    "pt_GW" : 0,
+    "pt_LU" : 0,
+    "pt_MO" : 0,
+    "pt_MZ" : 0,
+    "pt_PT" : 0,
+    "pt_ST" : 0,
+    "pt_TL" : 0,
+    "qu" : 0,
+    "qu_BO" : 0,
+    "qu_EC" : 0,
+    "qu_PE" : 0,
+    "raj" : 0,
+    "raj_IN" : 0,
+    "rej" : 0,
+    "rej_ID" : 0,
+    "rej_Rjng" : 0,
+    "rej_Rjng_ID" : 0,
+    "rhg" : 0,
+    "rhg_Rohg" : 0,
+    "rhg_Rohg_BD" : 0,
+    "rhg_Rohg_MM" : 0,
+    "rm" : 0,
+    "rm_CH" : 0,
+    "rn" : 0,
+    "rn_BI" : 0,
+    "ro" : 0,
+    "ro_MD" : 0,
+    "ro_RO" : 0,
+    "rof" : 0,
+    "rof_TZ" : 0,
+    "root" : 0,
+    "ru" : 0,
+    "ru_BY" : 0,
+    "ru_KG" : 0,
+    "ru_KZ" : 0,
+    "ru_MD" : 0,
+    "ru_RU" : 0,
+    "ru_UA" : 0,
+    "rw" : 0,
+    "rw_RW" : 0,
+    "rwk" : 0,
+    "rwk_TZ" : 0,
+    "sa" : 1,
+    "sa_IN" : 1,
+    "sah" : 0,
+    "sah_RU" : 0,
+    "saq" : 0,
+    "saq_KE" : 0,
+    "sat" : 0,
+    "sat_Deva" : 0,
+    "sat_Deva_IN" : 0,
+    "sat_Olck" : 0,
+    "sat_Olck_IN" : 0,
+    "sbp" : 0,
+    "sbp_TZ" : 0,
+    "sc" : 0,
+    "sc_IT" : 0,
+    "scn" : 0,
+    "scn_IT" : 0,
+    "sd" : 0,
+    "sd_Arab" : 0,
+    "sd_Arab_PK" : 0,
+    "sd_Deva" : 0,
+    "sd_Deva_IN" : 0,
+    "se" : 0,
+    "se_FI" : 0,
+    "se_NO" : 0,
+    "se_SE" : 0,
+    "seh" : 0,
+    "seh_MZ" : 0,
+    "ses" : 0,
+    "ses_ML" : 0,
+    "sg" : 0,
+    "sg_CF" : 0,
+    "shi" : 0,
+    "shi_Latn" : 0,
+    "shi_Latn_MA" : 0,
+    "shi_Tfng" : 0,
+    "shi_Tfng_MA" : 0,
+    "shn" : 0,
+    "shn_MM" : 0,
+    "shn_TH" : 0,
+    "shp" : 0,
+    "si" : 0,
+    "si_LK" : 0,
+    "sjd" : 0,
+    "sje" : 0,
+    "sju" : 0,
+    "sk" : 0,
+    "sk_SK" : 0,
+    "sl" : 0,
+    "sl_SI" : 0,
+    "sm" : 0,
+    "sm_AS" : 0,
+    "sm_WS" : 0,
+    "smn" : 0,
+    "smn_FI" : 0,
+    "sn" : 0,
+    "sn_ZW" : 0,
+    "so" : 0,
+    "so_DJ" : 0,
+    "so_ET" : 0,
+    "so_KE" : 0,
+    "so_SO" : 0,
+    "sq" : 0,
+    "sq_AL" : 0,
+    "sq_MK" : 0,
+    "sq_XK" : 0,
+    "sr" : 0,
+    "sr_Cyrl" : 0,
+    "sr_Cyrl_BA" : 0,
+    "sr_Cyrl_ME" : 0,
+    "sr_Cyrl_RS" : 0,
+    "sr_Cyrl_XK" : 0,
+    "sr_Latn" : 0,
+    "sr_Latn_BA" : 0,
+    "sr_Latn_ME" : 0,
+    "sr_Latn_RS" : 0,
+    "sr_Latn_XK" : 0,
+    "srs" : 0,
+    "ss" : 0,
+    "ss_SZ" : 0,
+    "ss_ZA" : 0,
+    "st" : 0,
+    "st_LS" : 0,
+    "st_ZA" : 0,
+    "su" : 0,
+    "su_Latn" : 0,
+    "su_Latn_ID" : 0,
+    "sv" : 0,
+    "sv_AX" : 0,
+    "sv_FI" : 0,
+    "sv_SE" : 0,
+    "sw" : 0,
+    "sw_CD" : 0,
+    "sw_KE" : 0,
+    "sw_TZ" : 0,
+    "sw_UG" : 0,
+    "syr" : 4,
+    "syr_IQ" : 4,
+    "syr_SY" : 4,
+    "szl" : 0,
+    "szl_PL" : 0,
+    "ta" : 1,
+    "ta_IN" : 1,
+    "ta_LK" : 1,
+    "ta_MY" : 0,
+    "ta_SG" : 0,
+    "te" : 1,
+    "te_IN" : 1,
+    "teo" : 0,
+    "teo_KE" : 0,
+    "teo_UG" : 0,
+    "tg" : 0,
+    "tg_TJ" : 0,
+    "th" : 0,
+    "th_TH" : 0,
+    "ti" : 0,
+    "ti_ER" : 0,
+    "ti_ET" : 0,
+    "tig" : 0,
+    "tig_ER" : 0,
+    "tk" : 0,
+    "tk_TM" : 0,
+    "tn" : 0,
+    "tn_BW" : 0,
+    "tn_ZA" : 0,
+    "to" : 0,
+    "to_TO" : 0,
+    "tok" : 5,
+    "tok_001" : 5,
+    "tr" : 0,
+    "tr_CY" : 0,
+    "tr_TR" : 0,
+    "trv" : 0,
+    "trv_TW" : 0,
+    "ts" : 0,
+    "ts_ZA" : 0,
+    "tt" : 0,
+    "tt_RU" : 0,
+    "twq" : 0,
+    "twq_NE" : 0,
+    "tyv" : 0,
+    "tyv_RU" : 0,
+    "tzm" : 0,
+    "tzm_MA" : 0,
+    "ug" : 0,
+    "ug_CN" : 0,
+    "uk" : 0,
+    "uk_UA" : 0,
+    "ur" : 1,
+    "ur_Arab" : 1,
+    "ur_Arab_IN" : 1,
+    "ur_Arab_PK" : 1,
+    "ur_Aran_PK" : 1,
+    "uz" : 0,
+    "uz_Arab" : 0,
+    "uz_Arab_AF" : 0,
+    "uz_Cyrl" : 0,
+    "uz_Cyrl_UZ" : 0,
+    "uz_Latn" : 0,
+    "uz_Latn_UZ" : 0,
+    "vai" : 0,
+    "vai_Latn" : 0,
+    "vai_Latn_LR" : 0,
+    "vai_Vaii" : 0,
+    "vai_Vaii_LR" : 0,
+    "ve" : 0,
+    "ve_ZA" : 0,
+    "vec" : 0,
+    "vec_IT" : 0,
+    "vi" : 0,
+    "vi_VN" : 0,
+    "vmw" : 0,
+    "vmw_MZ" : 0,
+    "vun" : 0,
+    "vun_TZ" : 0,
+    "wa" : 0,
+    "wa_BE" : 0,
+    "wae" : 0,
+    "wae_CH" : 0,
+    "wal" : 0,
+    "wal_ET" : 0,
+    "wo" : 0,
+    "wo_SN" : 0,
+    "xh" : 0,
+    "xh_ZA" : 0,
+    "xnr" : 1,
+    "xnr_IN" : 1,
+    "xog" : 0,
+    "xog_UG" : 0,
+    "yav" : 0,
+    "yav_CM" : 0,
+    "yi" : 0,
+    "yi_UA" : 0,
+    "yo" : 0,
+    "yo_BJ" : 0,
+    "yo_NG" : 0,
+    "yrl" : 0,
+    "yrl_BR" : 0,
+    "yrl_CO" : 0,
+    "yrl_VE" : 0,
+    "yue" : 0,
+    "yue_Hans" : 0,
+    "yue_Hans_CN" : 0,
+    "yue_Hant" : 0,
+    "yue_Hant_CN" : 0,
+    "yue_Hant_HK" : 0,
+    "yue_Hant_MO" : 0,
+    "za" : 0,
+    "za_CN" : 0,
+    "zgh" : 0,
+    "zgh_MA" : 0,
+    "zh" : 0,
+    "zh_Hans" : 0,
+    "zh_Hans_CN" : 0,
+    "zh_Hans_HK" : 0,
+    "zh_Hans_JP" : 0,
+    "zh_Hans_MO" : 0,
+    "zh_Hans_MY" : 0,
+    "zh_Hans_SG" : 0,
+    "zh_Hant" : 0,
+    "zh_Hant_CN" : 0,
+    "zh_Hant_HK" : 0,
+    "zh_Hant_JP" : 0,
+    "zh_Hant_MO" : 0,
+    "zh_Hant_MY" : 0,
+    "zh_Hant_TW" : 0,
+    "zu" : 0,
+    "zu_ZA" : 0
+  },
+  "numberSystemDecimalPatternRows" : [
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
     ],
-    "systems" : [
-      [
-        "latn",
-        "latn",
-        "latn",
-        "latn"
-      ],
-      [
-        "latn",
-        "latn",
-        "ethi",
-        "latn"
-      ],
-      [
-        "latn",
-        "arab",
-        "arab",
-        "latn"
-      ],
-      [
-        "arab",
-        "arab",
-        "arab",
-        "arab"
-      ],
-      [
-        "beng",
-        "beng",
-        "beng",
-        "beng"
-      ],
-      [
-        "deva",
-        "latn",
-        "latn",
-        "deva"
-      ],
-      [
-        "latn",
-        "beng",
-        "beng",
-        "latn"
-      ],
-      [
-        "latn",
-        "tibt",
-        "tibt",
-        "latn"
-      ],
-      [
-        "latn",
-        "deva",
-        "deva",
-        "latn"
-      ],
-      [
-        "cakm",
-        "cakm",
-        "cakm",
-        "cakm"
-      ],
-      [
-        "tibt",
-        "tibt",
-        "tibt",
-        "tibt"
-      ],
-      [
-        "latn",
-        "latn",
-        "grek",
-        "latn"
-      ],
-      [
-        "arabext",
-        "arabext",
-        "arabext",
-        "arabext"
-      ],
-      [
-        "adlm",
-        "adlm",
-        "adlm",
-        "adlm"
-      ],
-      [
-        "latn",
-        "gujr",
-        "gujr",
-        "latn"
-      ],
-      [
-        "latn",
-        "latn",
-        "hebr",
-        "latn"
-      ],
-      [
-        "latn",
-        "latn",
-        "armn",
-        "latn"
-      ],
-      [
-        "latn",
-        "latn",
-        "jpan",
-        "jpanfin"
-      ],
-      [
-        "latn",
-        "java",
-        "java",
-        "latn"
-      ],
-      [
-        "latn",
-        "latn",
-        "geor",
-        "latn"
-      ],
-      [
-        "latn",
-        "khmr",
-        "khmr",
-        "latn"
-      ],
-      [
-        "latn",
-        "knda",
-        "knda",
-        "latn"
-      ],
-      [
-        "latn",
-        "orya",
-        "orya",
-        "latn"
-      ],
-      [
-        "latn",
-        "telu",
-        "telu",
-        "latn"
-      ],
-      [
-        "latn",
-        "laoo",
-        "laoo",
-        "latn"
-      ],
-      [
-        "latn",
-        "mlym",
-        "mlym",
-        "latn"
-      ],
-      [
-        "beng",
-        "latn",
-        "latn",
-        "beng"
-      ],
-      [
-        "mtei",
-        "latn",
-        "latn",
-        "mtei"
-      ],
-      [
-        "mymr",
-        "mymr",
-        "mymr",
-        "mymr"
-      ],
-      [
-        "deva",
-        "deva",
-        "deva",
-        "deva"
-      ],
-      [
-        "nkoo",
-        "nkoo",
-        "nkoo",
-        "nkoo"
-      ],
-      [
-        "latn",
-        "guru",
-        "guru",
-        "latn"
-      ],
-      [
-        "olck",
-        "latn",
-        "latn",
-        "olck"
-      ],
-      [
-        "latn",
-        "tamldec",
-        "taml",
-        "latn"
-      ],
-      [
-        "latn",
-        "thai",
-        "thai",
-        "latn"
-      ],
-      [
-        "latn",
-        "arabext",
-        "arabext",
-        "latn"
-      ],
-      [
-        "latn",
-        "vaii",
-        "vaii",
-        "latn"
-      ],
-      [
-        "latn",
-        "hanidec",
-        "hant",
-        "hantfin"
-      ],
-      [
-        "latn",
-        "hanidec",
-        "hans",
-        "hansfin"
-      ]
-    ]
-  },
-  "groupSlots" : {
-    "symbols" : [
-      "latn|minusSign",
-      "arab|minusSign",
-      "arabext|minusSign"
+    [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
     ],
-    "systems" : [
-      "default",
-      "native",
-      "traditional",
-      "finance"
+    [
+      0,
+      0,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    [
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    [
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5
     ]
+  ],
+  "numberSystemDecimalPatterns" : [
+    [
+      "3",
+      "3",
+      null,
+      null,
+      "\u0001",
+      null,
+      "\u0002",
+      null
+    ],
+    [
+      "3",
+      "2",
+      null,
+      null,
+      "\u0001",
+      null,
+      "\u0002",
+      null
+    ],
+    [
+      "0",
+      "0",
+      "standart onluq kəsr",
+      null,
+      "\u0001standart onluq kəsr",
+      null,
+      "\u0002standart onluq kəsr",
+      null
+    ],
+    [
+      "0",
+      "0",
+      null,
+      null,
+      "\u0001",
+      null,
+      "\u0002",
+      null
+    ],
+    [
+      "3",
+      "3",
+      null,
+      null,
+      null,
+      "\u0001",
+      null,
+      "\u0002"
+    ],
+    [
+      "2",
+      "2",
+      null,
+      null,
+      "\u0001",
+      null,
+      "\u0002",
+      null
+    ]
+  ],
+  "numberSystemSymbolRowIndexes" : {
+    "acf" : 0,
+    "af" : 1,
+    "af_NA" : 1,
+    "af_ZA" : 1,
+    "agq" : 1,
+    "agq_CM" : 1,
+    "ain" : 0,
+    "ain_JP" : 0,
+    "ak" : 0,
+    "ak_GH" : 0,
+    "am" : 2,
+    "am_ET" : 2,
+    "apw" : 0,
+    "apw_US" : 0,
+    "ar" : 3,
+    "ar_001" : 3,
+    "ar_AE" : 3,
+    "ar_BH" : 3,
+    "ar_DJ" : 3,
+    "ar_DZ" : 4,
+    "ar_EG" : 3,
+    "ar_EH" : 3,
+    "ar_ER" : 3,
+    "ar_IL" : 3,
+    "ar_IQ" : 3,
+    "ar_JO" : 3,
+    "ar_KM" : 3,
+    "ar_KW" : 3,
+    "ar_LB" : 3,
+    "ar_LY" : 4,
+    "ar_MA" : 4,
+    "ar_MR" : 4,
+    "ar_OM" : 3,
+    "ar_PS" : 3,
+    "ar_QA" : 3,
+    "ar_SA" : 5,
+    "ar_SD" : 3,
+    "ar_SO" : 5,
+    "ar_SS" : 3,
+    "ar_SY" : 3,
+    "ar_TD" : 3,
+    "ar_TN" : 4,
+    "ar_YE" : 3,
+    "arn" : 0,
+    "arn_CL" : 0,
+    "as" : 0,
+    "as_IN" : 0,
+    "asa" : 0,
+    "asa_TZ" : 0,
+    "ast" : 6,
+    "ast_ES" : 6,
+    "az" : 7,
+    "az_Cyrl" : 8,
+    "az_Cyrl_AZ" : 8,
+    "az_Latn" : 7,
+    "az_Latn_AZ" : 7,
+    "ba" : 9,
+    "ba_RU" : 9,
+    "bas" : 1,
+    "bas_CM" : 1,
+    "be" : 1,
+    "be_BY" : 1,
+    "bem" : 0,
+    "bem_ZM" : 0,
+    "ber" : 0,
+    "ber_Latn" : 0,
+    "ber_Latn_MA" : 0,
+    "ber_Tfng" : 0,
+    "ber_Tfng_MA" : 0,
+    "bez" : 0,
+    "bez_TZ" : 0,
+    "bg" : 1,
+    "bg_BG" : 1,
+    "bgc" : 0,
+    "bgc_IN" : 0,
+    "bho" : 0,
+    "bho_IN" : 0,
+    "bla" : 0,
+    "blo" : 1,
+    "blo_BJ" : 1,
+    "bm" : 0,
+    "bm_ML" : 0,
+    "bn" : 0,
+    "bn_BD" : 0,
+    "bn_IN" : 0,
+    "bo" : 10,
+    "bo_CN" : 10,
+    "bo_IN" : 10,
+    "br" : 1,
+    "br_FR" : 1,
+    "brx" : 0,
+    "brx_IN" : 0,
+    "bs" : 8,
+    "bs_Cyrl" : 8,
+    "bs_Cyrl_BA" : 8,
+    "bs_Latn" : 8,
+    "bs_Latn_BA" : 8,
+    "bua" : 1,
+    "bua_RU" : 1,
+    "byn" : 0,
+    "byn_ER" : 0,
+    "ca" : 8,
+    "ca_AD" : 8,
+    "ca_ES" : 8,
+    "ca_FR" : 8,
+    "ca_IT" : 8,
+    "ccp" : 0,
+    "ccp_BD" : 0,
+    "ccp_IN" : 0,
+    "ce" : 11,
+    "ce_RU" : 11,
+    "ceb" : 0,
+    "ceb_PH" : 0,
+    "cgg" : 0,
+    "cgg_UG" : 0,
+    "cho" : 0,
+    "cho_US" : 0,
+    "chr" : 0,
+    "chr_US" : 0,
+    "cic" : 0,
+    "cic_US" : 0,
+    "ckb" : 12,
+    "ckb_IQ" : 12,
+    "ckb_IR" : 12,
+    "co" : 0,
+    "co_FR" : 0,
+    "com" : 0,
+    "cr" : 0,
+    "crj" : 0,
+    "crk" : 0,
+    "crl" : 0,
+    "crm" : 0,
+    "cs" : 1,
+    "cs_CZ" : 1,
+    "cst" : 0,
+    "csw" : 0,
+    "csw_CA" : 0,
+    "cv" : 13,
+    "cv_RU" : 13,
+    "cwd" : 0,
+    "cy" : 0,
+    "cy_GB" : 0,
+    "da" : 8,
+    "da_DK" : 8,
+    "da_GL" : 8,
+    "dav" : 0,
+    "dav_KE" : 0,
+    "de" : 8,
+    "de_AT" : 1,
+    "de_BE" : 8,
+    "de_CH" : 14,
+    "de_DE" : 8,
+    "de_IT" : 8,
+    "de_LI" : 14,
+    "de_LU" : 8,
+    "dje" : 9,
+    "dje_NE" : 9,
+    "doi" : 0,
+    "doi_IN" : 0,
+    "dsb" : 8,
+    "dsb_DE" : 8,
+    "dua" : 1,
+    "dua_CM" : 1,
+    "dv" : 0,
+    "dv_MV" : 0,
+    "dyo" : 1,
+    "dyo_SN" : 1,
+    "dz" : 15,
+    "dz_BT" : 15,
+    "ebu" : 0,
+    "ebu_KE" : 0,
+    "ee" : 16,
+    "ee_GH" : 16,
+    "ee_TG" : 16,
+    "el" : 17,
+    "el_CY" : 17,
+    "el_GR" : 17,
+    "en" : 0,
+    "en_001" : 0,
+    "en_150" : 0,
+    "en_AE" : 0,
+    "en_AG" : 0,
+    "en_AI" : 0,
+    "en_AL" : 1,
+    "en_AR" : 8,
+    "en_AS" : 0,
+    "en_AT" : 8,
+    "en_AU" : 18,
+    "en_BB" : 0,
+    "en_BD" : 0,
+    "en_BE" : 8,
+    "en_BG" : 1,
+    "en_BI" : 0,
+    "en_BM" : 0,
+    "en_BN" : 0,
+    "en_BR" : 8,
+    "en_BS" : 0,
+    "en_BW" : 0,
+    "en_BZ" : 0,
+    "en_CA" : 0,
+    "en_CC" : 0,
+    "en_CH" : 14,
+    "en_CK" : 0,
+    "en_CL" : 8,
+    "en_CM" : 0,
+    "en_CN" : 0,
+    "en_CO" : 8,
+    "en_CV" : 1,
+    "en_CX" : 0,
+    "en_CY" : 0,
+    "en_CZ" : 1,
+    "en_DE" : 8,
+    "en_DG" : 0,
+    "en_DK" : 8,
+    "en_DM" : 0,
+    "en_EE" : 1,
+    "en_ER" : 0,
+    "en_ES" : 8,
+    "en_FI" : 1,
+    "en_FJ" : 0,
+    "en_FK" : 0,
+    "en_FM" : 0,
+    "en_FR" : 19,
+    "en_GB" : 0,
+    "en_GD" : 0,
+    "en_GE" : 19,
+    "en_GG" : 0,
+    "en_GH" : 0,
+    "en_GI" : 0,
+    "en_GM" : 0,
+    "en_GR" : 8,
+    "en_GS" : 0,
+    "en_GU" : 0,
+    "en_GY" : 0,
+    "en_HK" : 0,
+    "en_HU" : 1,
+    "en_ID" : 8,
+    "en_IE" : 0,
+    "en_IL" : 0,
+    "en_IM" : 0,
+    "en_IN" : 0,
+    "en_IO" : 0,
+    "en_IT" : 8,
+    "en_JE" : 0,
+    "en_JM" : 0,
+    "en_JP" : 0,
+    "en_KE" : 0,
+    "en_KI" : 0,
+    "en_KN" : 0,
+    "en_KR" : 0,
+    "en_KY" : 0,
+    "en_LC" : 0,
+    "en_LR" : 0,
+    "en_LS" : 0,
+    "en_LT" : 1,
+    "en_LV" : 1,
+    "en_MG" : 0,
+    "en_MH" : 0,
+    "en_MM" : 0,
+    "en_MO" : 0,
+    "en_MP" : 0,
+    "en_MS" : 0,
+    "en_MT" : 0,
+    "en_MU" : 0,
+    "en_MV" : 0,
+    "en_MW" : 0,
+    "en_MX" : 0,
+    "en_MY" : 0,
+    "en_NA" : 0,
+    "en_NF" : 0,
+    "en_NG" : 0,
+    "en_NL" : 8,
+    "en_NO" : 1,
+    "en_NR" : 0,
+    "en_NU" : 0,
+    "en_NZ" : 0,
+    "en_PG" : 0,
+    "en_PH" : 0,
+    "en_PK" : 0,
+    "en_PL" : 8,
+    "en_PN" : 0,
+    "en_PR" : 0,
+    "en_PT" : 1,
+    "en_PW" : 0,
+    "en_RO" : 8,
+    "en_RU" : 1,
+    "en_RW" : 0,
+    "en_SA" : 0,
+    "en_SB" : 0,
+    "en_SC" : 0,
+    "en_SD" : 0,
+    "en_SE" : 20,
+    "en_SG" : 0,
+    "en_SH" : 0,
+    "en_SI" : 17,
+    "en_SK" : 21,
+    "en_SL" : 0,
+    "en_SS" : 0,
+    "en_SX" : 0,
+    "en_SZ" : 0,
+    "en_TC" : 0,
+    "en_TH" : 0,
+    "en_TK" : 0,
+    "en_TO" : 0,
+    "en_TR" : 8,
+    "en_TT" : 0,
+    "en_TV" : 0,
+    "en_TW" : 0,
+    "en_TZ" : 0,
+    "en_UA" : 1,
+    "en_UG" : 0,
+    "en_UM" : 0,
+    "en_US" : 0,
+    "en_US_POSIX" : 22,
+    "en_VC" : 0,
+    "en_VG" : 0,
+    "en_VI" : 0,
+    "en_VU" : 0,
+    "en_WS" : 0,
+    "en_ZA" : 1,
+    "en_ZM" : 0,
+    "en_ZW" : 0,
+    "eo" : 19,
+    "eo_001" : 19,
+    "es" : 8,
+    "es_419" : 0,
+    "es_AG" : 0,
+    "es_AR" : 8,
+    "es_BB" : 0,
+    "es_BM" : 0,
+    "es_BO" : 8,
+    "es_BQ" : 8,
+    "es_BR" : 0,
+    "es_BS" : 0,
+    "es_BZ" : 0,
+    "es_CA" : 0,
+    "es_CL" : 8,
+    "es_CO" : 8,
+    "es_CR" : 8,
+    "es_CU" : 0,
+    "es_CW" : 8,
+    "es_DM" : 0,
+    "es_DO" : 0,
+    "es_EA" : 8,
+    "es_EC" : 8,
+    "es_ES" : 8,
+    "es_GD" : 0,
+    "es_GQ" : 8,
+    "es_GT" : 0,
+    "es_GY" : 0,
+    "es_HN" : 0,
+    "es_HT" : 19,
+    "es_IC" : 8,
+    "es_KN" : 0,
+    "es_KY" : 0,
+    "es_LC" : 0,
+    "es_MX" : 0,
+    "es_NI" : 0,
+    "es_PA" : 0,
+    "es_PE" : 0,
+    "es_PH" : 8,
+    "es_PR" : 0,
+    "es_PY" : 8,
+    "es_SV" : 0,
+    "es_TC" : 0,
+    "es_TT" : 0,
+    "es_US" : 0,
+    "es_UY" : 8,
+    "es_VC" : 0,
+    "es_VE" : 8,
+    "es_VG" : 0,
+    "es_VI" : 0,
+    "et" : 23,
+    "et_EE" : 23,
+    "eu" : 24,
+    "eu_ES" : 24,
+    "ewo" : 1,
+    "ewo_CM" : 1,
+    "fa" : 25,
+    "fa_AF" : 25,
+    "fa_IR" : 25,
+    "ff" : 1,
+    "ff_Adlm" : 26,
+    "ff_Adlm_BF" : 26,
+    "ff_Adlm_CM" : 26,
+    "ff_Adlm_GH" : 26,
+    "ff_Adlm_GM" : 26,
+    "ff_Adlm_GN" : 26,
+    "ff_Adlm_GW" : 26,
+    "ff_Adlm_LR" : 26,
+    "ff_Adlm_MR" : 26,
+    "ff_Adlm_NE" : 26,
+    "ff_Adlm_NG" : 26,
+    "ff_Adlm_SL" : 26,
+    "ff_Adlm_SN" : 26,
+    "ff_Latn" : 1,
+    "ff_Latn_BF" : 1,
+    "ff_Latn_CM" : 1,
+    "ff_Latn_GH" : 1,
+    "ff_Latn_GM" : 1,
+    "ff_Latn_GN" : 1,
+    "ff_Latn_GW" : 1,
+    "ff_Latn_LR" : 1,
+    "ff_Latn_MR" : 1,
+    "ff_Latn_NE" : 1,
+    "ff_Latn_NG" : 1,
+    "ff_Latn_SL" : 1,
+    "ff_Latn_SN" : 1,
+    "fi" : 27,
+    "fi_FI" : 27,
+    "fil" : 0,
+    "fil_PH" : 0,
+    "fla" : 0,
+    "fo" : 28,
+    "fo_DK" : 28,
+    "fo_FO" : 28,
+    "fr" : 29,
+    "fr_BE" : 29,
+    "fr_BF" : 29,
+    "fr_BI" : 29,
+    "fr_BJ" : 29,
+    "fr_BL" : 29,
+    "fr_CA" : 30,
+    "fr_CD" : 29,
+    "fr_CF" : 29,
+    "fr_CG" : 29,
+    "fr_CH" : 31,
+    "fr_CI" : 29,
+    "fr_CM" : 29,
+    "fr_DJ" : 29,
+    "fr_DZ" : 29,
+    "fr_FR" : 29,
+    "fr_GA" : 29,
+    "fr_GF" : 29,
+    "fr_GN" : 29,
+    "fr_GP" : 29,
+    "fr_GQ" : 29,
+    "fr_HT" : 29,
+    "fr_KM" : 29,
+    "fr_LU" : 32,
+    "fr_MA" : 32,
+    "fr_MC" : 29,
+    "fr_MF" : 29,
+    "fr_MG" : 29,
+    "fr_ML" : 29,
+    "fr_MQ" : 29,
+    "fr_MR" : 29,
+    "fr_MU" : 29,
+    "fr_NC" : 29,
+    "fr_NE" : 29,
+    "fr_PF" : 29,
+    "fr_PM" : 29,
+    "fr_RE" : 29,
+    "fr_RW" : 29,
+    "fr_SC" : 29,
+    "fr_SN" : 29,
+    "fr_SY" : 29,
+    "fr_TD" : 29,
+    "fr_TG" : 29,
+    "fr_TN" : 29,
+    "fr_VU" : 29,
+    "fr_WF" : 29,
+    "fr_YT" : 29,
+    "fur" : 8,
+    "fur_IT" : 8,
+    "fy" : 8,
+    "fy_NL" : 8,
+    "ga" : 33,
+    "ga_GB" : 33,
+    "ga_IE" : 33,
+    "gaa" : 0,
+    "gaa_GH" : 0,
+    "gcf" : 0,
+    "gd" : 34,
+    "gd_GB" : 34,
+    "gl" : 8,
+    "gl_ES" : 8,
+    "gn" : 0,
+    "gn_PY" : 0,
+    "gsw" : 35,
+    "gsw_CH" : 35,
+    "gsw_FR" : 35,
+    "gsw_LI" : 35,
+    "gu" : 0,
+    "gu_IN" : 0,
+    "guz" : 0,
+    "guz_KE" : 0,
+    "gv" : 0,
+    "gv_IM" : 0,
+    "ha" : 36,
+    "ha_GH" : 36,
+    "ha_NE" : 36,
+    "ha_NG" : 36,
+    "haw" : 0,
+    "haw_US" : 0,
+    "hch" : 0,
+    "he" : 37,
+    "he_IL" : 37,
+    "hi" : 0,
+    "hi_IN" : 0,
+    "hi_Latn" : 0,
+    "hi_Latn_IN" : 0,
+    "hmn" : 0,
+    "hmn_CN" : 0,
+    "hr" : 28,
+    "hr_BA" : 28,
+    "hr_HR" : 28,
+    "hsb" : 8,
+    "hsb_DE" : 8,
+    "ht" : 30,
+    "ht_HT" : 30,
+    "hu" : 1,
+    "hu_HU" : 1,
+    "hy" : 38,
+    "hy_AM" : 38,
+    "ia" : 8,
+    "ia_001" : 8,
+    "id" : 8,
+    "id_ID" : 8,
+    "ie" : 1,
+    "ie_EE" : 1,
+    "ig" : 39,
+    "ig_NG" : 39,
+    "ii" : 0,
+    "ii_CN" : 0,
+    "inh" : 0,
+    "io" : 0,
+    "io_001" : 0,
+    "is" : 8,
+    "is_IS" : 8,
+    "isc" : 0,
+    "it" : 8,
+    "it_CH" : 14,
+    "it_IT" : 8,
+    "it_SM" : 8,
+    "it_VA" : 8,
+    "iu" : 0,
+    "iu_CA" : 0,
+    "ja" : 0,
+    "ja_JP" : 0,
+    "jbo" : 0,
+    "jbo_001" : 0,
+    "jgo" : 8,
+    "jgo_CM" : 8,
+    "jmc" : 0,
+    "jmc_TZ" : 0,
+    "jv" : 8,
+    "jv_ID" : 8,
+    "ka" : 40,
+    "ka_GE" : 40,
+    "kab" : 1,
+    "kab_DZ" : 1,
+    "kaj" : 0,
+    "kaj_NG" : 0,
+    "kam" : 0,
+    "kam_KE" : 0,
+    "kcg" : 0,
+    "kcg_NG" : 0,
+    "kde" : 0,
+    "kde_TZ" : 0,
+    "kea" : 1,
+    "kea_CV" : 1,
+    "kgp" : 8,
+    "kgp_BR" : 8,
+    "khq" : 9,
+    "khq_ML" : 9,
+    "ki" : 0,
+    "ki_KE" : 0,
+    "kio" : 0,
+    "kk" : 41,
+    "kk_Arab" : 42,
+    "kk_Arab_CN" : 42,
+    "kk_Cyrl" : 41,
+    "kk_Cyrl_KZ" : 41,
+    "kk_KZ" : 41,
+    "kkj" : 8,
+    "kkj_CM" : 8,
+    "kl" : 8,
+    "kl_GL" : 8,
+    "kln" : 0,
+    "kln_KE" : 0,
+    "km" : 43,
+    "km_KH" : 43,
+    "kn" : 0,
+    "kn_IN" : 0,
+    "ko" : 44,
+    "ko_CN" : 44,
+    "ko_KP" : 44,
+    "ko_KR" : 44,
+    "kok" : 45,
+    "kok_Deva" : 45,
+    "kok_Deva_IN" : 45,
+    "kok_Latn" : 0,
+    "kok_Latn_IN" : 0,
+    "kpe" : 0,
+    "kpe_GN" : 0,
+    "kpe_LR" : 0,
+    "ks" : 46,
+    "ks_Arab" : 46,
+    "ks_Arab_IN" : 46,
+    "ks_Aran_IN" : 46,
+    "ks_Deva" : 0,
+    "ks_Deva_IN" : 0,
+    "ksb" : 0,
+    "ksb_TZ" : 0,
+    "ksf" : 1,
+    "ksf_CM" : 1,
+    "ksh" : 23,
+    "ksh_DE" : 23,
+    "ku" : 8,
+    "ku_Latn" : 8,
+    "ku_Latn_IQ" : 8,
+    "ku_Latn_SY" : 8,
+    "ku_Latn_TR" : 8,
+    "ku_TR" : 8,
+    "kw" : 0,
+    "kw_GB" : 0,
+    "kxv" : 0,
+    "kxv_Deva" : 0,
+    "kxv_Deva_IN" : 0,
+    "kxv_Latn" : 0,
+    "kxv_Latn_IN" : 0,
+    "kxv_Orya" : 0,
+    "kxv_Orya_IN" : 0,
+    "kxv_Telu" : 0,
+    "kxv_Telu_IN" : 0,
+    "ky" : 47,
+    "ky_KG" : 47,
+    "lag" : 0,
+    "lag_TZ" : 0,
+    "lb" : 8,
+    "lb_LU" : 8,
+    "lg" : 0,
+    "lg_UG" : 0,
+    "lij" : 8,
+    "lij_IT" : 8,
+    "lkt" : 0,
+    "lkt_US" : 0,
+    "lmo" : 48,
+    "lmo_IT" : 48,
+    "ln" : 8,
+    "ln_AO" : 8,
+    "ln_CD" : 8,
+    "ln_CF" : 8,
+    "ln_CG" : 8,
+    "lo" : 49,
+    "lo_LA" : 49,
+    "lrc" : 0,
+    "lrc_IQ" : 0,
+    "lrc_IR" : 0,
+    "lt" : 23,
+    "lt_LT" : 23,
+    "lu" : 8,
+    "lu_CD" : 8,
+    "luo" : 0,
+    "luo_KE" : 0,
+    "lut" : 0,
+    "luy" : 0,
+    "luy_KE" : 0,
+    "lv" : 50,
+    "lv_LV" : 50,
+    "mai" : 0,
+    "mai_IN" : 0,
+    "mas" : 0,
+    "mas_KE" : 0,
+    "mas_TZ" : 0,
+    "mer" : 0,
+    "mer_KE" : 0,
+    "mfe" : 9,
+    "mfe_MU" : 9,
+    "mg" : 0,
+    "mg_MG" : 0,
+    "mgh" : 8,
+    "mgh_MZ" : 8,
+    "mgo" : 0,
+    "mgo_CM" : 0,
+    "mi" : 0,
+    "mi_NZ" : 0,
+    "mic" : 0,
+    "mic_CA" : 0,
+    "mid" : 0,
+    "mid_IQ" : 0,
+    "mk" : 8,
+    "mk_MK" : 8,
+    "ml" : 0,
+    "ml_IN" : 0,
+    "mn" : 51,
+    "mn_MN" : 51,
+    "mni" : 0,
+    "mni_Beng" : 0,
+    "mni_Beng_IN" : 0,
+    "mni_Mtei" : 0,
+    "mni_Mtei_IN" : 0,
+    "moh" : 0,
+    "moh_CA" : 0,
+    "mr" : 0,
+    "mr_IN" : 0,
+    "ms" : 52,
+    "ms_Arab" : 0,
+    "ms_Arab_BN" : 8,
+    "ms_Arab_MY" : 0,
+    "ms_BN" : 53,
+    "ms_ID" : 53,
+    "ms_MY" : 52,
+    "ms_SG" : 52,
+    "mt" : 0,
+    "mt_MT" : 0,
+    "mua" : 8,
+    "mua_CM" : 8,
+    "mus" : 0,
+    "mus_US" : 0,
+    "my" : 54,
+    "my_MM" : 54,
+    "myv" : 0,
+    "myv_RU" : 0,
+    "mzn" : 0,
+    "mzn_IR" : 0,
+    "naq" : 0,
+    "naq_NA" : 0,
+    "nb" : 55,
+    "nb_NO" : 55,
+    "nb_SJ" : 55,
+    "nd" : 0,
+    "nd_ZW" : 0,
+    "nds" : 8,
+    "nds_DE" : 8,
+    "nds_NL" : 8,
+    "ne" : 0,
+    "ne_IN" : 0,
+    "ne_NP" : 0,
+    "nez" : 0,
+    "nl" : 8,
+    "nl_AW" : 8,
+    "nl_BE" : 8,
+    "nl_BQ" : 8,
+    "nl_CW" : 8,
+    "nl_NL" : 8,
+    "nl_SR" : 8,
+    "nl_SX" : 8,
+    "nmg" : 1,
+    "nmg_CM" : 1,
+    "nn" : 55,
+    "nn_NO" : 55,
+    "nnh" : 8,
+    "nnh_CM" : 8,
+    "nnp" : 0,
+    "nnp_IN" : 0,
+    "no" : 55,
+    "nqo" : 46,
+    "nqo_GN" : 46,
+    "nr" : 1,
+    "nr_ZA" : 1,
+    "nso" : 0,
+    "nso_ZA" : 0,
+    "nus" : 0,
+    "nus_SS" : 0,
+    "nv" : 0,
+    "nv_US" : 0,
+    "ny" : 0,
+    "ny_MW" : 0,
+    "nyn" : 0,
+    "nyn_UG" : 0,
+    "oc" : 1,
+    "oc_ES" : 56,
+    "oc_FR" : 1,
+    "om" : 0,
+    "om_ET" : 0,
+    "om_KE" : 0,
+    "or" : 0,
+    "or_IN" : 0,
+    "os" : 57,
+    "os_GE" : 57,
+    "os_RU" : 57,
+    "osa" : 0,
+    "osa_US" : 0,
+    "pa" : 58,
+    "pa_Arab" : 37,
+    "pa_Arab_PK" : 37,
+    "pa_Aran_PK" : 37,
+    "pa_Guru" : 58,
+    "pa_Guru_IN" : 58,
+    "pcm" : 0,
+    "pcm_NG" : 0,
+    "pl" : 1,
+    "pl_PL" : 1,
+    "pms" : 8,
+    "pms_IT" : 8,
+    "pqm" : 0,
+    "pqm_CA" : 0,
+    "prg" : 1,
+    "prg_PL" : 1,
+    "ps" : 59,
+    "ps_AF" : 59,
+    "ps_PK" : 59,
+    "pt" : 8,
+    "pt_AO" : 1,
+    "pt_BR" : 8,
+    "pt_CH" : 1,
+    "pt_CV" : 1,
+    "pt_FR" : 1,
+    "pt_GQ" : 1,
+    "pt_GW" : 1,
+    "pt_LU" : 1,
+    "pt_MO" : 1,
+    "pt_MZ" : 1,
+    "pt_PT" : 1,
+    "pt_ST" : 1,
+    "pt_TL" : 1,
+    "qu" : 0,
+    "qu_BO" : 8,
+    "qu_EC" : 0,
+    "qu_PE" : 0,
+    "raj" : 0,
+    "raj_IN" : 0,
+    "rej" : 0,
+    "rej_ID" : 0,
+    "rej_Rjng" : 0,
+    "rej_Rjng_ID" : 0,
+    "rhg" : 0,
+    "rhg_Rohg" : 0,
+    "rhg_Rohg_BD" : 0,
+    "rhg_Rohg_MM" : 0,
+    "rm" : 19,
+    "rm_CH" : 19,
+    "rn" : 8,
+    "rn_BI" : 8,
+    "ro" : 8,
+    "ro_MD" : 8,
+    "ro_RO" : 8,
+    "rof" : 0,
+    "rof_TZ" : 0,
+    "root" : 0,
+    "ru" : 60,
+    "ru_BY" : 60,
+    "ru_KG" : 60,
+    "ru_KZ" : 60,
+    "ru_MD" : 60,
+    "ru_RU" : 60,
+    "ru_UA" : 60,
+    "rw" : 8,
+    "rw_RW" : 8,
+    "rwk" : 0,
+    "rwk_TZ" : 0,
+    "sa" : 0,
+    "sa_IN" : 0,
+    "sah" : 61,
+    "sah_RU" : 61,
+    "saq" : 0,
+    "saq_KE" : 0,
+    "sat" : 0,
+    "sat_Deva" : 0,
+    "sat_Deva_IN" : 0,
+    "sat_Olck" : 0,
+    "sat_Olck_IN" : 0,
+    "sbp" : 0,
+    "sbp_TZ" : 0,
+    "sc" : 8,
+    "sc_IT" : 8,
+    "scn" : 8,
+    "scn_IT" : 8,
+    "sd" : 62,
+    "sd_Arab" : 62,
+    "sd_Arab_PK" : 62,
+    "sd_Deva" : 52,
+    "sd_Deva_IN" : 52,
+    "se" : 63,
+    "se_FI" : 63,
+    "se_NO" : 63,
+    "se_SE" : 63,
+    "seh" : 8,
+    "seh_MZ" : 8,
+    "ses" : 9,
+    "ses_ML" : 9,
+    "sg" : 8,
+    "sg_CF" : 8,
+    "shi" : 1,
+    "shi_Latn" : 1,
+    "shi_Latn_MA" : 1,
+    "shi_Tfng" : 1,
+    "shi_Tfng_MA" : 1,
+    "shn" : 0,
+    "shn_MM" : 0,
+    "shn_TH" : 0,
+    "shp" : 0,
+    "si" : 0,
+    "si_LK" : 0,
+    "sjd" : 0,
+    "sje" : 0,
+    "sju" : 0,
+    "sk" : 21,
+    "sk_SK" : 21,
+    "sl" : 64,
+    "sl_SI" : 64,
+    "sm" : 0,
+    "sm_AS" : 0,
+    "sm_WS" : 0,
+    "smn" : 65,
+    "smn_FI" : 65,
+    "sn" : 0,
+    "sn_ZW" : 0,
+    "so" : 66,
+    "so_DJ" : 66,
+    "so_ET" : 66,
+    "so_KE" : 66,
+    "so_SO" : 66,
+    "sq" : 1,
+    "sq_AL" : 1,
+    "sq_MK" : 1,
+    "sq_XK" : 1,
+    "sr" : 8,
+    "sr_Cyrl" : 8,
+    "sr_Cyrl_BA" : 8,
+    "sr_Cyrl_ME" : 8,
+    "sr_Cyrl_RS" : 8,
+    "sr_Cyrl_XK" : 8,
+    "sr_Latn" : 8,
+    "sr_Latn_BA" : 8,
+    "sr_Latn_ME" : 8,
+    "sr_Latn_RS" : 8,
+    "sr_Latn_XK" : 8,
+    "srs" : 0,
+    "ss" : 1,
+    "ss_SZ" : 1,
+    "ss_ZA" : 1,
+    "st" : 0,
+    "st_LS" : 0,
+    "st_ZA" : 0,
+    "su" : 8,
+    "su_Latn" : 8,
+    "su_Latn_ID" : 8,
+    "sv" : 67,
+    "sv_AX" : 67,
+    "sv_FI" : 67,
+    "sv_SE" : 67,
+    "sw" : 0,
+    "sw_CD" : 8,
+    "sw_KE" : 0,
+    "sw_TZ" : 0,
+    "sw_UG" : 0,
+    "syr" : 68,
+    "syr_IQ" : 68,
+    "syr_SY" : 68,
+    "szl" : 1,
+    "szl_PL" : 1,
+    "ta" : 0,
+    "ta_IN" : 0,
+    "ta_LK" : 0,
+    "ta_MY" : 0,
+    "ta_SG" : 0,
+    "te" : 0,
+    "te_IN" : 0,
+    "teo" : 0,
+    "teo_KE" : 0,
+    "teo_UG" : 0,
+    "tg" : 1,
+    "tg_TJ" : 1,
+    "th" : 0,
+    "th_TH" : 0,
+    "ti" : 0,
+    "ti_ER" : 0,
+    "ti_ET" : 0,
+    "tig" : 0,
+    "tig_ER" : 0,
+    "tk" : 69,
+    "tk_TM" : 69,
+    "tn" : 14,
+    "tn_BW" : 14,
+    "tn_ZA" : 14,
+    "to" : 70,
+    "to_TO" : 70,
+    "tok" : 1,
+    "tok_001" : 1,
+    "tr" : 8,
+    "tr_CY" : 8,
+    "tr_TR" : 8,
+    "trv" : 0,
+    "trv_TW" : 0,
+    "ts" : 1,
+    "ts_ZA" : 1,
+    "tt" : 1,
+    "tt_RU" : 1,
+    "twq" : 9,
+    "twq_NE" : 9,
+    "tyv" : 9,
+    "tyv_RU" : 9,
+    "tzm" : 1,
+    "tzm_MA" : 1,
+    "ug" : 0,
+    "ug_CN" : 0,
+    "uk" : 71,
+    "uk_UA" : 71,
+    "ur" : 72,
+    "ur_Arab" : 72,
+    "ur_Arab_IN" : 72,
+    "ur_Arab_PK" : 72,
+    "ur_Aran_PK" : 72,
+    "uz" : 73,
+    "uz_Arab" : 74,
+    "uz_Arab_AF" : 74,
+    "uz_Cyrl" : 75,
+    "uz_Cyrl_UZ" : 75,
+    "uz_Latn" : 73,
+    "uz_Latn_UZ" : 73,
+    "vai" : 0,
+    "vai_Latn" : 0,
+    "vai_Latn_LR" : 0,
+    "vai_Vaii" : 0,
+    "vai_Vaii_LR" : 0,
+    "ve" : 1,
+    "ve_ZA" : 1,
+    "vec" : 19,
+    "vec_IT" : 19,
+    "vi" : 8,
+    "vi_VN" : 8,
+    "vmw" : 8,
+    "vmw_MZ" : 8,
+    "vun" : 0,
+    "vun_TZ" : 0,
+    "wa" : 0,
+    "wa_BE" : 0,
+    "wae" : 48,
+    "wae_CH" : 48,
+    "wal" : 14,
+    "wal_ET" : 14,
+    "wo" : 8,
+    "wo_SN" : 8,
+    "xh" : 9,
+    "xh_ZA" : 9,
+    "xnr" : 0,
+    "xnr_IN" : 0,
+    "xog" : 0,
+    "xog_UG" : 0,
+    "yav" : 1,
+    "yav_CM" : 1,
+    "yi" : 0,
+    "yi_UA" : 0,
+    "yo" : 0,
+    "yo_BJ" : 0,
+    "yo_NG" : 0,
+    "yrl" : 8,
+    "yrl_BR" : 8,
+    "yrl_CO" : 8,
+    "yrl_VE" : 8,
+    "yue" : 76,
+    "yue_Hans" : 77,
+    "yue_Hans_CN" : 77,
+    "yue_Hant" : 76,
+    "yue_Hant_CN" : 76,
+    "yue_Hant_HK" : 76,
+    "yue_Hant_MO" : 76,
+    "za" : 0,
+    "za_CN" : 0,
+    "zgh" : 1,
+    "zgh_MA" : 1,
+    "zh" : 0,
+    "zh_Hans" : 0,
+    "zh_Hans_CN" : 0,
+    "zh_Hans_HK" : 0,
+    "zh_Hans_JP" : 0,
+    "zh_Hans_MO" : 0,
+    "zh_Hans_MY" : 0,
+    "zh_Hans_SG" : 0,
+    "zh_Hant" : 78,
+    "zh_Hant_CN" : 78,
+    "zh_Hant_HK" : 78,
+    "zh_Hant_JP" : 78,
+    "zh_Hant_MO" : 78,
+    "zh_Hant_MY" : 78,
+    "zh_Hant_TW" : 78,
+    "zu" : 0,
+    "zu_ZA" : 0
   },
-  "locales" : {
-    "acf" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "af" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "af_NA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "af_ZA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "agq" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "agq_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ain" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ain_JP" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ak" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ak_GH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "am" : {
-      "symbols" : 0,
-      "systems" : 1
-    },
-    "am_ET" : {
-      "symbols" : 0,
-      "systems" : 1
-    },
-    "apw" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "apw_US" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ar" : {
-      "symbols" : 1,
-      "systems" : 2
-    },
-    "ar_001" : {
-      "symbols" : 1,
-      "systems" : 2
-    },
-    "ar_AE" : {
-      "symbols" : 1,
-      "systems" : 2
-    },
-    "ar_BH" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_DJ" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_DZ" : {
-      "symbols" : 1,
-      "systems" : 2
-    },
-    "ar_EG" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_EH" : {
-      "symbols" : 1,
-      "systems" : 2
-    },
-    "ar_ER" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_IL" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_IQ" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_JO" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_KM" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_KW" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_LB" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_LY" : {
-      "symbols" : 1,
-      "systems" : 2
-    },
-    "ar_MA" : {
-      "symbols" : 1,
-      "systems" : 2
-    },
-    "ar_MR" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_OM" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_PS" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_QA" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_SA" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_SD" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_SO" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_SS" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_SY" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_TD" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "ar_TN" : {
-      "symbols" : 1,
-      "systems" : 2
-    },
-    "ar_YE" : {
-      "symbols" : 1,
-      "systems" : 3
-    },
-    "arn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "arn_CL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "as" : {
-      "symbols" : 0,
-      "systems" : 4
-    },
-    "as_IN" : {
-      "symbols" : 0,
-      "systems" : 4
-    },
-    "asa" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "asa_TZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ast" : {
-      "symbols" : 2,
-      "systems" : 0
-    },
-    "ast_ES" : {
-      "symbols" : 2,
-      "systems" : 0
-    },
-    "az" : {
-      "symbols" : 3,
-      "systems" : 0
-    },
-    "az_Cyrl" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "az_Cyrl_AZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "az_Latn" : {
-      "symbols" : 3,
-      "systems" : 0
-    },
-    "az_Latn_AZ" : {
-      "symbols" : 3,
-      "systems" : 0
-    },
-    "ba" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ba_RU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bas" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bas_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "be" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "be_BY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bem" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bem_ZM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ber" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ber_Latn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ber_Latn_MA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ber_Tfng" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ber_Tfng_MA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bez" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bez_TZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bg" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bg_BG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bgc" : {
-      "symbols" : 0,
-      "systems" : 5
-    },
-    "bgc_IN" : {
-      "symbols" : 0,
-      "systems" : 5
-    },
-    "bho" : {
-      "symbols" : 0,
-      "systems" : 5
-    },
-    "bho_IN" : {
-      "symbols" : 0,
-      "systems" : 5
-    },
-    "bla" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "blo" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "blo_BJ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bm" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bm_ML" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bn" : {
-      "symbols" : 0,
-      "systems" : 6
-    },
-    "bn_BD" : {
-      "symbols" : 0,
-      "systems" : 6
-    },
-    "bn_IN" : {
-      "symbols" : 0,
-      "systems" : 6
-    },
-    "bo" : {
-      "symbols" : 0,
-      "systems" : 7
-    },
-    "bo_CN" : {
-      "symbols" : 0,
-      "systems" : 7
-    },
-    "bo_IN" : {
-      "symbols" : 0,
-      "systems" : 7
-    },
-    "br" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "br_FR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "brx" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "brx_IN" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "bs" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bs_Cyrl" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bs_Cyrl_BA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bs_Latn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bs_Latn_BA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bua" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "bua_RU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "byn" : {
-      "symbols" : 0,
-      "systems" : 1
-    },
-    "byn_ER" : {
-      "symbols" : 0,
-      "systems" : 1
-    },
-    "ca" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ca_AD" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ca_ES" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ca_FR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ca_IT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ccp" : {
-      "symbols" : 0,
-      "systems" : 9
-    },
-    "ccp_BD" : {
-      "symbols" : 0,
-      "systems" : 9
-    },
-    "ccp_IN" : {
-      "symbols" : 0,
-      "systems" : 9
-    },
-    "ce" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ce_RU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ceb" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ceb_PH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cgg" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cgg_UG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cho" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cho_US" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "chr" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "chr_US" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cic" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cic_US" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ckb" : {
-      "symbols" : 2,
-      "systems" : 3
-    },
-    "ckb_IQ" : {
-      "symbols" : 2,
-      "systems" : 3
-    },
-    "ckb_IR" : {
-      "symbols" : 2,
-      "systems" : 3
-    },
-    "co" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "co_FR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "com" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cr" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "crj" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "crk" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "crl" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "crm" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cs" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cs_CZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cst" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "csw" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "csw_CA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cv" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cv_RU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cwd" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cy" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "cy_GB" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "da" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "da_DK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "da_GL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "dav" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "dav_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "de" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "de_AT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "de_BE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "de_CH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "de_DE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "de_IT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "de_LI" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "de_LU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "dje" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "dje_NE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "doi" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "doi_IN" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "dsb" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "dsb_DE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "dua" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "dua_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "dv" : {
-      "symbols" : 0,
-      "systems" : 2
-    },
-    "dv_MV" : {
-      "symbols" : 0,
-      "systems" : 2
-    },
-    "dyo" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "dyo_SN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "dz" : {
-      "symbols" : 0,
-      "systems" : 10
-    },
-    "dz_BT" : {
-      "symbols" : 0,
-      "systems" : 10
-    },
-    "ebu" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ebu_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ee" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ee_GH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ee_TG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "el" : {
-      "symbols" : 0,
-      "systems" : 11
-    },
-    "el_CY" : {
-      "symbols" : 0,
-      "systems" : 11
-    },
-    "el_GR" : {
-      "symbols" : 0,
-      "systems" : 11
-    },
-    "en" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_001" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_150" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_AE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_AG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_AI" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_AL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_AR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_AS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_AT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_AU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_BB" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_BD" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_BE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_BG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_BI" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_BM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_BN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_BR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_BS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_BW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_BZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_CA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_CC" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_CH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_CK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_CL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_CN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_CO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_CV" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_CX" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_CY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_CZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_DE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_DG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_DK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_DM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_EE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_ER" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_ES" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_FI" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_FJ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_FK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_FM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_FR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_GB" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_GD" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_GE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_GG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_GH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_GI" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_GM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_GR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_GS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_GU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_GY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_HK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_HU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_ID" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_IE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_IL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_IM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_IN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_IO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_IT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_JE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_JM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_JP" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_KI" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_KN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_KR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_KY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_LC" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_LR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_LS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_LT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_LV" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_MG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_MH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_MM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_MO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_MP" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_MS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_MT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_MU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_MV" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_MW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_MX" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_MY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_NA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_NF" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_NG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_NL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_NO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_NR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_NU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_NZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_PG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_PH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_PK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_PL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_PN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_PR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_PT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_PW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_RO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_RU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_RW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_SA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_SB" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_SC" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_SD" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_SE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_SG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_SH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_SI" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_SK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_SL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_SS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_SX" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_SZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_TC" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_TH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_TK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_TO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_TR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_TT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_TV" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_TW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_TZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_UA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_UG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_UM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_US" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_US_POSIX" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_VC" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_VG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_VI" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_VU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_WS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_ZA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_ZM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "en_ZW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "eo" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "eo_001" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_419" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_AG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_AR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_BB" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_BM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_BO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_BQ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_BR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_BS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_BZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_CA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_CL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_CO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_CR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_CU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_CW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_DM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_DO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_EA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_EC" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_ES" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_GD" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_GQ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_GT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_GY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_HN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_HT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_IC" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_KN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_KY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_LC" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_MX" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_NI" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_PA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_PE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_PH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_PR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_PY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_SV" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_TC" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_TT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_US" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_UY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_VC" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_VE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_VG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "es_VI" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "et" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "et_EE" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "eu" : {
-      "symbols" : 5,
-      "systems" : 0
-    },
-    "eu_ES" : {
-      "symbols" : 5,
-      "systems" : 0
-    },
-    "ewo" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ewo_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fa" : {
-      "symbols" : 6,
-      "systems" : 12
-    },
-    "fa_AF" : {
-      "symbols" : 6,
-      "systems" : 12
-    },
-    "fa_IR" : {
-      "symbols" : 6,
-      "systems" : 12
-    },
-    "ff" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ff_Adlm" : {
-      "symbols" : 0,
-      "systems" : 13
-    },
-    "ff_Adlm_BF" : {
-      "symbols" : 0,
-      "systems" : 13
-    },
-    "ff_Adlm_CM" : {
-      "symbols" : 0,
-      "systems" : 13
-    },
-    "ff_Adlm_GH" : {
-      "symbols" : 0,
-      "systems" : 13
-    },
-    "ff_Adlm_GM" : {
-      "symbols" : 0,
-      "systems" : 13
-    },
-    "ff_Adlm_GN" : {
-      "symbols" : 0,
-      "systems" : 13
-    },
-    "ff_Adlm_GW" : {
-      "symbols" : 0,
-      "systems" : 13
-    },
-    "ff_Adlm_LR" : {
-      "symbols" : 0,
-      "systems" : 13
-    },
-    "ff_Adlm_MR" : {
-      "symbols" : 0,
-      "systems" : 13
-    },
-    "ff_Adlm_NE" : {
-      "symbols" : 0,
-      "systems" : 13
-    },
-    "ff_Adlm_NG" : {
-      "symbols" : 0,
-      "systems" : 13
-    },
-    "ff_Adlm_SL" : {
-      "symbols" : 0,
-      "systems" : 13
-    },
-    "ff_Adlm_SN" : {
-      "symbols" : 0,
-      "systems" : 13
-    },
-    "ff_Latn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ff_Latn_BF" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ff_Latn_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ff_Latn_GH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ff_Latn_GM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ff_Latn_GN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ff_Latn_GW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ff_Latn_LR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ff_Latn_MR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ff_Latn_NE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ff_Latn_NG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ff_Latn_SL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ff_Latn_SN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fi" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "fi_FI" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "fil" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fil_PH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fla" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fo" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "fo_DK" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "fo_FO" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "fr" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_BE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_BF" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_BI" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_BJ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_BL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_CA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_CD" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_CF" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_CG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_CH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_CI" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_DJ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_DZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_FR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_GA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_GF" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_GN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_GP" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_GQ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_HT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_KM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_LU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_MA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_MC" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_MF" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_MG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_ML" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_MQ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_MR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_MU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_NC" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_NE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_PF" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_PM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_RE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_RW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_SC" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_SN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_SY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_TD" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_TG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_TN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_VU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_WF" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fr_YT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fur" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fur_IT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fy" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "fy_NL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ga" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ga_GB" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ga_IE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "gaa" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "gaa_GH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "gcf" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "gd" : {
-      "symbols" : 7,
-      "systems" : 0
-    },
-    "gd_GB" : {
-      "symbols" : 7,
-      "systems" : 0
-    },
-    "gl" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "gl_ES" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "gn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "gn_PY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "gsw" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "gsw_CH" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "gsw_FR" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "gsw_LI" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "gu" : {
-      "symbols" : 0,
-      "systems" : 14
-    },
-    "gu_IN" : {
-      "symbols" : 0,
-      "systems" : 14
-    },
-    "guz" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "guz_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "gv" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "gv_IM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ha" : {
-      "symbols" : 3,
-      "systems" : 0
-    },
-    "ha_GH" : {
-      "symbols" : 3,
-      "systems" : 0
-    },
-    "ha_NE" : {
-      "symbols" : 3,
-      "systems" : 0
-    },
-    "ha_NG" : {
-      "symbols" : 3,
-      "systems" : 0
-    },
-    "haw" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "haw_US" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "hch" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "he" : {
-      "symbols" : 1,
-      "systems" : 15
-    },
-    "he_IL" : {
-      "symbols" : 1,
-      "systems" : 15
-    },
-    "hi" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "hi_IN" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "hi_Latn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "hi_Latn_IN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "hmn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "hmn_CN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "hr" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "hr_BA" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "hr_HR" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "hsb" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "hsb_DE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ht" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ht_HT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "hu" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "hu_HU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "hy" : {
-      "symbols" : 0,
-      "systems" : 16
-    },
-    "hy_AM" : {
-      "symbols" : 0,
-      "systems" : 16
-    },
-    "ia" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ia_001" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "id" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "id_ID" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ie" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ie_EE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ig" : {
-      "symbols" : 2,
-      "systems" : 0
-    },
-    "ig_NG" : {
-      "symbols" : 2,
-      "systems" : 0
-    },
-    "ii" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ii_CN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "inh" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "io" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "io_001" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "is" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "is_IS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "isc" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "it" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "it_CH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "it_IT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "it_SM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "it_VA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "iu" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "iu_CA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ja" : {
-      "symbols" : 0,
-      "systems" : 17
-    },
-    "ja_JP" : {
-      "symbols" : 0,
-      "systems" : 17
-    },
-    "jbo" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "jbo_001" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "jgo" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "jgo_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "jmc" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "jmc_TZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "jv" : {
-      "symbols" : 0,
-      "systems" : 18
-    },
-    "jv_ID" : {
-      "symbols" : 0,
-      "systems" : 18
-    },
-    "ka" : {
-      "symbols" : 0,
-      "systems" : 19
-    },
-    "ka_GE" : {
-      "symbols" : 0,
-      "systems" : 19
-    },
-    "kab" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kab_DZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kaj" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kaj_NG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kam" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kam_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kcg" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kcg_NG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kde" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kde_TZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kea" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kea_CV" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kgp" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kgp_BR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "khq" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "khq_ML" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ki" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ki_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kio" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kk" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kk_Arab" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kk_Arab_CN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kk_Cyrl" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kk_Cyrl_KZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kk_KZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kkj" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kkj_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kl" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kl_GL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kln" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kln_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "km" : {
-      "symbols" : 0,
-      "systems" : 20
-    },
-    "km_KH" : {
-      "symbols" : 0,
-      "systems" : 20
-    },
-    "kn" : {
-      "symbols" : 0,
-      "systems" : 21
-    },
-    "kn_IN" : {
-      "symbols" : 0,
-      "systems" : 21
-    },
-    "ko" : {
-      "symbols" : 2,
-      "systems" : 0
-    },
-    "ko_CN" : {
-      "symbols" : 2,
-      "systems" : 0
-    },
-    "ko_KP" : {
-      "symbols" : 2,
-      "systems" : 0
-    },
-    "ko_KR" : {
-      "symbols" : 2,
-      "systems" : 0
-    },
-    "kok" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "kok_Deva" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "kok_Deva_IN" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "kok_Latn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kok_Latn_IN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kpe" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kpe_GN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kpe_LR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ks" : {
-      "symbols" : 0,
-      "systems" : 12
-    },
-    "ks_Arab" : {
-      "symbols" : 0,
-      "systems" : 12
-    },
-    "ks_Arab_IN" : {
-      "symbols" : 0,
-      "systems" : 12
-    },
-    "ks_Aran_IN" : {
-      "symbols" : 0,
-      "systems" : 12
-    },
-    "ks_Deva" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ks_Deva_IN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ksb" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ksb_TZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ksf" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ksf_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ksh" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "ksh_DE" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "ku" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ku_Latn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ku_Latn_IQ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ku_Latn_SY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ku_Latn_TR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ku_TR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kw" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kw_GB" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kxv" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kxv_Deva" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "kxv_Deva_IN" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "kxv_Latn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kxv_Latn_IN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "kxv_Orya" : {
-      "symbols" : 0,
-      "systems" : 22
-    },
-    "kxv_Orya_IN" : {
-      "symbols" : 0,
-      "systems" : 22
-    },
-    "kxv_Telu" : {
-      "symbols" : 0,
-      "systems" : 23
-    },
-    "kxv_Telu_IN" : {
-      "symbols" : 0,
-      "systems" : 23
-    },
-    "ky" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ky_KG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lag" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lag_TZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lb" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lb_LU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lg" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lg_UG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lij" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lij_IT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lkt" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lkt_US" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lmo" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lmo_IT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ln" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ln_AO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ln_CD" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ln_CF" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ln_CG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lo" : {
-      "symbols" : 0,
-      "systems" : 24
-    },
-    "lo_LA" : {
-      "symbols" : 0,
-      "systems" : 24
-    },
-    "lrc" : {
-      "symbols" : 0,
-      "systems" : 12
-    },
-    "lrc_IQ" : {
-      "symbols" : 0,
-      "systems" : 12
-    },
-    "lrc_IR" : {
-      "symbols" : 0,
-      "systems" : 12
-    },
-    "lt" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "lt_LT" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "lu" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lu_CD" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "luo" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "luo_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lut" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "luy" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "luy_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lv" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "lv_LV" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mai" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "mai_IN" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "mas" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mas_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mas_TZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mer" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mer_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mfe" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mfe_MU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mg" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mg_MG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mgh" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mgh_MZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mgo" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mgo_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mi" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mi_NZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mic" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mic_CA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mid" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mid_IQ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mk" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mk_MK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ml" : {
-      "symbols" : 0,
-      "systems" : 25
-    },
-    "ml_IN" : {
-      "symbols" : 0,
-      "systems" : 25
-    },
-    "mn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mn_MN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mni" : {
-      "symbols" : 0,
-      "systems" : 26
-    },
-    "mni_Beng" : {
-      "symbols" : 0,
-      "systems" : 26
-    },
-    "mni_Beng_IN" : {
-      "symbols" : 0,
-      "systems" : 26
-    },
-    "mni_Mtei" : {
-      "symbols" : 0,
-      "systems" : 27
-    },
-    "mni_Mtei_IN" : {
-      "symbols" : 0,
-      "systems" : 27
-    },
-    "moh" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "moh_CA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mr" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "mr_IN" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "ms" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ms_Arab" : {
-      "symbols" : 0,
-      "systems" : 2
-    },
-    "ms_Arab_BN" : {
-      "symbols" : 0,
-      "systems" : 2
-    },
-    "ms_Arab_MY" : {
-      "symbols" : 0,
-      "systems" : 2
-    },
-    "ms_BN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ms_ID" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ms_MY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ms_SG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mt" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mt_MT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mua" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mua_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mus" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mus_US" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "my" : {
-      "symbols" : 0,
-      "systems" : 28
-    },
-    "my_MM" : {
-      "symbols" : 0,
-      "systems" : 28
-    },
-    "myv" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "myv_RU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "mzn" : {
-      "symbols" : 0,
-      "systems" : 12
-    },
-    "mzn_IR" : {
-      "symbols" : 0,
-      "systems" : 12
-    },
-    "naq" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "naq_NA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nb" : {
-      "symbols" : 8,
-      "systems" : 0
-    },
-    "nb_NO" : {
-      "symbols" : 8,
-      "systems" : 0
-    },
-    "nb_SJ" : {
-      "symbols" : 8,
-      "systems" : 0
-    },
-    "nd" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nd_ZW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nds" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nds_DE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nds_NL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ne" : {
-      "symbols" : 0,
-      "systems" : 29
-    },
-    "ne_IN" : {
-      "symbols" : 0,
-      "systems" : 29
-    },
-    "ne_NP" : {
-      "symbols" : 0,
-      "systems" : 29
-    },
-    "nez" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nl" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nl_AW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nl_BE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nl_BQ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nl_CW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nl_NL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nl_SR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nl_SX" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nmg" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nmg_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nn" : {
-      "symbols" : 8,
-      "systems" : 0
-    },
-    "nn_NO" : {
-      "symbols" : 8,
-      "systems" : 0
-    },
-    "nnh" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nnh_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nnp" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nnp_IN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "no" : {
-      "symbols" : 8,
-      "systems" : 0
-    },
-    "nqo" : {
-      "symbols" : 0,
-      "systems" : 30
-    },
-    "nqo_GN" : {
-      "symbols" : 0,
-      "systems" : 30
-    },
-    "nr" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nr_ZA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nso" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nso_ZA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nus" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nus_SS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nv" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nv_US" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ny" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ny_MW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nyn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "nyn_UG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "oc" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "oc_ES" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "oc_FR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "om" : {
-      "symbols" : 0,
-      "systems" : 1
-    },
-    "om_ET" : {
-      "symbols" : 0,
-      "systems" : 1
-    },
-    "om_KE" : {
-      "symbols" : 0,
-      "systems" : 1
-    },
-    "or" : {
-      "symbols" : 0,
-      "systems" : 22
-    },
-    "or_IN" : {
-      "symbols" : 0,
-      "systems" : 22
-    },
-    "os" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "os_GE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "os_RU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "osa" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "osa_US" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pa" : {
-      "symbols" : 3,
-      "systems" : 31
-    },
-    "pa_Arab" : {
-      "symbols" : 1,
-      "systems" : 12
-    },
-    "pa_Arab_PK" : {
-      "symbols" : 1,
-      "systems" : 12
-    },
-    "pa_Aran_PK" : {
-      "symbols" : 1,
-      "systems" : 12
-    },
-    "pa_Guru" : {
-      "symbols" : 3,
-      "systems" : 31
-    },
-    "pa_Guru_IN" : {
-      "symbols" : 3,
-      "systems" : 31
-    },
-    "pcm" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pcm_NG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pl" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pl_PL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pms" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pms_IT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pqm" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pqm_CA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "prg" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "prg_PL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ps" : {
-      "symbols" : 9,
-      "systems" : 12
-    },
-    "ps_AF" : {
-      "symbols" : 9,
-      "systems" : 12
-    },
-    "ps_PK" : {
-      "symbols" : 9,
-      "systems" : 12
-    },
-    "pt" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pt_AO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pt_BR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pt_CH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pt_CV" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pt_FR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pt_GQ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pt_GW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pt_LU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pt_MO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pt_MZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pt_PT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pt_ST" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "pt_TL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "qu" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "qu_BO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "qu_EC" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "qu_PE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "raj" : {
-      "symbols" : 0,
-      "systems" : 5
-    },
-    "raj_IN" : {
-      "symbols" : 0,
-      "systems" : 5
-    },
-    "rej" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rej_ID" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rej_Rjng" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rej_Rjng_ID" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rhg" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rhg_Rohg" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rhg_Rohg_BD" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rhg_Rohg_MM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rm" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rm_CH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rn_BI" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ro" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ro_MD" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ro_RO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rof" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rof_TZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "root" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ru" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ru_BY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ru_KG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ru_KZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ru_MD" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ru_RU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ru_UA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rw" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rw_RW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rwk" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "rwk_TZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sa" : {
-      "symbols" : 0,
-      "systems" : 29
-    },
-    "sa_IN" : {
-      "symbols" : 0,
-      "systems" : 29
-    },
-    "sah" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sah_RU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "saq" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "saq_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sat" : {
-      "symbols" : 0,
-      "systems" : 32
-    },
-    "sat_Deva" : {
-      "symbols" : 0,
-      "systems" : 5
-    },
-    "sat_Deva_IN" : {
-      "symbols" : 0,
-      "systems" : 5
-    },
-    "sat_Olck" : {
-      "symbols" : 0,
-      "systems" : 32
-    },
-    "sat_Olck_IN" : {
-      "symbols" : 0,
-      "systems" : 32
-    },
-    "sbp" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sbp_TZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sc" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sc_IT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "scn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "scn_IT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sd" : {
-      "symbols" : 0,
-      "systems" : 3
-    },
-    "sd_Arab" : {
-      "symbols" : 0,
-      "systems" : 3
-    },
-    "sd_Arab_PK" : {
-      "symbols" : 0,
-      "systems" : 3
-    },
-    "sd_Deva" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sd_Deva_IN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "se" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "se_FI" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "se_NO" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "se_SE" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "seh" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "seh_MZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ses" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ses_ML" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sg" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sg_CF" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "shi" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "shi_Latn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "shi_Latn_MA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "shi_Tfng" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "shi_Tfng_MA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "shn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "shn_MM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "shn_TH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "shp" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "si" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "si_LK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sjd" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sje" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sju" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sk" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sk_SK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sl" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "sl_SI" : {
-      "symbols" : 4,
-      "systems" : 0
-    },
-    "sm" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sm_AS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sm_WS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "smn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "smn_FI" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sn_ZW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "so" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "so_DJ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "so_ET" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "so_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "so_SO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sq" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sq_AL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sq_MK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sq_XK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sr" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sr_Cyrl" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sr_Cyrl_BA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sr_Cyrl_ME" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sr_Cyrl_RS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sr_Cyrl_XK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sr_Latn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sr_Latn_BA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sr_Latn_ME" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sr_Latn_RS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sr_Latn_XK" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "srs" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ss" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ss_SZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ss_ZA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "st" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "st_LS" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "st_ZA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "su" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "su_Latn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "su_Latn_ID" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sv" : {
-      "symbols" : 8,
-      "systems" : 0
-    },
-    "sv_AX" : {
-      "symbols" : 8,
-      "systems" : 0
-    },
-    "sv_FI" : {
-      "symbols" : 8,
-      "systems" : 0
-    },
-    "sv_SE" : {
-      "symbols" : 8,
-      "systems" : 0
-    },
-    "sw" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sw_CD" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sw_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sw_TZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "sw_UG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "syr" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "syr_IQ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "syr_SY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "szl" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "szl_PL" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ta" : {
-      "symbols" : 0,
-      "systems" : 33
-    },
-    "ta_IN" : {
-      "symbols" : 0,
-      "systems" : 33
-    },
-    "ta_LK" : {
-      "symbols" : 0,
-      "systems" : 33
-    },
-    "ta_MY" : {
-      "symbols" : 0,
-      "systems" : 33
-    },
-    "ta_SG" : {
-      "symbols" : 0,
-      "systems" : 33
-    },
-    "te" : {
-      "symbols" : 0,
-      "systems" : 23
-    },
-    "te_IN" : {
-      "symbols" : 0,
-      "systems" : 23
-    },
-    "teo" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "teo_KE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "teo_UG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tg" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tg_TJ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "th" : {
-      "symbols" : 0,
-      "systems" : 34
-    },
-    "th_TH" : {
-      "symbols" : 0,
-      "systems" : 34
-    },
-    "ti" : {
-      "symbols" : 0,
-      "systems" : 1
-    },
-    "ti_ER" : {
-      "symbols" : 0,
-      "systems" : 1
-    },
-    "ti_ET" : {
-      "symbols" : 0,
-      "systems" : 1
-    },
-    "tig" : {
-      "symbols" : 0,
-      "systems" : 1
-    },
-    "tig_ER" : {
-      "symbols" : 0,
-      "systems" : 1
-    },
-    "tk" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tk_TM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tn" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tn_BW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tn_ZA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "to" : {
-      "symbols" : 2,
-      "systems" : 0
-    },
-    "to_TO" : {
-      "symbols" : 2,
-      "systems" : 0
-    },
-    "tok" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tok_001" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tr" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tr_CY" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tr_TR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "trv" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "trv_TW" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ts" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ts_ZA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tt" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tt_RU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "twq" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "twq_NE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tyv" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tyv_RU" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tzm" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "tzm_MA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ug" : {
-      "symbols" : 0,
-      "systems" : 35
-    },
-    "ug_CN" : {
-      "symbols" : 0,
-      "systems" : 35
-    },
-    "uk" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "uk_UA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ur" : {
-      "symbols" : 1,
-      "systems" : 35
-    },
-    "ur_Arab" : {
-      "symbols" : 1,
-      "systems" : 35
-    },
-    "ur_Arab_IN" : {
-      "symbols" : 1,
-      "systems" : 35
-    },
-    "ur_Arab_PK" : {
-      "symbols" : 1,
-      "systems" : 35
-    },
-    "ur_Aran_PK" : {
-      "symbols" : 1,
-      "systems" : 35
-    },
-    "uz" : {
-      "symbols" : 7,
-      "systems" : 0
-    },
-    "uz_Arab" : {
-      "symbols" : 9,
-      "systems" : 12
-    },
-    "uz_Arab_AF" : {
-      "symbols" : 9,
-      "systems" : 12
-    },
-    "uz_Cyrl" : {
-      "symbols" : 3,
-      "systems" : 0
-    },
-    "uz_Cyrl_UZ" : {
-      "symbols" : 3,
-      "systems" : 0
-    },
-    "uz_Latn" : {
-      "symbols" : 7,
-      "systems" : 0
-    },
-    "uz_Latn_UZ" : {
-      "symbols" : 7,
-      "systems" : 0
-    },
-    "vai" : {
-      "symbols" : 0,
-      "systems" : 36
-    },
-    "vai_Latn" : {
-      "symbols" : 0,
-      "systems" : 36
-    },
-    "vai_Latn_LR" : {
-      "symbols" : 0,
-      "systems" : 36
-    },
-    "vai_Vaii" : {
-      "symbols" : 0,
-      "systems" : 36
-    },
-    "vai_Vaii_LR" : {
-      "symbols" : 0,
-      "systems" : 36
-    },
-    "ve" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "ve_ZA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "vec" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "vec_IT" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "vi" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "vi_VN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "vmw" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "vmw_MZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "vun" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "vun_TZ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "wa" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "wa_BE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "wae" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "wae_CH" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "wal" : {
-      "symbols" : 0,
-      "systems" : 1
-    },
-    "wal_ET" : {
-      "symbols" : 0,
-      "systems" : 1
-    },
-    "wo" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "wo_SN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "xh" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "xh_ZA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "xnr" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "xnr_IN" : {
-      "symbols" : 0,
-      "systems" : 8
-    },
-    "xog" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "xog_UG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "yav" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "yav_CM" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "yi" : {
-      "symbols" : 0,
-      "systems" : 15
-    },
-    "yi_UA" : {
-      "symbols" : 0,
-      "systems" : 15
-    },
-    "yo" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "yo_BJ" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "yo_NG" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "yrl" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "yrl_BR" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "yrl_CO" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "yrl_VE" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "yue" : {
-      "symbols" : 0,
-      "systems" : 37
-    },
-    "yue_Hans" : {
-      "symbols" : 0,
-      "systems" : 37
-    },
-    "yue_Hans_CN" : {
-      "symbols" : 0,
-      "systems" : 37
-    },
-    "yue_Hant" : {
-      "symbols" : 0,
-      "systems" : 37
-    },
-    "yue_Hant_CN" : {
-      "symbols" : 0,
-      "systems" : 37
-    },
-    "yue_Hant_HK" : {
-      "symbols" : 0,
-      "systems" : 37
-    },
-    "yue_Hant_MO" : {
-      "symbols" : 0,
-      "systems" : 37
-    },
-    "za" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "za_CN" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "zgh" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "zgh_MA" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "zh" : {
-      "symbols" : 0,
-      "systems" : 38
-    },
-    "zh_Hans" : {
-      "symbols" : 0,
-      "systems" : 38
-    },
-    "zh_Hans_CN" : {
-      "symbols" : 0,
-      "systems" : 38
-    },
-    "zh_Hans_HK" : {
-      "symbols" : 0,
-      "systems" : 38
-    },
-    "zh_Hans_JP" : {
-      "symbols" : 0,
-      "systems" : 38
-    },
-    "zh_Hans_MO" : {
-      "symbols" : 0,
-      "systems" : 38
-    },
-    "zh_Hans_MY" : {
-      "symbols" : 0,
-      "systems" : 38
-    },
-    "zh_Hans_SG" : {
-      "symbols" : 0,
-      "systems" : 38
-    },
-    "zh_Hant" : {
-      "symbols" : 10,
-      "systems" : 37
-    },
-    "zh_Hant_CN" : {
-      "symbols" : 10,
-      "systems" : 37
-    },
-    "zh_Hant_HK" : {
-      "symbols" : 10,
-      "systems" : 37
-    },
-    "zh_Hant_JP" : {
-      "symbols" : 10,
-      "systems" : 37
-    },
-    "zh_Hant_MO" : {
-      "symbols" : 10,
-      "systems" : 37
-    },
-    "zh_Hant_MY" : {
-      "symbols" : 10,
-      "systems" : 37
-    },
-    "zh_Hant_TW" : {
-      "symbols" : 10,
-      "systems" : 37
-    },
-    "zu" : {
-      "symbols" : 0,
-      "systems" : 0
-    },
-    "zu_ZA" : {
-      "symbols" : 0,
-      "systems" : 0
-    }
-  },
+  "numberSystemSymbolRows" : [
+    [
+      0,
+      0,
+      1,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      3,
+      3,
+      1,
+      2,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    [
+      4,
+      4,
+      1,
+      2,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    [
+      5,
+      5,
+      6,
+      7,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5
+    ],
+    [
+      8,
+      8,
+      6,
+      7,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8
+    ],
+    [
+      9,
+      9,
+      6,
+      7,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9
+    ],
+    [
+      10,
+      10,
+      11,
+      2,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10
+    ],
+    [
+      12,
+      12,
+      13,
+      14,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12
+    ],
+    [
+      12,
+      12,
+      1,
+      2,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12
+    ],
+    [
+      15,
+      15,
+      1,
+      2,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15
+    ],
+    [
+      0,
+      0,
+      1,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      16,
+      0
+    ],
+    [
+      17,
+      17,
+      1,
+      2,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17
+    ],
+    [
+      18,
+      18,
+      11,
+      2,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18
+    ],
+    [
+      19,
+      19,
+      20,
+      21,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19
+    ],
+    [
+      22,
+      22,
+      1,
+      2,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22
+    ],
+    [
+      0,
+      0,
+      1,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      23,
+      0
+    ],
+    [
+      24,
+      24,
+      1,
+      2,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24
+    ],
+    [
+      25,
+      25,
+      1,
+      2,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25
+    ],
+    [
+      26,
+      26,
+      1,
+      2,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26
+    ],
+    [
+      27,
+      27,
+      1,
+      2,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27
+    ],
+    [
+      28,
+      28,
+      1,
+      2,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28
+    ],
+    [
+      29,
+      29,
+      1,
+      2,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29,
+      29
+    ],
+    [
+      30,
+      30,
+      1,
+      2,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30
+    ],
+    [
+      31,
+      31,
+      1,
+      2,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31
+    ],
+    [
+      32,
+      32,
+      33,
+      2,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32
+    ],
+    [
+      34,
+      34,
+      35,
+      36,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34
+    ],
+    [
+      37,
+      38,
+      1,
+      2,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37
+    ],
+    [
+      39,
+      39,
+      1,
+      2,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39
+    ],
+    [
+      32,
+      32,
+      1,
+      2,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32
+    ],
+    [
+      27,
+      27,
+      40,
+      2,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27
+    ],
+    [
+      3,
+      3,
+      40,
+      2,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    [
+      22,
+      22,
+      40,
+      2,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22
+    ],
+    [
+      12,
+      12,
+      40,
+      2,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12
+    ],
+    [
+      41,
+      41,
+      1,
+      2,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41,
+      41
+    ],
+    [
+      0,
+      0,
+      42,
+      43,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      44,
+      44,
+      1,
+      2,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44
+    ],
+    [
+      0,
+      0,
+      45,
+      46,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      47,
+      47,
+      1,
+      2,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47
+    ],
+    [
+      48,
+      48,
+      1,
+      2,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48
+    ],
+    [
+      0,
+      0,
+      49,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      50,
+      50,
+      1,
+      2,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50,
+      50
+    ],
+    [
+      51,
+      51,
+      1,
+      2,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51
+    ],
+    [
+      52,
+      52,
+      1,
+      2,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52,
+      52
+    ],
+    [
+      0,
+      0,
+      1,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      12,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      53,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      54,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      55,
+      55,
+      1,
+      2,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      55
+    ],
+    [
+      56,
+      56,
+      1,
+      2,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56
+    ],
+    [
+      57,
+      57,
+      1,
+      2,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57
+    ],
+    [
+      58,
+      58,
+      1,
+      2,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58,
+      58
+    ],
+    [
+      59,
+      59,
+      1,
+      2,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59
+    ],
+    [
+      0,
+      0,
+      1,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      60,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      12,
+      12,
+      1,
+      60,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12
+    ],
+    [
+      61,
+      61,
+      1,
+      2,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61,
+      61
+    ],
+    [
+      62,
+      62,
+      63,
+      64,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62,
+      62
+    ],
+    [
+      3,
+      0,
+      1,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      65,
+      65,
+      1,
+      2,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65
+    ],
+    [
+      0,
+      0,
+      0,
+      66,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      67,
+      67,
+      68,
+      2,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67
+    ],
+    [
+      69,
+      69,
+      1,
+      2,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69,
+      69
+    ],
+    [
+      70,
+      70,
+      1,
+      2,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70,
+      70
+    ],
+    [
+      0,
+      0,
+      71,
+      72,
+      0,
+      0,
+      0,
+      0,
+      0,
+      55,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      73,
+      73,
+      1,
+      2,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73
+    ],
+    [
+      74,
+      74,
+      1,
+      2,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74
+    ],
+    [
+      75,
+      75,
+      1,
+      2,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75,
+      75
+    ],
+    [
+      76,
+      76,
+      77,
+      78,
+      0,
+      76,
+      76,
+      76,
+      0,
+      76,
+      76,
+      0,
+      76,
+      76,
+      76,
+      76,
+      76,
+      76,
+      0,
+      76,
+      0,
+      0,
+      0,
+      76,
+      0,
+      0,
+      76,
+      0,
+      76,
+      0,
+      0,
+      76,
+      76,
+      76,
+      76,
+      76,
+      76,
+      76,
+      76,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      31,
+      31,
+      79,
+      64,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31
+    ],
+    [
+      80,
+      80,
+      1,
+      2,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    [
+      81,
+      81,
+      1,
+      82,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81,
+      81
+    ],
+    [
+      83,
+      83,
+      53,
+      2,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83
+    ],
+    [
+      84,
+      84,
+      1,
+      2,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84,
+      84
+    ],
+    [
+      47,
+      47,
+      85,
+      86,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47,
+      47
+    ],
+    [
+      87,
+      87,
+      68,
+      88,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87,
+      87
+    ],
+    [
+      67,
+      67,
+      1,
+      2,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67,
+      67
+    ],
+    [
+      89,
+      89,
+      90,
+      91,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89,
+      89
+    ],
+    [
+      92,
+      92,
+      1,
+      2,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92
+    ],
+    [
+      93,
+      93,
+      1,
+      2,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93,
+      93
+    ],
+    [
+      92,
+      92,
+      94,
+      95,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92
+    ]
+  ],
+  "numberSystemSymbols" : [
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪؜",
+      "؜+",
+      "؜-",
+      "اس",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪",
+      "‎+‎",
+      "‎-‎",
+      "×۱۰^",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "በቁጥር ሊገለጽ የማይችል"
+    ],
+    [
+      ".",
+      ",",
+      "‎%‎",
+      "‎+",
+      "‎-",
+      "E",
+      "‰",
+      "∞",
+      "ليس رقمًا"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪؜",
+      "؜+",
+      "؜-",
+      "أس",
+      "؉",
+      "∞",
+      "ليس رقمًا"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪",
+      "‎+‎",
+      "‎-‎",
+      "×۱۰^",
+      "؉",
+      "∞",
+      "ليس رقمًا"
+    ],
+    [
+      ",",
+      ".",
+      "‎%‎",
+      "‎+",
+      "‎-",
+      "E",
+      "‰",
+      "∞",
+      "ليس رقمًا"
+    ],
+    [
+      ".",
+      ",",
+      "٪",
+      "‎+",
+      "‎-",
+      "E",
+      "‰",
+      "∞",
+      "ليس رقمًا"
+    ],
+    [
+      ",",
+      ".",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "ND"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪",
+      "‏+",
+      "‏-",
+      "اس",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      ".",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      "٫",
+      ",",
+      "٪",
+      "+",
+      "-",
+      "اس",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      "٬",
+      "~",
+      "+",
+      "-",
+      "×۱۰^",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "ཨང་མེན་"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "Терхьаш дац"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "‎+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "хисеп мар"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪؜",
+      "؜+",
+      "؜-",
+      "اس",
+      "؉",
+      "∞",
+      "хисеп мар"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪",
+      "‎+‎",
+      "‎-‎",
+      "×۱۰^",
+      "؉",
+      "∞",
+      "хисеп мар"
+    ],
+    [
+      ".",
+      "'",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "གྲངས་མེད",
+      "ཨང་མད"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "mnn"
+    ],
+    [
+      ",",
+      ".",
+      "%",
+      "+",
+      "-",
+      "e",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "e",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "×10^",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "e",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "0/00",
+      "INF",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "−",
+      "×10^",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      ".",
+      "%",
+      "+",
+      "−",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪؜",
+      "+",
+      "-",
+      "اس",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "‎+",
+      "‎−",
+      "E",
+      "‰",
+      "∞",
+      "ناعدد"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪",
+      "؜+",
+      "؜-",
+      "E",
+      "؉",
+      "∞",
+      "ناعدد"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪",
+      "‎+",
+      "‎−",
+      "×۱۰^",
+      "؉",
+      "∞",
+      "ناعدد"
+    ],
+    [
+      ".",
+      "⹁",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      "⹁",
+      "%",
+      "+",
+      "-",
+      "𞤉",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "−",
+      "E",
+      "‰",
+      "∞",
+      "epäluku"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪؜",
+      "‏+",
+      "؜-",
+      "اس",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "Nuimh"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪",
+      "؜+",
+      "؜-",
+      "اس",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪",
+      "‎+‎",
+      "-",
+      "×۱۰^",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      "'",
+      "%",
+      "+",
+      "−",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "^",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      "٬",
+      "%",
+      "+",
+      "-",
+      "^",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "‎+",
+      "‎-",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "ՈչԹ"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪‏",
+      "‏+",
+      "‏-",
+      "اس",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "არ არის რიცხვი"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "сан емес"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "سان ەمەس"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪؜",
+      "‏+",
+      "‏-",
+      "اس",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "0/0"
+    ],
+    [
+      ".",
+      "،",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "сан эмес"
+    ],
+    [
+      ",",
+      "'",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      ".",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "ບໍ່​ແມ່ນ​ໂຕ​ເລກ"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "NS"
+    ],
+    [
+      ".",
+      "٬",
+      "٪",
+      "‎+‎",
+      "‎-‎",
+      "×۱۰^",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "ဂဏန်းမဟုတ်သော"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "−",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      "٫",
+      " ",
+      "٪؜",
+      "؜+",
+      "؜−",
+      "اس",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "٪",
+      "‎+‎",
+      "‎−‎",
+      "×۱۰^",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "НН"
+    ],
+    [
+      "٫",
+      ",",
+      "٪",
+      "+",
+      "-",
+      "×۱۰^",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      ".",
+      "%",
+      "‎+",
+      "‎−",
+      "E",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪؜",
+      "؜+",
+      "؜-",
+      "^",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "не число"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "чыыһыла буотах"
+    ],
+    [
+      ".",
+      "٬",
+      "٪؜",
+      "؜+",
+      "؜-",
+      "اس",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      "،",
+      "٪",
+      "‎+‎",
+      "‎-‎",
+      "×۱۰^",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "−",
+      "·10^",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      ".",
+      "%",
+      "+",
+      "−",
+      "e",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "epiloho"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "MaL"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪؜",
+      "؜+",
+      "؜-",
+      "E",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪",
+      "‎+‎",
+      "‎-‎",
+      "E",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      "٫",
+      " ",
+      "٪؜",
+      "؜+",
+      "؜−",
+      "×۱۰^",
+      "؉‏",
+      "∞",
+      "NaN"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "ܠܝܬ ܡܢܝܢܐ"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "san däl"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪",
+      "‎+‎",
+      "‎-‎",
+      "×۱۰^",
+      "؉",
+      "∞",
+      "San däl"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "TF"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "Е",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      "،",
+      ",",
+      "٪؜",
+      "+",
+      "؜-",
+      "E",
+      "؉",
+      "∞",
+      "NaN"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪",
+      "‎+‎",
+      "‎-‎",
+      "×۱۰^",
+      "‰",
+      "∞",
+      "NaN"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "son emas"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪",
+      "+",
+      "-",
+      "×۱۰^",
+      "؉",
+      "∞",
+      "son emas"
+    ],
+    [
+      ",",
+      " ",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "ҳақиқий сон эмас"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪؜",
+      "+",
+      "-",
+      "اس",
+      "؉",
+      "∞",
+      "ҳақиқий сон эмас"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪",
+      "+",
+      "-",
+      "×۱۰^",
+      "؉",
+      "∞",
+      "ҳақиқий сон эмас"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "非數值"
+    ],
+    [
+      ".",
+      ",",
+      "%",
+      "+",
+      "-",
+      "E",
+      "‰",
+      "∞",
+      "非数值"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪؜",
+      "؜+",
+      "-",
+      "اس",
+      "؉",
+      "∞",
+      "非數值"
+    ],
+    [
+      "٫",
+      "٬",
+      "٪",
+      "+‎",
+      "‎-‎",
+      "×۱۰^",
+      "؉",
+      "∞",
+      "非數值"
+    ]
+  ],
+  "numberSystemsWithValues" : [
+    "latn",
+    "adlm",
+    "arab",
+    "arabext",
+    "bali",
+    "beng",
+    "brah",
+    "cakm",
+    "cham",
+    "deva",
+    "fullwide",
+    "gong",
+    "gonm",
+    "gujr",
+    "guru",
+    "hanidec",
+    "hmnp",
+    "java",
+    "kali",
+    "khmr",
+    "knda",
+    "lana",
+    "lanatham",
+    "laoo",
+    "lepc",
+    "limb",
+    "mlym",
+    "mong",
+    "mtei",
+    "mymr",
+    "mymrshan",
+    "nkoo",
+    "olck",
+    "orya",
+    "osma",
+    "rohg",
+    "saur",
+    "shrd",
+    "sora",
+    "sund",
+    "takr",
+    "talu",
+    "tamldec",
+    "telu",
+    "thai",
+    "tibt",
+    "vaii"
+  ],
   "numberingSystems" : {
     "adlm" : [
       "𞥐",
@@ -6670,6 +9570,1375 @@
       "𞋹"
     ]
   },
+  "numbersElementValueIndexes" : {
+    "acf" : 0,
+    "af" : 0,
+    "af_NA" : 0,
+    "af_ZA" : 0,
+    "agq" : 0,
+    "agq_CM" : 0,
+    "ain" : 0,
+    "ain_JP" : 0,
+    "ak" : 0,
+    "ak_GH" : 0,
+    "am" : 1,
+    "am_ET" : 1,
+    "apw" : 0,
+    "apw_US" : 0,
+    "ar" : 2,
+    "ar_001" : 2,
+    "ar_AE" : 2,
+    "ar_BH" : 3,
+    "ar_DJ" : 3,
+    "ar_DZ" : 2,
+    "ar_EG" : 3,
+    "ar_EH" : 2,
+    "ar_ER" : 3,
+    "ar_IL" : 3,
+    "ar_IQ" : 3,
+    "ar_JO" : 3,
+    "ar_KM" : 3,
+    "ar_KW" : 3,
+    "ar_LB" : 3,
+    "ar_LY" : 2,
+    "ar_MA" : 2,
+    "ar_MR" : 3,
+    "ar_OM" : 3,
+    "ar_PS" : 3,
+    "ar_QA" : 3,
+    "ar_SA" : 3,
+    "ar_SD" : 3,
+    "ar_SO" : 3,
+    "ar_SS" : 3,
+    "ar_SY" : 3,
+    "ar_TD" : 3,
+    "ar_TN" : 2,
+    "ar_YE" : 3,
+    "arn" : 0,
+    "arn_CL" : 0,
+    "as" : 4,
+    "as_IN" : 4,
+    "asa" : 0,
+    "asa_TZ" : 0,
+    "ast" : 0,
+    "ast_ES" : 0,
+    "az" : 0,
+    "az_Cyrl" : 0,
+    "az_Cyrl_AZ" : 0,
+    "az_Latn" : 0,
+    "az_Latn_AZ" : 0,
+    "ba" : 0,
+    "ba_RU" : 0,
+    "bas" : 0,
+    "bas_CM" : 0,
+    "be" : 5,
+    "be_BY" : 5,
+    "bem" : 0,
+    "bem_ZM" : 0,
+    "ber" : 0,
+    "ber_Latn" : 0,
+    "ber_Latn_MA" : 0,
+    "ber_Tfng" : 0,
+    "ber_Tfng_MA" : 0,
+    "bez" : 0,
+    "bez_TZ" : 0,
+    "bg" : 5,
+    "bg_BG" : 5,
+    "bgc" : 6,
+    "bgc_IN" : 6,
+    "bho" : 6,
+    "bho_IN" : 6,
+    "bla" : 0,
+    "blo" : 0,
+    "blo_BJ" : 0,
+    "bm" : 0,
+    "bm_ML" : 0,
+    "bn" : 7,
+    "bn_BD" : 7,
+    "bn_IN" : 7,
+    "bo" : 8,
+    "bo_CN" : 8,
+    "bo_IN" : 8,
+    "br" : 0,
+    "br_FR" : 0,
+    "brx" : 9,
+    "brx_IN" : 9,
+    "bs" : 0,
+    "bs_Cyrl" : 0,
+    "bs_Cyrl_BA" : 0,
+    "bs_Latn" : 0,
+    "bs_Latn_BA" : 0,
+    "bua" : 0,
+    "bua_RU" : 0,
+    "byn" : 1,
+    "byn_ER" : 1,
+    "ca" : 0,
+    "ca_AD" : 0,
+    "ca_ES" : 0,
+    "ca_FR" : 0,
+    "ca_IT" : 0,
+    "ccp" : 10,
+    "ccp_BD" : 10,
+    "ccp_IN" : 10,
+    "ce" : 0,
+    "ce_RU" : 0,
+    "ceb" : 0,
+    "ceb_PH" : 0,
+    "cgg" : 0,
+    "cgg_UG" : 0,
+    "cho" : 0,
+    "cho_US" : 0,
+    "chr" : 0,
+    "chr_US" : 0,
+    "cic" : 0,
+    "cic_US" : 0,
+    "ckb" : 3,
+    "ckb_IQ" : 3,
+    "ckb_IR" : 3,
+    "co" : 0,
+    "co_FR" : 0,
+    "com" : 0,
+    "cr" : 0,
+    "crj" : 0,
+    "crk" : 0,
+    "crl" : 0,
+    "crm" : 0,
+    "cs" : 0,
+    "cs_CZ" : 0,
+    "cst" : 0,
+    "csw" : 0,
+    "csw_CA" : 0,
+    "cv" : 0,
+    "cv_RU" : 0,
+    "cwd" : 0,
+    "cy" : 0,
+    "cy_GB" : 0,
+    "da" : 0,
+    "da_DK" : 0,
+    "da_GL" : 0,
+    "dav" : 0,
+    "dav_KE" : 0,
+    "de" : 0,
+    "de_AT" : 0,
+    "de_BE" : 0,
+    "de_CH" : 0,
+    "de_DE" : 0,
+    "de_IT" : 0,
+    "de_LI" : 0,
+    "de_LU" : 0,
+    "dje" : 0,
+    "dje_NE" : 0,
+    "doi" : 9,
+    "doi_IN" : 9,
+    "dsb" : 0,
+    "dsb_DE" : 0,
+    "dua" : 0,
+    "dua_CM" : 0,
+    "dv" : 2,
+    "dv_MV" : 2,
+    "dyo" : 0,
+    "dyo_SN" : 0,
+    "dz" : 11,
+    "dz_BT" : 11,
+    "ebu" : 0,
+    "ebu_KE" : 0,
+    "ee" : 12,
+    "ee_GH" : 12,
+    "ee_TG" : 12,
+    "el" : 13,
+    "el_CY" : 13,
+    "el_GR" : 13,
+    "en" : 0,
+    "en_001" : 0,
+    "en_150" : 0,
+    "en_AE" : 0,
+    "en_AG" : 0,
+    "en_AI" : 0,
+    "en_AL" : 0,
+    "en_AR" : 0,
+    "en_AS" : 0,
+    "en_AT" : 0,
+    "en_AU" : 0,
+    "en_BB" : 0,
+    "en_BD" : 0,
+    "en_BE" : 0,
+    "en_BG" : 0,
+    "en_BI" : 0,
+    "en_BM" : 0,
+    "en_BN" : 0,
+    "en_BR" : 0,
+    "en_BS" : 0,
+    "en_BW" : 0,
+    "en_BZ" : 0,
+    "en_CA" : 0,
+    "en_CC" : 0,
+    "en_CH" : 0,
+    "en_CK" : 0,
+    "en_CL" : 0,
+    "en_CM" : 0,
+    "en_CN" : 0,
+    "en_CO" : 0,
+    "en_CV" : 0,
+    "en_CX" : 0,
+    "en_CY" : 0,
+    "en_CZ" : 0,
+    "en_DE" : 0,
+    "en_DG" : 0,
+    "en_DK" : 0,
+    "en_DM" : 0,
+    "en_EE" : 0,
+    "en_ER" : 0,
+    "en_ES" : 0,
+    "en_FI" : 0,
+    "en_FJ" : 0,
+    "en_FK" : 0,
+    "en_FM" : 0,
+    "en_FR" : 0,
+    "en_GB" : 0,
+    "en_GD" : 0,
+    "en_GE" : 0,
+    "en_GG" : 0,
+    "en_GH" : 0,
+    "en_GI" : 0,
+    "en_GM" : 0,
+    "en_GR" : 0,
+    "en_GS" : 0,
+    "en_GU" : 0,
+    "en_GY" : 0,
+    "en_HK" : 0,
+    "en_HU" : 0,
+    "en_ID" : 0,
+    "en_IE" : 0,
+    "en_IL" : 0,
+    "en_IM" : 0,
+    "en_IN" : 0,
+    "en_IO" : 0,
+    "en_IT" : 0,
+    "en_JE" : 0,
+    "en_JM" : 0,
+    "en_JP" : 0,
+    "en_KE" : 0,
+    "en_KI" : 0,
+    "en_KN" : 0,
+    "en_KR" : 0,
+    "en_KY" : 0,
+    "en_LC" : 0,
+    "en_LR" : 0,
+    "en_LS" : 0,
+    "en_LT" : 0,
+    "en_LV" : 0,
+    "en_MG" : 0,
+    "en_MH" : 0,
+    "en_MM" : 0,
+    "en_MO" : 0,
+    "en_MP" : 0,
+    "en_MS" : 0,
+    "en_MT" : 0,
+    "en_MU" : 0,
+    "en_MV" : 0,
+    "en_MW" : 0,
+    "en_MX" : 0,
+    "en_MY" : 0,
+    "en_NA" : 0,
+    "en_NF" : 0,
+    "en_NG" : 0,
+    "en_NL" : 0,
+    "en_NO" : 0,
+    "en_NR" : 0,
+    "en_NU" : 0,
+    "en_NZ" : 0,
+    "en_PG" : 0,
+    "en_PH" : 0,
+    "en_PK" : 0,
+    "en_PL" : 0,
+    "en_PN" : 0,
+    "en_PR" : 0,
+    "en_PT" : 0,
+    "en_PW" : 0,
+    "en_RO" : 0,
+    "en_RU" : 0,
+    "en_RW" : 0,
+    "en_SA" : 0,
+    "en_SB" : 0,
+    "en_SC" : 0,
+    "en_SD" : 0,
+    "en_SE" : 0,
+    "en_SG" : 0,
+    "en_SH" : 0,
+    "en_SI" : 0,
+    "en_SK" : 0,
+    "en_SL" : 0,
+    "en_SS" : 0,
+    "en_SX" : 0,
+    "en_SZ" : 0,
+    "en_TC" : 0,
+    "en_TH" : 0,
+    "en_TK" : 0,
+    "en_TO" : 0,
+    "en_TR" : 0,
+    "en_TT" : 0,
+    "en_TV" : 0,
+    "en_TW" : 0,
+    "en_TZ" : 0,
+    "en_UA" : 0,
+    "en_UG" : 0,
+    "en_UM" : 0,
+    "en_US" : 0,
+    "en_US_POSIX" : 0,
+    "en_VC" : 0,
+    "en_VG" : 0,
+    "en_VI" : 0,
+    "en_VU" : 0,
+    "en_WS" : 0,
+    "en_ZA" : 0,
+    "en_ZM" : 0,
+    "en_ZW" : 0,
+    "eo" : 0,
+    "eo_001" : 0,
+    "es" : 5,
+    "es_419" : 0,
+    "es_AG" : 0,
+    "es_AR" : 0,
+    "es_BB" : 0,
+    "es_BM" : 0,
+    "es_BO" : 0,
+    "es_BQ" : 0,
+    "es_BR" : 0,
+    "es_BS" : 0,
+    "es_BZ" : 0,
+    "es_CA" : 0,
+    "es_CL" : 0,
+    "es_CO" : 0,
+    "es_CR" : 0,
+    "es_CU" : 0,
+    "es_CW" : 0,
+    "es_DM" : 0,
+    "es_DO" : 0,
+    "es_EA" : 5,
+    "es_EC" : 0,
+    "es_ES" : 5,
+    "es_GD" : 0,
+    "es_GQ" : 5,
+    "es_GT" : 0,
+    "es_GY" : 0,
+    "es_HN" : 0,
+    "es_HT" : 0,
+    "es_IC" : 5,
+    "es_KN" : 0,
+    "es_KY" : 0,
+    "es_LC" : 0,
+    "es_MX" : 0,
+    "es_NI" : 0,
+    "es_PA" : 0,
+    "es_PE" : 0,
+    "es_PH" : 5,
+    "es_PR" : 0,
+    "es_PY" : 0,
+    "es_SV" : 0,
+    "es_TC" : 0,
+    "es_TT" : 0,
+    "es_US" : 0,
+    "es_UY" : 0,
+    "es_VC" : 0,
+    "es_VE" : 0,
+    "es_VG" : 0,
+    "es_VI" : 0,
+    "et" : 5,
+    "et_EE" : 5,
+    "eu" : 0,
+    "eu_ES" : 0,
+    "ewo" : 0,
+    "ewo_CM" : 0,
+    "fa" : 14,
+    "fa_AF" : 14,
+    "fa_IR" : 14,
+    "ff" : 0,
+    "ff_Adlm" : 15,
+    "ff_Adlm_BF" : 15,
+    "ff_Adlm_CM" : 15,
+    "ff_Adlm_GH" : 15,
+    "ff_Adlm_GM" : 15,
+    "ff_Adlm_GN" : 15,
+    "ff_Adlm_GW" : 15,
+    "ff_Adlm_LR" : 15,
+    "ff_Adlm_MR" : 15,
+    "ff_Adlm_NE" : 15,
+    "ff_Adlm_NG" : 15,
+    "ff_Adlm_SL" : 15,
+    "ff_Adlm_SN" : 15,
+    "ff_Latn" : 0,
+    "ff_Latn_BF" : 0,
+    "ff_Latn_CM" : 0,
+    "ff_Latn_GH" : 0,
+    "ff_Latn_GM" : 0,
+    "ff_Latn_GN" : 0,
+    "ff_Latn_GW" : 0,
+    "ff_Latn_LR" : 0,
+    "ff_Latn_MR" : 0,
+    "ff_Latn_NE" : 0,
+    "ff_Latn_NG" : 0,
+    "ff_Latn_SL" : 0,
+    "ff_Latn_SN" : 0,
+    "fi" : 0,
+    "fi_FI" : 0,
+    "fil" : 0,
+    "fil_PH" : 0,
+    "fla" : 0,
+    "fo" : 0,
+    "fo_DK" : 0,
+    "fo_FO" : 0,
+    "fr" : 0,
+    "fr_BE" : 0,
+    "fr_BF" : 0,
+    "fr_BI" : 0,
+    "fr_BJ" : 0,
+    "fr_BL" : 0,
+    "fr_CA" : 0,
+    "fr_CD" : 0,
+    "fr_CF" : 0,
+    "fr_CG" : 0,
+    "fr_CH" : 0,
+    "fr_CI" : 0,
+    "fr_CM" : 0,
+    "fr_DJ" : 0,
+    "fr_DZ" : 0,
+    "fr_FR" : 0,
+    "fr_GA" : 0,
+    "fr_GF" : 0,
+    "fr_GN" : 0,
+    "fr_GP" : 0,
+    "fr_GQ" : 0,
+    "fr_HT" : 0,
+    "fr_KM" : 0,
+    "fr_LU" : 0,
+    "fr_MA" : 0,
+    "fr_MC" : 0,
+    "fr_MF" : 0,
+    "fr_MG" : 0,
+    "fr_ML" : 0,
+    "fr_MQ" : 0,
+    "fr_MR" : 0,
+    "fr_MU" : 0,
+    "fr_NC" : 0,
+    "fr_NE" : 0,
+    "fr_PF" : 0,
+    "fr_PM" : 0,
+    "fr_RE" : 0,
+    "fr_RW" : 0,
+    "fr_SC" : 0,
+    "fr_SN" : 0,
+    "fr_SY" : 0,
+    "fr_TD" : 0,
+    "fr_TG" : 0,
+    "fr_TN" : 0,
+    "fr_VU" : 0,
+    "fr_WF" : 0,
+    "fr_YT" : 0,
+    "fur" : 0,
+    "fur_IT" : 0,
+    "fy" : 0,
+    "fy_NL" : 0,
+    "ga" : 0,
+    "ga_GB" : 0,
+    "ga_IE" : 0,
+    "gaa" : 0,
+    "gaa_GH" : 0,
+    "gcf" : 0,
+    "gd" : 0,
+    "gd_GB" : 0,
+    "gl" : 0,
+    "gl_ES" : 0,
+    "gn" : 0,
+    "gn_PY" : 0,
+    "gsw" : 0,
+    "gsw_CH" : 0,
+    "gsw_FR" : 0,
+    "gsw_LI" : 0,
+    "gu" : 16,
+    "gu_IN" : 16,
+    "guz" : 0,
+    "guz_KE" : 0,
+    "gv" : 0,
+    "gv_IM" : 0,
+    "ha" : 0,
+    "ha_GH" : 0,
+    "ha_NE" : 0,
+    "ha_NG" : 0,
+    "haw" : 0,
+    "haw_US" : 0,
+    "hch" : 0,
+    "he" : 17,
+    "he_IL" : 17,
+    "hi" : 9,
+    "hi_IN" : 9,
+    "hi_Latn" : 0,
+    "hi_Latn_IN" : 0,
+    "hmn" : 0,
+    "hmn_CN" : 0,
+    "hr" : 0,
+    "hr_BA" : 0,
+    "hr_HR" : 0,
+    "hsb" : 0,
+    "hsb_DE" : 0,
+    "ht" : 0,
+    "ht_HT" : 0,
+    "hu" : 5,
+    "hu_HU" : 5,
+    "hy" : 18,
+    "hy_AM" : 18,
+    "ia" : 5,
+    "ia_001" : 5,
+    "id" : 0,
+    "id_ID" : 0,
+    "ie" : 5,
+    "ie_EE" : 5,
+    "ig" : 0,
+    "ig_NG" : 0,
+    "ii" : 0,
+    "ii_CN" : 0,
+    "inh" : 0,
+    "io" : 0,
+    "io_001" : 0,
+    "is" : 0,
+    "is_IS" : 0,
+    "isc" : 0,
+    "it" : 5,
+    "it_CH" : 5,
+    "it_IT" : 5,
+    "it_SM" : 5,
+    "it_VA" : 5,
+    "iu" : 0,
+    "iu_CA" : 0,
+    "ja" : 19,
+    "ja_JP" : 19,
+    "jbo" : 0,
+    "jbo_001" : 0,
+    "jgo" : 0,
+    "jgo_CM" : 0,
+    "jmc" : 0,
+    "jmc_TZ" : 0,
+    "jv" : 20,
+    "jv_ID" : 20,
+    "ka" : 21,
+    "ka_GE" : 21,
+    "kab" : 0,
+    "kab_DZ" : 0,
+    "kaj" : 0,
+    "kaj_NG" : 0,
+    "kam" : 0,
+    "kam_KE" : 0,
+    "kcg" : 0,
+    "kcg_NG" : 0,
+    "kde" : 0,
+    "kde_TZ" : 0,
+    "kea" : 0,
+    "kea_CV" : 0,
+    "kgp" : 0,
+    "kgp_BR" : 0,
+    "khq" : 0,
+    "khq_ML" : 0,
+    "ki" : 0,
+    "ki_KE" : 0,
+    "kio" : 0,
+    "kk" : 0,
+    "kk_Arab" : 0,
+    "kk_Arab_CN" : 0,
+    "kk_Cyrl" : 0,
+    "kk_Cyrl_KZ" : 0,
+    "kk_KZ" : 0,
+    "kkj" : 0,
+    "kkj_CM" : 0,
+    "kl" : 0,
+    "kl_GL" : 0,
+    "kln" : 0,
+    "kln_KE" : 0,
+    "km" : 22,
+    "km_KH" : 22,
+    "kn" : 23,
+    "kn_IN" : 23,
+    "ko" : 0,
+    "ko_CN" : 0,
+    "ko_KP" : 0,
+    "ko_KR" : 0,
+    "kok" : 9,
+    "kok_Deva" : 9,
+    "kok_Deva_IN" : 9,
+    "kok_Latn" : 0,
+    "kok_Latn_IN" : 0,
+    "kpe" : 0,
+    "kpe_GN" : 0,
+    "kpe_LR" : 0,
+    "ks" : 14,
+    "ks_Arab" : 14,
+    "ks_Arab_IN" : 14,
+    "ks_Aran_IN" : 14,
+    "ks_Deva" : 0,
+    "ks_Deva_IN" : 0,
+    "ksb" : 0,
+    "ksb_TZ" : 0,
+    "ksf" : 0,
+    "ksf_CM" : 0,
+    "ksh" : 0,
+    "ksh_DE" : 0,
+    "ku" : 0,
+    "ku_Latn" : 0,
+    "ku_Latn_IQ" : 0,
+    "ku_Latn_SY" : 0,
+    "ku_Latn_TR" : 0,
+    "ku_TR" : 0,
+    "kw" : 0,
+    "kw_GB" : 0,
+    "kxv" : 0,
+    "kxv_Deva" : 9,
+    "kxv_Deva_IN" : 9,
+    "kxv_Latn" : 0,
+    "kxv_Latn_IN" : 0,
+    "kxv_Orya" : 24,
+    "kxv_Orya_IN" : 24,
+    "kxv_Telu" : 25,
+    "kxv_Telu_IN" : 25,
+    "ky" : 0,
+    "ky_KG" : 0,
+    "lag" : 0,
+    "lag_TZ" : 0,
+    "lb" : 0,
+    "lb_LU" : 0,
+    "lg" : 0,
+    "lg_UG" : 0,
+    "lij" : 0,
+    "lij_IT" : 0,
+    "lkt" : 0,
+    "lkt_US" : 0,
+    "lmo" : 0,
+    "lmo_IT" : 0,
+    "ln" : 0,
+    "ln_AO" : 0,
+    "ln_CD" : 0,
+    "ln_CF" : 0,
+    "ln_CG" : 0,
+    "lo" : 26,
+    "lo_LA" : 26,
+    "lrc" : 14,
+    "lrc_IQ" : 14,
+    "lrc_IR" : 14,
+    "lt" : 0,
+    "lt_LT" : 0,
+    "lu" : 0,
+    "lu_CD" : 0,
+    "luo" : 0,
+    "luo_KE" : 0,
+    "lut" : 0,
+    "luy" : 0,
+    "luy_KE" : 0,
+    "lv" : 5,
+    "lv_LV" : 5,
+    "mai" : 9,
+    "mai_IN" : 9,
+    "mas" : 0,
+    "mas_KE" : 0,
+    "mas_TZ" : 0,
+    "mer" : 0,
+    "mer_KE" : 0,
+    "mfe" : 0,
+    "mfe_MU" : 0,
+    "mg" : 0,
+    "mg_MG" : 0,
+    "mgh" : 0,
+    "mgh_MZ" : 0,
+    "mgo" : 0,
+    "mgo_CM" : 0,
+    "mi" : 0,
+    "mi_NZ" : 0,
+    "mic" : 0,
+    "mic_CA" : 0,
+    "mid" : 0,
+    "mid_IQ" : 0,
+    "mk" : 0,
+    "mk_MK" : 0,
+    "ml" : 27,
+    "ml_IN" : 27,
+    "mn" : 0,
+    "mn_MN" : 0,
+    "mni" : 28,
+    "mni_Beng" : 28,
+    "mni_Beng_IN" : 28,
+    "mni_Mtei" : 29,
+    "mni_Mtei_IN" : 29,
+    "moh" : 0,
+    "moh_CA" : 0,
+    "mr" : 9,
+    "mr_IN" : 9,
+    "ms" : 0,
+    "ms_Arab" : 2,
+    "ms_Arab_BN" : 2,
+    "ms_Arab_MY" : 2,
+    "ms_BN" : 0,
+    "ms_ID" : 0,
+    "ms_MY" : 0,
+    "ms_SG" : 0,
+    "mt" : 0,
+    "mt_MT" : 0,
+    "mua" : 0,
+    "mua_CM" : 0,
+    "mus" : 0,
+    "mus_US" : 0,
+    "my" : 30,
+    "my_MM" : 30,
+    "myv" : 0,
+    "myv_RU" : 0,
+    "mzn" : 14,
+    "mzn_IR" : 14,
+    "naq" : 0,
+    "naq_NA" : 0,
+    "nb" : 0,
+    "nb_NO" : 0,
+    "nb_SJ" : 0,
+    "nd" : 0,
+    "nd_ZW" : 0,
+    "nds" : 0,
+    "nds_DE" : 0,
+    "nds_NL" : 0,
+    "ne" : 31,
+    "ne_IN" : 31,
+    "ne_NP" : 31,
+    "nez" : 0,
+    "nl" : 0,
+    "nl_AW" : 0,
+    "nl_BE" : 0,
+    "nl_BQ" : 0,
+    "nl_CW" : 0,
+    "nl_NL" : 0,
+    "nl_SR" : 0,
+    "nl_SX" : 0,
+    "nmg" : 0,
+    "nmg_CM" : 0,
+    "nn" : 0,
+    "nn_NO" : 0,
+    "nnh" : 0,
+    "nnh_CM" : 0,
+    "nnp" : 0,
+    "nnp_IN" : 0,
+    "no" : 0,
+    "nqo" : 32,
+    "nqo_GN" : 32,
+    "nr" : 0,
+    "nr_ZA" : 0,
+    "nso" : 0,
+    "nso_ZA" : 0,
+    "nus" : 0,
+    "nus_SS" : 0,
+    "nv" : 0,
+    "nv_US" : 0,
+    "ny" : 0,
+    "ny_MW" : 0,
+    "nyn" : 0,
+    "nyn_UG" : 0,
+    "oc" : 0,
+    "oc_ES" : 0,
+    "oc_FR" : 0,
+    "om" : 1,
+    "om_ET" : 1,
+    "om_KE" : 1,
+    "or" : 24,
+    "or_IN" : 24,
+    "os" : 0,
+    "os_GE" : 0,
+    "os_RU" : 0,
+    "osa" : 0,
+    "osa_US" : 0,
+    "pa" : 33,
+    "pa_Arab" : 14,
+    "pa_Arab_PK" : 14,
+    "pa_Aran_PK" : 14,
+    "pa_Guru" : 33,
+    "pa_Guru_IN" : 33,
+    "pcm" : 0,
+    "pcm_NG" : 0,
+    "pl" : 5,
+    "pl_PL" : 5,
+    "pms" : 0,
+    "pms_IT" : 0,
+    "pqm" : 0,
+    "pqm_CA" : 0,
+    "prg" : 0,
+    "prg_PL" : 0,
+    "ps" : 14,
+    "ps_AF" : 14,
+    "ps_PK" : 14,
+    "pt" : 0,
+    "pt_AO" : 0,
+    "pt_BR" : 0,
+    "pt_CH" : 5,
+    "pt_CV" : 5,
+    "pt_FR" : 5,
+    "pt_GQ" : 5,
+    "pt_GW" : 5,
+    "pt_LU" : 5,
+    "pt_MO" : 5,
+    "pt_MZ" : 5,
+    "pt_PT" : 5,
+    "pt_ST" : 5,
+    "pt_TL" : 5,
+    "qu" : 0,
+    "qu_BO" : 0,
+    "qu_EC" : 0,
+    "qu_PE" : 0,
+    "raj" : 6,
+    "raj_IN" : 6,
+    "rej" : 0,
+    "rej_ID" : 0,
+    "rej_Rjng" : 0,
+    "rej_Rjng_ID" : 0,
+    "rhg" : 0,
+    "rhg_Rohg" : 0,
+    "rhg_Rohg_BD" : 0,
+    "rhg_Rohg_MM" : 0,
+    "rm" : 0,
+    "rm_CH" : 0,
+    "rn" : 0,
+    "rn_BI" : 0,
+    "ro" : 0,
+    "ro_MD" : 0,
+    "ro_RO" : 0,
+    "rof" : 0,
+    "rof_TZ" : 0,
+    "root" : 0,
+    "ru" : 0,
+    "ru_BY" : 0,
+    "ru_KG" : 0,
+    "ru_KZ" : 0,
+    "ru_MD" : 0,
+    "ru_RU" : 0,
+    "ru_UA" : 5,
+    "rw" : 0,
+    "rw_RW" : 0,
+    "rwk" : 0,
+    "rwk_TZ" : 0,
+    "sa" : 31,
+    "sa_IN" : 31,
+    "sah" : 0,
+    "sah_RU" : 0,
+    "saq" : 0,
+    "saq_KE" : 0,
+    "sat" : 34,
+    "sat_Deva" : 6,
+    "sat_Deva_IN" : 6,
+    "sat_Olck" : 34,
+    "sat_Olck_IN" : 34,
+    "sbp" : 0,
+    "sbp_TZ" : 0,
+    "sc" : 0,
+    "sc_IT" : 0,
+    "scn" : 0,
+    "scn_IT" : 0,
+    "sd" : 3,
+    "sd_Arab" : 3,
+    "sd_Arab_PK" : 3,
+    "sd_Deva" : 0,
+    "sd_Deva_IN" : 0,
+    "se" : 0,
+    "se_FI" : 0,
+    "se_NO" : 0,
+    "se_SE" : 0,
+    "seh" : 0,
+    "seh_MZ" : 0,
+    "ses" : 0,
+    "ses_ML" : 0,
+    "sg" : 0,
+    "sg_CF" : 0,
+    "shi" : 0,
+    "shi_Latn" : 0,
+    "shi_Latn_MA" : 0,
+    "shi_Tfng" : 0,
+    "shi_Tfng_MA" : 0,
+    "shn" : 0,
+    "shn_MM" : 0,
+    "shn_TH" : 0,
+    "shp" : 0,
+    "si" : 0,
+    "si_LK" : 0,
+    "sjd" : 0,
+    "sje" : 0,
+    "sju" : 0,
+    "sk" : 0,
+    "sk_SK" : 0,
+    "sl" : 5,
+    "sl_SI" : 5,
+    "sm" : 0,
+    "sm_AS" : 0,
+    "sm_WS" : 0,
+    "smn" : 0,
+    "smn_FI" : 0,
+    "sn" : 0,
+    "sn_ZW" : 0,
+    "so" : 0,
+    "so_DJ" : 0,
+    "so_ET" : 0,
+    "so_KE" : 0,
+    "so_SO" : 0,
+    "sq" : 5,
+    "sq_AL" : 5,
+    "sq_MK" : 5,
+    "sq_XK" : 5,
+    "sr" : 0,
+    "sr_Cyrl" : 0,
+    "sr_Cyrl_BA" : 0,
+    "sr_Cyrl_ME" : 0,
+    "sr_Cyrl_RS" : 0,
+    "sr_Cyrl_XK" : 0,
+    "sr_Latn" : 0,
+    "sr_Latn_BA" : 0,
+    "sr_Latn_ME" : 0,
+    "sr_Latn_RS" : 0,
+    "sr_Latn_XK" : 0,
+    "srs" : 0,
+    "ss" : 0,
+    "ss_SZ" : 0,
+    "ss_ZA" : 0,
+    "st" : 0,
+    "st_LS" : 0,
+    "st_ZA" : 0,
+    "su" : 0,
+    "su_Latn" : 0,
+    "su_Latn_ID" : 0,
+    "sv" : 0,
+    "sv_AX" : 0,
+    "sv_FI" : 0,
+    "sv_SE" : 0,
+    "sw" : 0,
+    "sw_CD" : 0,
+    "sw_KE" : 0,
+    "sw_TZ" : 0,
+    "sw_UG" : 0,
+    "syr" : 0,
+    "syr_IQ" : 0,
+    "syr_SY" : 0,
+    "szl" : 0,
+    "szl_PL" : 0,
+    "ta" : 35,
+    "ta_IN" : 35,
+    "ta_LK" : 35,
+    "ta_MY" : 35,
+    "ta_SG" : 35,
+    "te" : 25,
+    "te_IN" : 25,
+    "teo" : 0,
+    "teo_KE" : 0,
+    "teo_UG" : 0,
+    "tg" : 0,
+    "tg_TJ" : 0,
+    "th" : 36,
+    "th_TH" : 36,
+    "ti" : 1,
+    "ti_ER" : 1,
+    "ti_ET" : 1,
+    "tig" : 1,
+    "tig_ER" : 1,
+    "tk" : 0,
+    "tk_TM" : 0,
+    "tn" : 0,
+    "tn_BW" : 0,
+    "tn_ZA" : 0,
+    "to" : 0,
+    "to_TO" : 0,
+    "tok" : 0,
+    "tok_001" : 0,
+    "tr" : 0,
+    "tr_CY" : 0,
+    "tr_TR" : 0,
+    "trv" : 0,
+    "trv_TW" : 0,
+    "ts" : 0,
+    "ts_ZA" : 0,
+    "tt" : 0,
+    "tt_RU" : 0,
+    "twq" : 0,
+    "twq_NE" : 0,
+    "tyv" : 0,
+    "tyv_RU" : 0,
+    "tzm" : 0,
+    "tzm_MA" : 0,
+    "ug" : 37,
+    "ug_CN" : 37,
+    "uk" : 0,
+    "uk_UA" : 0,
+    "ur" : 37,
+    "ur_Arab" : 37,
+    "ur_Arab_IN" : 37,
+    "ur_Arab_PK" : 37,
+    "ur_Aran_PK" : 37,
+    "uz" : 0,
+    "uz_Arab" : 14,
+    "uz_Arab_AF" : 14,
+    "uz_Cyrl" : 0,
+    "uz_Cyrl_UZ" : 0,
+    "uz_Latn" : 0,
+    "uz_Latn_UZ" : 0,
+    "vai" : 38,
+    "vai_Latn" : 38,
+    "vai_Latn_LR" : 38,
+    "vai_Vaii" : 38,
+    "vai_Vaii_LR" : 38,
+    "ve" : 0,
+    "ve_ZA" : 0,
+    "vec" : 0,
+    "vec_IT" : 0,
+    "vi" : 0,
+    "vi_VN" : 0,
+    "vmw" : 0,
+    "vmw_MZ" : 0,
+    "vun" : 0,
+    "vun_TZ" : 0,
+    "wa" : 0,
+    "wa_BE" : 0,
+    "wae" : 0,
+    "wae_CH" : 0,
+    "wal" : 1,
+    "wal_ET" : 1,
+    "wo" : 0,
+    "wo_SN" : 0,
+    "xh" : 0,
+    "xh_ZA" : 0,
+    "xnr" : 9,
+    "xnr_IN" : 9,
+    "xog" : 0,
+    "xog_UG" : 0,
+    "yav" : 0,
+    "yav_CM" : 0,
+    "yi" : 17,
+    "yi_UA" : 17,
+    "yo" : 0,
+    "yo_BJ" : 0,
+    "yo_NG" : 0,
+    "yrl" : 0,
+    "yrl_BR" : 0,
+    "yrl_CO" : 0,
+    "yrl_VE" : 0,
+    "yue" : 39,
+    "yue_Hans" : 39,
+    "yue_Hans_CN" : 39,
+    "yue_Hant" : 39,
+    "yue_Hant_CN" : 39,
+    "yue_Hant_HK" : 39,
+    "yue_Hant_MO" : 39,
+    "za" : 0,
+    "za_CN" : 0,
+    "zgh" : 0,
+    "zgh_MA" : 0,
+    "zh" : 40,
+    "zh_Hans" : 40,
+    "zh_Hans_CN" : 40,
+    "zh_Hans_HK" : 40,
+    "zh_Hans_JP" : 40,
+    "zh_Hans_MO" : 40,
+    "zh_Hans_MY" : 40,
+    "zh_Hans_SG" : 40,
+    "zh_Hant" : 39,
+    "zh_Hant_CN" : 39,
+    "zh_Hant_HK" : 39,
+    "zh_Hant_JP" : 39,
+    "zh_Hant_MO" : 39,
+    "zh_Hant_MY" : 39,
+    "zh_Hant_TW" : 39,
+    "zu" : 0,
+    "zu_ZA" : 0
+  },
+  "numbersElementValues" : [
+    [
+      "latn",
+      "latn",
+      "latn",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "latn",
+      "ethi",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "arab",
+      "arab",
+      "latn",
+      "1"
+    ],
+    [
+      "arab",
+      "arab",
+      "arab",
+      "arab",
+      "1"
+    ],
+    [
+      "beng",
+      "beng",
+      "beng",
+      "beng",
+      "1"
+    ],
+    [
+      "latn",
+      "latn",
+      "latn",
+      "latn",
+      "2"
+    ],
+    [
+      "deva",
+      "latn",
+      "latn",
+      "deva",
+      "1"
+    ],
+    [
+      "latn",
+      "beng",
+      "beng",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "tibt",
+      "tibt",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "deva",
+      "deva",
+      "latn",
+      "1"
+    ],
+    [
+      "cakm",
+      "cakm",
+      "cakm",
+      "cakm",
+      "1"
+    ],
+    [
+      "tibt",
+      "tibt",
+      "tibt",
+      "tibt",
+      "1"
+    ],
+    [
+      "latn",
+      "latn",
+      "latn",
+      "latn",
+      "3"
+    ],
+    [
+      "latn",
+      "latn",
+      "grek",
+      "latn",
+      "1"
+    ],
+    [
+      "arabext",
+      "arabext",
+      "arabext",
+      "arabext",
+      "1"
+    ],
+    [
+      "adlm",
+      "adlm",
+      "adlm",
+      "adlm",
+      "1"
+    ],
+    [
+      "latn",
+      "gujr",
+      "gujr",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "latn",
+      "hebr",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "latn",
+      "armn",
+      "latn",
+      "2"
+    ],
+    [
+      "latn",
+      "latn",
+      "jpan",
+      "jpanfin",
+      "1"
+    ],
+    [
+      "latn",
+      "java",
+      "java",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "latn",
+      "geor",
+      "latn",
+      "2"
+    ],
+    [
+      "latn",
+      "khmr",
+      "khmr",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "knda",
+      "knda",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "orya",
+      "orya",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "telu",
+      "telu",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "laoo",
+      "laoo",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "mlym",
+      "mlym",
+      "latn",
+      "1"
+    ],
+    [
+      "beng",
+      "latn",
+      "latn",
+      "beng",
+      "1"
+    ],
+    [
+      "mtei",
+      "latn",
+      "latn",
+      "mtei",
+      "1"
+    ],
+    [
+      "mymr",
+      "mymr",
+      "mymr",
+      "mymr",
+      "1"
+    ],
+    [
+      "deva",
+      "deva",
+      "deva",
+      "deva",
+      "1"
+    ],
+    [
+      "nkoo",
+      "nkoo",
+      "nkoo",
+      "nkoo",
+      "1"
+    ],
+    [
+      "latn",
+      "guru",
+      "guru",
+      "latn",
+      "1"
+    ],
+    [
+      "olck",
+      "latn",
+      "latn",
+      "olck",
+      "1"
+    ],
+    [
+      "latn",
+      "tamldec",
+      "taml",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "thai",
+      "thai",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "arabext",
+      "arabext",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "vaii",
+      "vaii",
+      "latn",
+      "1"
+    ],
+    [
+      "latn",
+      "hanidec",
+      "hant",
+      "hantfin",
+      "1"
+    ],
+    [
+      "latn",
+      "hanidec",
+      "hans",
+      "hansfin",
+      "1"
+    ]
+  ],
+  "numbersElements" : [
+    "defaultNumberingSystem",
+    "native",
+    "traditional",
+    "finance",
+    "minimumGroupingDigits"
+  ],
   "parents" : {
     "ar_Latn" : "root",
     "as_Latn" : "root",
@@ -7033,6 +11302,17 @@
     "zh_Hant_MO" : "zh_Hant_HK",
     "zh_Latn" : "root"
   },
+  "symbolsElements" : [
+    "decimal",
+    "group",
+    "percentSign",
+    "plusSign",
+    "minusSign",
+    "exponential",
+    "perMille",
+    "infinity",
+    "nan"
+  ],
   "validRegions" : [
     "AC",
     "AD",

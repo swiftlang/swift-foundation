@@ -10,14 +10,14 @@
 //
 //===----------------------------------------------------------------------===//
 
-// Reads CLDR XML and writes the locale number JSON to standard output. The JSON has each locale's numbering systems and each numbering system's minus sign. The tool resolves each value through inheritance for every locale.
+// Reads CLDR XML and writes the locale number JSON to standard output. For each locale, the JSON has the numbering systems and the minimum grouping digits. For each numbering system, it has the number symbols and the decimal pattern. The tool resolves each value through inheritance for every locale.
 //
 // Resolution:
 //   - Include only the locales that icuLocales returns.
 //   - Take a locale's parent from its <parentLocales> entry, else remove the last subtag, else use root. Where the parent is an alias, use the alias's target.
 //   - Skip values marked draft="unconfirmed" or "provisional", the ↑↑↑ and ∅∅∅ markers, and `alt` values.
 //   - Resolve numbers=traditional to the native system where the locale has no traditional system. Resolve native and finance to the default system where the locale has none.
-//   - For a numbering system's symbol, take the value from the nearest locale that has one. Use the Latin value where no locale has one, or where a nearer locale makes the system's symbols an alias to the Latin ones.
+//   - For a numbering system's symbol or decimal pattern, take the value from the nearest locale in the chain that has a value for that numbering system. If no locale in the chain has a value for that numbering system, use the `latn` value. Also use the `latn` value if a nearer locale makes the numbering system's `<symbols>` or `<decimalFormats>` an alias to `latn`. For example, `en` has no `<symbols numberSystem="arab">`, so `arab` in `en` uses the `arab` symbols from root.
 //
 // Each numbering system whose values differ from the Latin ones for some locale gets its own sub-block. The other systems use the Latin values for every locale, so they share the Latin sub-block.
 
@@ -28,17 +28,17 @@ import FoundationXML
 
 let otherNumberingSystemTypes = ["native", "traditional", "finance"]
 
-/// The value of each symbol where no locale in the chain has one. Without a value, the runtime writes nothing, such as no sign before a negative number.
-let symbolDefaults = ["minusSign": "-"]
-
 // MARK: - Parsing
 
 struct LocaleValues {
     var defaultNumberingSystem: String?
     var otherNumberingSystems: [String: String] = [:]
+    var minimumGroupingDigits: String?
     /// Maps numbering system → symbol element → value, such as "latn" → "minusSign" → "-".
     var symbols: [String: [String: String]] = [:]
     var latinSymbolAliases: Set<String> = []
+    var decimalFormats: [String: String] = [:]
+    var latinDecimalFormatAliases: Set<String> = []
 }
 
 func parseLocale(_ url: URL) throws -> LocaleValues {
@@ -60,10 +60,28 @@ func parseLocale(_ url: URL) throws -> LocaleValues {
             }
             values.latinSymbolAliases.insert(system)
         }
-        for element in symbolFields {
+        for element in symbolsElements {
             if let value = symbols.children(element).lazy.compactMap(\.usableValue).first {
                 values.symbols[system, default: [:]][element] = value
             }
+        }
+    }
+    values.minimumGroupingDigits = numbers.children("minimumGroupingDigits").lazy.compactMap(\.usableValue).first
+    for formats in numbers.children("decimalFormats") where formats.attribute("alt") == nil {
+        let system = formats.attribute("numberSystem") ?? "latn"
+        if let alias = formats.child("alias") {
+            guard alias.attribute("path") == "../decimalFormats[@numberSystem='latn']" else {
+                fatalError("unhandled decimalFormats alias \(alias.attribute("path") ?? "") in \(url.lastPathComponent)")
+            }
+            values.latinDecimalFormatAliases.insert(system)
+        }
+        // Read the decimal pattern. It is in the `<decimalFormatLength>` and `<decimalFormat>` that have no `type`, and in the `<pattern>` that has no `type` and no `count`. The patterns with a `type` are compact number formats.
+        let pattern = formats.children("decimalFormatLength").filter { $0.attribute("type") == nil }
+            .flatMap { $0.children("decimalFormat").filter { $0.attribute("type") == nil } }
+            .flatMap { $0.children("pattern").filter { $0.attribute("type") == nil && $0.attribute("count") == nil } }
+            .lazy.compactMap(\.usableValue).first
+        if let pattern {
+            values.decimalFormats[system] = pattern
         }
     }
     return values
@@ -113,11 +131,23 @@ struct Resolver {
         return type == "traditional" ? otherNumberingSystem(locale, "native") : defaultNumberingSystem(locale)
     }
 
+    func minimumGroupingDigits(_ locale: String) -> String {
+        let value = chains[locale]!.lazy.compactMap { locales[$0]!.minimumGroupingDigits }.first ?? "1"
+        // The stored value must be one ASCII digit.
+        precondition(value.utf8.count == 1 && ("1" ... "9").contains(value), "\(locale): minimumGroupingDigits \(value) isn't one digit from 1 through 9")
+        return value
+    }
+
     func symbols(_ locale: String, _ system: String) -> [String?] {
-        symbolFields.map { element in
-            guard let fallback = symbolDefaults[element] else { preconditionFailure("symbolDefaults has no value for \(element)") }
-            return value(locale, system, aliases: \.latinSymbolAliases) { $0.symbols[$1]?[element] } ?? fallback
+        symbolsElements.map { element in
+            guard let symbol = value(locale, system, aliases: \.latinSymbolAliases, { $0.symbols[$1]?[element] }) else { preconditionFailure("root has no latn \(element)") }
+            return symbol
         }
+    }
+
+    func decimalPattern(_ locale: String, _ system: String) -> String {
+        guard let pattern = value(locale, system, aliases: \.latinDecimalFormatAliases, { $0.decimalFormats[$1] }) else { preconditionFailure("root has no latn decimal pattern") }
+        return pattern
     }
 
     private func value(_ locale: String, _ system: String, aliases: KeyPath<LocaleValues, Set<String>>, _ read: (LocaleValues, String) -> String?) -> String? {
@@ -167,56 +197,76 @@ struct GenerateLocaleNumberData {
         let resolver = Resolver(locales: locales, parents: parents)
         let sortedLocales = locales.keys.sorted()
 
+        // Parse each distinct pattern once, not once for each of the 50,000 locale and numbering system pairs.
+        var valuesByPattern: [String: [String?]] = [:]
+        func resolvedDecimalPatternFieldValues(_ locale: String, _ system: String) -> [String?] {
+            let pattern = resolver.decimalPattern(locale, system)
+            if let values = valuesByPattern[pattern] {
+                return values
+            }
+            guard let parsed = NumberPattern(pattern) else {
+                fatalError("\(locale): the decimal pattern \"\(pattern)\" isn't valid UTS #35 syntax")
+            }
+            // A pattern with grouping needs both sizes.
+            precondition(parsed.primaryGrouping == 0 || parsed.secondaryGrouping > 0, "\(locale): the decimal pattern \"\(pattern)\" has no secondary grouping size")
+            precondition(parsed.primaryGrouping < 10 && parsed.secondaryGrouping < 10, "\(locale): the decimal pattern \"\(pattern)\" has a grouping size of more than one digit")
+            guard !parsed.hasPadding else {
+                fatalError("\(locale): the decimal pattern \"\(pattern)\" has padding, which the formatter doesn't support")
+            }
+            var parts: [String?] = [String(parsed.primaryGrouping), String(parsed.secondaryGrouping)]
+            for subpattern in [parsed.positive, parsed.negative, parsed.explicitPlus] {
+                guard let (prefix, suffix) = subpattern.prefixAndSuffixWithPlaceholders else {
+                    fatalError("\(locale): the decimal pattern \"\(pattern)\" has a currency sign, which the formatter doesn't support")
+                }
+                parts += [prefix.isEmpty ? nil : prefix, suffix.isEmpty ? nil : suffix]
+            }
+            valuesByPattern[pattern] = parts
+            return parts
+        }
+
         var ownSystems = Set<String>()
         for locale in sortedLocales {
-            let latin = resolver.symbols(locale, "latn")
-            for system in numberingSystems.keys where system != "latn" && resolver.symbols(locale, system) != latin {
+            let latinSymbols = resolver.symbols(locale, "latn")
+            let latinDecimalPattern = resolvedDecimalPatternFieldValues(locale, "latn")
+            for system in numberingSystems.keys where system != "latn" && (resolver.symbols(locale, system) != latinSymbols || resolvedDecimalPatternFieldValues(locale, system) != latinDecimalPattern) {
                 ownSystems.insert(system)
             }
         }
-        let symbolSystems = ["latn"] + ownSystems.sorted()
+        let numberSystemsWithValues = ["latn"] + ownSystems.sorted()
 
-        let slots = [
-            "systems": systemSlots,
-            "symbols": symbolSystems.flatMap { system in symbolFields.map { "\(system)|\($0)" } },
-        ]
-        var groupBlocks: [String: [[String?]]] = [:]
-        var localeBlocks: [String: [String: Int]] = [:]
-        for group in localeNumberGroups {
-            var table = BlockTable()
-            for locale in sortedLocales {
-                let block: [String?] = switch group {
-                case "systems":
-                    [resolver.defaultNumberingSystem(locale)] + otherNumberingSystemTypes.map { resolver.otherNumberingSystem(locale, $0) }
-                default:
-                    symbolSystems.flatMap { resolver.symbols(locale, $0) }
-                }
-                localeBlocks[locale, default: [:]][group] = table.index(of: block)
-            }
-            groupBlocks[group] = table.blocks
-            print("  \(group): \(slots[group]!.count) slots, \(table.blocks.count) distinct blocks", to: &standardError)
+        var numbersElementValues = BlockTable<String?>()
+        var numbersElementValueIndexes: [String: Int] = [:]
+        var numberSystemSymbols = BlockTable<String?>()
+        var numberSystemDecimalPatterns = BlockTable<String?>()
+        var symbolRows = BlockTable<Int>()
+        var decimalPatternRows = BlockTable<Int>()
+        var numberSystemSymbolRowIndexes: [String: Int] = [:]
+        var numberSystemDecimalPatternRowIndexes: [String: Int] = [:]
+        for locale in sortedLocales {
+            let elements = [resolver.defaultNumberingSystem(locale)] + otherNumberingSystemTypes.map { resolver.otherNumberingSystem(locale, $0) } + [resolver.minimumGroupingDigits(locale)]
+            numbersElementValueIndexes[locale] = numbersElementValues.index(of: elements)
+            numberSystemSymbolRowIndexes[locale] = symbolRows.index(of: numberSystemsWithValues.map { numberSystemSymbols.index(of: resolver.symbols(locale, $0)) })
+            numberSystemDecimalPatternRowIndexes[locale] = decimalPatternRows.index(of: numberSystemsWithValues.map { numberSystemDecimalPatterns.index(of: resolvedDecimalPatternFieldValues(locale, $0)) })
         }
-
-        // Check known values, to catch a resolver that reads the data wrongly.
-        func check(_ locale: String, _ group: String, _ slot: String, _ expected: String?) {
-            let block = groupBlocks[group]![localeBlocks[locale]![group]!]
-            let actual = block[slots[group]!.firstIndex(of: slot)!]
-            precondition(actual == expected, "\(locale) \(slot): expected \(expected ?? "nil"), got \(actual ?? "nil")")
-        }
-        check("fa", "systems", "default", "arabext")
-        check("ar_EG", "systems", "default", "arab")
-        check("ar", "systems", "default", "latn")
-        check("ta", "systems", "native", "tamldec")
-        check("fa", "symbols", "arabext|minusSign", "\u{200E}\u{2212}")
-        check("sv", "symbols", "latn|minusSign", "\u{2212}")
+        print("  <numbers> elements: \(numbersElements.count) elements, \(numbersElementValues.blocks.count) distinct lists", to: &standardError)
+        print("  numbering systems: \(numberSystemsWithValues.count) with values, \(numberSystemSymbols.blocks.count) distinct symbol lists in \(symbolRows.blocks.count) rows, \(numberSystemDecimalPatterns.blocks.count) distinct decimal patterns in \(decimalPatternRows.blocks.count) rows", to: &standardError)
 
         let schema = LocaleNumberDataSchema(
             generatedFrom: "CLDR \(detectCLDRVersion(cldrURL))",
             cldrVersion: detectCLDRVersion(cldrURL),
             numberingSystems: numberingSystems,
-            groupSlots: slots,
-            groupBlocks: groupBlocks,
-            locales: localeBlocks,
+            numbersElements: numbersElements,
+            numbersElementValues: numbersElementValues.blocks,
+            numbersElementValueIndexes: numbersElementValueIndexes,
+            symbolsElements: symbolsElements,
+            numberSystemSymbols: numberSystemSymbols.blocks,
+            decimalPatternFields: decimalPatternFields,
+            numberSystemDecimalPatterns: numberSystemDecimalPatterns.blocks,
+            numberSystemsWithValues: numberSystemsWithValues,
+            numberSystemSymbolRows: symbolRows.blocks,
+            numberSystemSymbolRowIndexes: numberSystemSymbolRowIndexes,
+            numberSystemDecimalPatternRows: decimalPatternRows.blocks,
+            numberSystemDecimalPatternRowIndexes: numberSystemDecimalPatternRowIndexes,
             parents: parents,
             aliases: localeAliases,
             defaultScripts: defaultScripts(likelySubtags: likelySubtags),

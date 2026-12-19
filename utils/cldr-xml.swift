@@ -101,11 +101,11 @@ func writeJSON<T: Encodable>(_ value: T) throws {
 }
 
 /// Deduplicates each locale's block of values, so locales with identical values share one block.
-struct BlockTable {
-    private(set) var blocks: [[String?]] = []
-    private var indexes: [[String?]: Int] = [:]
+struct BlockTable<Element: Hashable> {
+    private(set) var blocks: [[Element]] = []
+    private var indexes: [[Element]: Int] = [:]
 
-    mutating func index(of block: [String?]) -> Int {
+    mutating func index(of block: [Element]) -> Int {
         if let index = indexes[block] {
             return index
         }
