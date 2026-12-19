@@ -11,7 +11,7 @@
 ##
 ##===----------------------------------------------------------------------===##
 
-# Generates DateFormatData.json, LocaleNumberData.json, and ListFormatData.json in Sources/_FoundationInternationalizationData from a CLDR XML checkout. Set the CLDR_PATH environment variable to the CLDR root, the directory that contains common/main/ and common/supplemental/, such as /path/to/cldr.
+# Generates DateFormatData.json, LocaleNumberData.json, ListFormatData.json, and LikelySubtagsData.json in Sources/_FoundationInternationalizationData from a CLDR XML checkout. Set the CLDR_PATH environment variable to the CLDR root, the directory that contains common/main/ and common/supplemental/, such as /path/to/cldr.
 #
 # The JSON files are the intermediate form for the locale data pipeline. utils/build-locale-data reads them and writes the Swift tables.
 
@@ -55,6 +55,7 @@ generate() {
 
 generate DateFormatData date-format-data-schema.swift update-date-format-data-impl.swift
 generate LocaleNumberData locale-number-data-schema.swift update-locale-number-data-impl.swift
+generate LikelySubtagsData likely-subtags-data-schema.swift update-likely-subtags-data-impl.swift
 
 echo "ListFormatData.json:" 1>&2
 swiftc -parse-as-library \
@@ -68,5 +69,6 @@ swiftc -parse-as-library \
 mv "${bindir}/DateFormatData.json" "${dataDir}/DateFormatData.json"
 mv "${bindir}/LocaleNumberData.json" "${dataDir}/LocaleNumberData.json"
 mv "${bindir}/ListFormatData.json" "${dataDir}/ListFormatData.json"
+mv "${bindir}/LikelySubtagsData.json" "${dataDir}/LikelySubtagsData.json"
 
 echo "Done." 1>&2
