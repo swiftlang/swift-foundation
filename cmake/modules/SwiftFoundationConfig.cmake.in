@@ -15,5 +15,8 @@
 if(NOT TARGET SwiftFoundation)
     include(@SWIFT_FOUNDATION_ICU_EXPORTS_FILE@)
     include(@SWIFT_COLLECTIONS_EXPORTS_FILE@)
+    if(EXISTS "@SWIFT_SYSTEM_EXPORTS_FILE@")
+        include("@SWIFT_SYSTEM_EXPORTS_FILE@")
+    endif()
     include(@SWIFT_FOUNDATION_EXPORTS_FILE@)
 endif()
