@@ -19,6 +19,7 @@ internal import _ForSwiftFoundation
 #if canImport(os) && !hasFeature(Embedded)
 internal import os.log
 #endif
+internal import Synchronization
 
 @available(FoundationPreview 6.2, *)
 extension NotificationCenter {
@@ -84,6 +85,7 @@ extension NotificationCenter {
 
         fileprivate final class _NSNotificationObserverTokenWrapper: Hashable, @unchecked Sendable {
             private let token: _NSNotificationObserverToken?
+            private let removed = Atomic<Bool>(false)
             fileprivate weak var center: NotificationCenter?
 
             init(center: NotificationCenter, token: _NSNotificationObserverToken) {
@@ -105,13 +107,13 @@ extension NotificationCenter {
 
 #endif
             func remove() {
+                guard !removed.exchange(true, ordering: .relaxed) else { return }
 #if FOUNDATION_FRAMEWORK
                 if let observer {
                     self.center?.removeObserver(observer)
                     return
                 }
 #endif
-                // The registrar ignores removals of an already-removed token, so repeated calls are harmless.
                 if let token {
                     self.center?._removeObserver(token)
                 }
