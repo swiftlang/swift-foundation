@@ -19,6 +19,7 @@ internal import _ForSwiftFoundation
 #if canImport(os) && !hasFeature(Embedded)
 internal import os.log
 #endif
+internal import Synchronization
 
 @available(FoundationPreview 6.2, *)
 extension NotificationCenter {
@@ -83,35 +84,38 @@ extension NotificationCenter {
         }
 
         fileprivate final class _NSNotificationObserverTokenWrapper: Hashable, @unchecked Sendable {
-            internal var token: _NSNotificationObserverToken?
+            private let token: _NSNotificationObserverToken?
+            private let removed = Atomic<Bool>(false)
             fileprivate weak var center: NotificationCenter?
 
             init(center: NotificationCenter, token: _NSNotificationObserverToken) {
                 self.token = token
+#if FOUNDATION_FRAMEWORK
+                self.observer = nil
+#endif
                 self.center = center
             }
-            
 #if FOUNDATION_FRAMEWORK
             // Return value of a subclass's addObserver(), to be later handed to its removeObserver()
-            internal var observer: AnyObject?
-            
+            internal let observer: AnyObject?
+
             init(center: NotificationCenter, observer: AnyObject) {
+                self.token = nil
                 self.observer = observer
                 self.center = center
             }
-            
+
 #endif
             func remove() {
+                guard !removed.exchange(true, ordering: .relaxed) else { return }
 #if FOUNDATION_FRAMEWORK
                 if let observer {
                     self.center?.removeObserver(observer)
-                    self.observer = nil
                     return
                 }
 #endif
-                if let value = token {
-                    self.center?._removeObserver(value)
-                    token = nil
+                if let token {
+                    self.center?._removeObserver(token)
                 }
             }
 
