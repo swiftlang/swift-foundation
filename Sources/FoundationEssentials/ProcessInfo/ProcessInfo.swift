@@ -33,6 +33,8 @@ import WinSDK
 
 #if !NO_PROCESS
 
+// Windows reads a UTF-16 environment block with GetEnvironmentStringsW.
+#if !os(Windows)
 #if canImport(DarwinPrivate.libc)
 internal import DarwinPrivate.libc
 
@@ -50,14 +52,13 @@ private func unlockEnviron() { /* noop */ }
 private func getEnviron() -> UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>? {
     #if canImport(Darwin)
     return _NSGetEnviron()?.pointee
-    #elseif os(Windows)
-    return _platform_shims__environ()
     #elseif os(WASI)
     return __wasilibc_get_environ()
     #else
     return environ
     #endif
 }
+#endif // !os(Windows)
 
 final class _ProcessInfo: Sendable {
     static let processInfo: _ProcessInfo = _ProcessInfo()
