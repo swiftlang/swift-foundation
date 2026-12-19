@@ -80,6 +80,24 @@ private struct StringLocaleTests {
         }
     }
 
+    @Test func turkishUppercaseWithExplicitDot() {
+        for identifier in ["tr", "tr_TR", "tr-TR", "tr_US"] {
+            let locale = Locale(identifier: identifier)
+            #expect("i\u{307}stanbul".uppercased(with: locale).unicodeScalars.elementsEqual("İSTANBUL".unicodeScalars), "Locale \(identifier)")
+            #expect("İ".lowercased().uppercased(with: locale).unicodeScalars.elementsEqual("İ".unicodeScalars), "Locale \(identifier)")
+            #expect("İ".lowercased(with: locale).uppercased(with: locale).unicodeScalars.elementsEqual("İ".unicodeScalars), "Locale \(identifier)")
+        }
+
+        let turkish = Locale(identifier: "tr")
+        #expect("i\u{307}\u{323} i\u{323}\u{307}".uppercased(with: turkish).unicodeScalars.elementsEqual("İ\u{323} İ\u{323}".unicodeScalars))
+        #expect("i\u{307}\u{307} i\u{301}\u{307}".uppercased(with: turkish).unicodeScalars.elementsEqual("İ\u{307} İ\u{301}\u{307}".unicodeScalars))
+        #expect("i ı I İ İ\u{307} I\u{307} j\u{307}".uppercased(with: turkish).unicodeScalars.elementsEqual("İ I I İ İ\u{307} I\u{307} J\u{307}".unicodeScalars))
+        #expect("i\u{307}".uppercased(with: nil).unicodeScalars.elementsEqual("I\u{307}".unicodeScalars))
+        #expect("i\u{307}".uppercased(with: Locale(identifier: "en")).unicodeScalars.elementsEqual("I\u{307}".unicodeScalars))
+        #expect("i\u{307}".uppercased(with: Locale(identifier: "en_TR")).unicodeScalars.elementsEqual("I\u{307}".unicodeScalars))
+        #expect("i\u{307}".uppercased(with: Locale(identifier: "az")).unicodeScalars.elementsEqual("İ\u{307}".unicodeScalars))
+    }
+
     @Test func uppercase_localized() {
 
         func test(_ localeID: String?, _ string: String, _ expected: String, sourceLocation: SourceLocation = #_sourceLocation) {
