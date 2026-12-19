@@ -56,6 +56,32 @@ internal func resolve<T: UnsignedInteger & FixedWidthInteger>(
 
 // MARK: - Dot segment resolution
 
+/// Returns 1 for `"%2e"` and 2 for `".%2e"`, `"%2e."`, or `"%2e%2e"`, ignoring ASCII case, since the WHATWG URL Standard treats these segments the same as `"."` and `".."`. Otherwise, returns 0.
+internal func dotSegmentLengthIfEncoded<T: UnsignedInteger & FixedWidthInteger>(
+    _ segment: UnsafeBufferPointer<T>
+) -> Int {
+    @inline(__always)
+    func isPercentEncodedDot(at i: Int) -> Bool {
+        return segment[i] == UInt8(ascii: "%")
+            && segment[i + 1] == UInt8(ascii: "2")
+            && segment[i + 2] | 0x20 == UInt8(ascii: "e")
+    }
+    switch segment.count {
+    case 3:
+        return isPercentEncodedDot(at: 0) ? 1 : 0
+    case 4:
+        let isDoubleDot = (
+            (segment[0] == UInt8(ascii: ".") && isPercentEncodedDot(at: 1))
+            || (isPercentEncodedDot(at: 0) && segment[3] == UInt8(ascii: "."))
+        )
+        return isDoubleDot ? 2 : 0
+    case 6:
+        return isPercentEncodedDot(at: 0) && isPercentEncodedDot(at: 3) ? 2 : 0
+    default:
+        return 0
+    }
+}
+
 private enum RemovingDotState {
     case initial
     case dot

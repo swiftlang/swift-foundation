@@ -790,8 +790,28 @@ internal final class _SwiftURL: Sendable, Hashable, Equatable {
         return _parseInfo.scheme == nil && !hasAuthority && _parseInfo.path.utf8.first != ._slash
     }
 
+    private static func decodingLastPercentEncodedDotSegment(_ path: String) -> String? {
+        var path = path
+        return path.withUTF8 { buffer -> String? in
+            let componentRange = buffer.span.urlLastPathComponentRange
+            guard componentRange.count >= 3 && componentRange.count <= 6 else {
+                return nil
+            }
+            let dotCount = dotSegmentLengthIfEncoded(UnsafeBufferPointer(rebasing: buffer[componentRange]))
+            guard dotCount > 0 && foundation_swift_url_strict_validation_enabled() else {
+                return nil
+            }
+            let prefix = String(decoding: buffer[..<componentRange.startIndex], as: UTF8.self)
+            let suffix = String(decoding: buffer[componentRange.endIndex...], as: UTF8.self)
+            return prefix + (dotCount == 1 ? "." : "..") + suffix
+        }
+    }
+
     func deletingLastPathComponent() -> URL? {
-        let path = relativePath(percentEncoded: true)
+        var path = relativePath(percentEncoded: true)
+        if let decodedPath = Self.decodingLastPercentEncodedDotSegment(path) {
+            path = decodedPath
+        }
         let shouldAppendDotDot = (
             pathResolvesAgainstBase && (
                 path.isEmpty
