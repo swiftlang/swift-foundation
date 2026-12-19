@@ -143,7 +143,7 @@ extension NotificationCenter {
         let tokenCenter = token.center
         guard tokenCenter == nil || tokenCenter == self else {
 #if FOUNDATION_FRAMEWORK && !hasFeature(Embedded)
-            NotificationCenter.logger.fault("Unable to remove observer. The provided token belongs to <\(_typeName(type(of: tokenCenter!))) 0x\(String(UInt(bitPattern: ObjectIdentifier(tokenCenter!)), radix: 16))>, not <\(_typeName(Self.self)) 0x\(String(UInt(bitPattern: ObjectIdentifier(self)), radix: 16))>.")
+            NotificationCenter.logger.fault("Unable to remove observer. The provided token does not belong to this notification center. Expected: <\(_typeName(Self.self)) 0x\(String(UInt(bitPattern: ObjectIdentifier(self)), radix: 16))>, got <\(_typeName(type(of: tokenCenter!))) 0x\(String(UInt(bitPattern: ObjectIdentifier(tokenCenter!)), radix: 16))>.")
 #endif
             return
         }
