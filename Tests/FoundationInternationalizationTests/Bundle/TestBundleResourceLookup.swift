@@ -108,11 +108,7 @@ private func resolvedPath(_ url: URL) -> String {
 }
 
 private func uniqueBundleAt(path: String) -> Bundle? {
-#if FOUNDATION_FRAMEWORK
-    Bundle._bundle(path: path, mode: .unique)
-#else
-    Bundle.uniqueBundle(url: URL(filePath: path, directoryHint: .isDirectory))
-#endif
+    makeUniqueBundle(at: URL(filePath: path, directoryHint: .isDirectory))
 }
 
 private func layoutVersion(of bundle: Bundle) -> BundleVersion {

@@ -145,13 +145,15 @@ func directoryContents<T: ~Copyable>(at filePath: Span<UInt8>, additionalStatOnU
         let isLink = attributes & DWORD(WinSDK.FILE_ATTRIBUTE_REPARSE_POINT) != 0
         let fileType = isLink ? BundleEntryType.link : (isDirectory ? BundleEntryType.directory : BundleEntryType.regular)
 
-        let name = Array(element.fileName.utf8)
+        let fileName = element.fileName
+        let utf8 = fileName.utf8
+        let name = utf8.span
         // As on the other platforms, skip AppleDouble files, whose names start with "._"
         if name.count > 1 && name[0] == UInt8(ascii: ".") && name[1] == UInt8(ascii: "_") {
             continue
         }
         var stop = false
-        if let oneResult = closure(name.span, isDirectory, fileType, &stop) {
+        if let oneResult = closure(name, isDirectory, fileType, &stop) {
             try result.insertSorted(oneResult, by: compare)
         }
 
@@ -687,9 +689,9 @@ extension String {
             return true
         }
         // A drive letter, a colon and a separator
-        let prefix = Array(bytes.prefix(3))
+        let prefix = bytes.span
         let isLetter = (UInt8(ascii: "a")...UInt8(ascii: "z")).contains(first | 0x20)
-        return prefix.count == 3 && isLetter && prefix[1] == UInt8(ascii: ":") && (prefix[2] == UInt8(ascii: "/") || prefix[2] == UInt8(ascii: "\\"))
+        return prefix.count >= 3 && isLetter && prefix[1] == UInt8(ascii: ":") && (prefix[2] == UInt8(ascii: "/") || prefix[2] == UInt8(ascii: "\\"))
 #else
         return first == UInt8(ascii: "/")
 #endif

@@ -86,6 +86,17 @@ private struct BundleAPIShapeTests {
         let _: (Bundle) -> (String?, String?, String?) -> [String] = Bundle.paths(forResourcesOfType:inDirectory:forLocalization:)
     }
 
+    @Test func classesAndImages() {
+        let _: (AnyClass) -> Bundle = Bundle.init(for:)
+        let _: (UnsafeRawPointer) -> Bundle? = Bundle.init(_dsoHandle:)
+        let _: (Bundle) -> (String) -> AnyClass? = Bundle.classNamed
+        let _: KeyPath<Bundle, AnyClass?> = \Bundle.principalClass
+#if canImport(Darwin)
+        let _: KeyPath<Bundle, URL?> = \Bundle.appStoreReceiptURL
+#endif
+        let _: KeyPath<Bundle, String> = \Bundle.description
+    }
+
     @Test func strings() {
         let _: (Bundle) -> (String) -> Any? = Bundle.object(forInfoDictionaryKey:)
         let _: (Bundle) -> (String, String?, String?) -> String = Bundle.localizedString(forKey:value:table:)

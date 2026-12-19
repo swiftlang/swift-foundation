@@ -26,6 +26,10 @@ import FoundationEssentials
 internal import WinSDK
 #endif
 
+#if os(Linux) || os(FreeBSD) || os(OpenBSD) || os(Android)
+internal import _FoundationCShims
+#endif
+
 #if FOUNDATION_FRAMEWORK
 internal import _ForSwiftFoundation
 internal import MachO_Private.dyld
@@ -346,6 +350,11 @@ struct BundleCache : Sendable, ~Copyable {
             bundlesByPath[path]
         }
         
+        /// The bundles in the path table. The main bundle is not in it.
+        fileprivate var bundlesInPathTable: [Bundle] {
+            Array(bundlesByPath.values)
+        }
+
         // Helper to access `bundlesByBundleIdentifier`
         fileprivate func bestBundle(forIdentifier identifier: String) -> Bundle? {
             // Note that this array is maintained in descending order by version number
@@ -1439,9 +1448,10 @@ struct BundleCache : Sendable, ~Copyable {
     }
 #endif
 
-#if canImport(Darwin)
     // _CFBundleDYLDCopyLoadedImagePathForPointer
+    /// The path of the loaded image that contains `pointer`. `nil` if no image contains it, or the platform has no dynamic loader (for example WASI).
     static func loadedImagePathForPointer(_ pointer: UnsafeRawPointer) -> String? {
+#if canImport(Darwin)
     #if FOUNDATION_FRAMEWORK
         if let path = dyld_image_path_containing_address(pointer) {
             return String(cString: path).bundleNormalized(skipCryptexNormalization: false)
@@ -1457,8 +1467,63 @@ struct BundleCache : Sendable, ~Copyable {
         } else {
             return nil
         }
-    }
+#elseif os(Windows)
+        var module: HMODULE?
+        let flags = DWORD(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT)
+        guard GetModuleHandleExW(flags, pointer.assumingMemoryBound(to: WCHAR.self), &module), let module else {
+            return nil
+        }
+        guard let path = Platform.moduleFileName(module) else {
+            return nil
+        }
+        // The rest of the bundle code uses "/" as the separator
+        return path.replacing("\\", with: "/")
+#elseif os(Linux) || os(FreeBSD) || os(OpenBSD) || os(Android)
+    #if os(Linux) || os(Android)
+        // dladdr reports argv[0] for the main program, which can be relative
+        if bundleAddressIsInMainProgram(pointer) {
+            return Platform.getFullExecutablePath(standardized: false)
+        }
+    #endif
+        guard let path = bundleDynamicLibraryInfo(containing: pointer)?.path else {
+            return nil
+        }
+        return String(cString: path)
+#else
+        return nil
 #endif
+    }
+
+    /// The bundle of the loaded image that contains `pointer`, created if needed. `nil` if no loaded image contains `pointer`, or the image is not the executable of a bundle.
+    func bundle(forImageContaining pointer: UnsafeRawPointer) -> Bundle? {
+        guard let imagePath = Self.loadedImagePathForPointer(pointer) else {
+            return nil
+        }
+        return bundle(forExecutablePath: imagePath)
+    }
+
+    /// The bundle whose executable is the file at `executablePath`, created if needed. `nil` if the file is not the executable of a bundle.
+    func bundle(forExecutablePath executablePath: String) -> Bundle? {
+        // The main bundle knows its executable, even when the name of the executable does not follow from the bundle's layout
+        let resolvedExecutablePath = executablePath.resolvingSymlinksInPath
+        if let main, let mainExecutablePath = main.inner.executableURL?.fileSystemPath(), mainExecutablePath.resolvingSymlinksInPath == resolvedExecutablePath {
+            return main
+        }
+
+        // A bundle that already exists knows its executable too. The layout does not always lead from the executable to the bundle, for example for a bundle in `share/<name>.resources` with its executable in `lib`. Find the executables with the lock released, because that can read the file system.
+        let existingBundles = lock.withLock { $0.bundlesInPathTable }
+        for bundle in existingBundles {
+            if let path = bundle.inner.executableURL?.fileSystemPath(), path == executablePath || path == resolvedExecutablePath {
+                return bundle
+            }
+        }
+
+        // A unique bundle checks that the file is the bundle's own executable, without adding a bundle for a directory that is not one to the tables
+        guard (try? bundle(at: executablePath, mode: .unique, options: [.withExecutableURLIfMightBeBundle], filteredInfoKeyPaths: nil)) != nil, let bundlePath = executablePath.bundlePathForExecutablePath else {
+            return nil
+        }
+        return try? bundle(at: bundlePath, mode: .normal, options: [], filteredInfoKeyPaths: nil)
+    }
 
     // _CFBundleDYLDCopyLoadedImagePathsForHint
     // hint might be a bundle identifier, or a library name
@@ -2121,3 +2186,50 @@ struct BundleCache : Sendable, ~Copyable {
     
 }
 
+#if os(Linux) || os(FreeBSD) || os(OpenBSD) || os(Android)
+/// The same fields in the same order as `Dl_info`, which glibc declares only with `_GNU_SOURCE`.
+/// The Swift module for the C library does not define that, so `dladdr` and `Dl_info` are declared here instead.
+private struct BundleDynamicLibraryInfo {
+    /// `dli_fname`: the path of the image that contains the address. For the main program, this is `argv[0]`.
+    var path: UnsafePointer<CChar>? = nil
+    /// `dli_fbase`: where the image is loaded.
+    var base: UnsafeMutableRawPointer? = nil
+    /// `dli_sname`
+    var symbolName: UnsafePointer<CChar>? = nil
+    /// `dli_saddr`
+    var symbolAddress: UnsafeMutableRawPointer? = nil
+}
+
+// An `@_extern(c)` function cannot take a pointer to a Swift struct, so `info` is a pointer to a `BundleDynamicLibraryInfo` as raw memory.
+@_extern(c, "dladdr")
+private func bundle_dladdr(_ address: UnsafeRawPointer, _ info: UnsafeMutableRawPointer) -> Int32
+
+/// The image that contains `address`, from `dladdr`. `nil` if no loaded image contains it.
+private func bundleDynamicLibraryInfo(containing address: UnsafeRawPointer) -> BundleDynamicLibraryInfo? {
+    var info = BundleDynamicLibraryInfo()
+    let found = withUnsafeMutablePointer(to: &info) { bundle_dladdr(address, UnsafeMutableRawPointer($0)) }
+    return found != 0 ? info : nil
+}
+#endif
+
+#if os(Linux) || os(Android)
+@_extern(c, "getauxval")
+private func bundle_getauxval(_ type: UInt) -> UInt
+
+/// Where the kernel mapped the program headers of the main program, from `getauxval(AT_PHDR)`. The address is in the main program's image.
+func bundleMainProgramHeaders() -> UnsafeRawPointer? {
+    // AT_PHDR is 3 on Linux and Android
+    UnsafeRawPointer(bitPattern: bundle_getauxval(3))
+}
+
+/// Whether `address` is in the image of the main program. For the main program, `dladdr` reports `argv[0]` as the path, which can be a relative path or a bare name, so this compares where the images are loaded instead.
+private func bundleAddressIsInMainProgram(_ address: UnsafeRawPointer) -> Bool {
+    guard let programHeaders = bundleMainProgramHeaders() else {
+        return false
+    }
+    guard let target = bundleDynamicLibraryInfo(containing: address), let main = bundleDynamicLibraryInfo(containing: programHeaders) else {
+        return false
+    }
+    return target.base == main.base
+}
+#endif
