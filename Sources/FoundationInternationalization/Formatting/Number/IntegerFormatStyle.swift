@@ -510,6 +510,9 @@ extension IntegerFormatStyle : FormatStyle {
     /// - Returns: A localized string for the given value.
     @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
     public func format(_ value: Value) -> String {
+        if foundation_number_format_feature_enabled() {
+            return NumberPatternFormatter(collection: collection, localeIdentifier: locale.identifierCapturingPreferences).format(value, recordsAttributes: false).string
+        }
         if let nf = ICUNumberFormatter.create(for: self) {
             let str: String?
             // Formatting Int64 is the fastest option -- try that first.
@@ -958,6 +961,9 @@ extension IntegerFormatStyle {
 
             switch style {
             case .integer(let formatStyle):
+                if foundation_number_format_feature_enabled() {
+                    return NumberPatternFormatter(collection: formatStyle.collection, localeIdentifier: formatStyle.locale.identifierCapturingPreferences).format(value, recordsAttributes: true).attributedString!
+                }
                 if let formatter = ICUNumberFormatter.create(for: formatStyle) {
                     return formatter.attributedFormat(numberValue)
                 }

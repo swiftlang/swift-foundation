@@ -23,14 +23,30 @@ internal struct LocaleNumberDataSchema: Codable {
     /// Numeric numbering systems: identifier → its ten digits, "0" through "9".
     let numberingSystems: [String: [String]]
 
-    /// Each group's slot names, in table order. A slot's value is resolved through CLDR inheritance for every locale.
-    let groupSlots: [String: [String]]
+    let numbersElements: [String]
 
-    /// Each group's distinct resolved blocks. A block holds one value per slot, nil where no locale in the chain has one.
-    let groupBlocks: [String: [[String?]]]
+    let numbersElementValues: [[String?]]
 
-    /// Locale → group → index into that group's blocks.
-    let locales: [String: [String: Int]]
+    let numbersElementValueIndexes: [String: Int]
+
+    let symbolsElements: [String]
+
+    let numberSystemSymbols: [[String?]]
+
+    let decimalPatternFields: [String]
+
+    let numberSystemDecimalPatterns: [[String?]]
+
+    /// `latn`, then the numbering systems whose values differ from `latn` for some locale. Other numbering systems use the `latn` values.
+    let numberSystemsWithValues: [String]
+
+    let numberSystemSymbolRows: [[Int]]
+
+    let numberSystemSymbolRowIndexes: [String: Int]
+
+    let numberSystemDecimalPatternRows: [[Int]]
+
+    let numberSystemDecimalPatternRowIndexes: [String: Int]
 
     /// CLDR <parentLocales> (the block without a `component` attribute).
     let parents: [String: String]
@@ -45,16 +61,20 @@ internal struct LocaleNumberDataSchema: Codable {
     let validRegions: [String]
 }
 
-/// The groups, in table order.
-internal let localeNumberGroups = ["systems", "symbols"]
+/// The `<numbers>` elements with one value per locale. (`native`, `traditional`, and `finance` come from `<otherNumberingSystems>`.)
+internal let numbersElements = ["defaultNumberingSystem", "native", "traditional", "finance", "minimumGroupingDigits"]
 
-/// The "systems" group's slots: the locale's numbering systems.
-internal let systemSlots = ["default", "native", "traditional", "finance"]
+/// The `<symbols>` elements that the number formatter uses, in the order specified in `common/dtd/ldml.dtd`.
+internal let symbolsElements = ["decimal", "group", "percentSign", "plusSign", "minusSign", "exponential", "perMille", "infinity", "nan"]
 
-/// The values in each numbering system's sub-block of the "symbols" group, in table order.
-internal let symbolFields = ["minusSign"]
+/// The parts of the decimal pattern.
+///
+/// In a prefix or suffix, the bytes 1 to 4 stand for the minus sign, plus sign, percent sign, and per-mille sign.
+internal let decimalPatternFields = ["primaryGroupingSize", "secondaryGroupingSize", "positivePrefix", "positiveSuffix", "negativePrefix", "negativeSuffix", "explicitPlusPrefix", "explicitPlusSuffix"]
 
-/// The numbering systems with a sub-block in the "symbols" group, in table order, from slot names such as "latn|minusSign".
-internal func symbolSystems(_ schema: LocaleNumberDataSchema) -> [String] {
-    schema.groupSlots["symbols"]!.compactMap { $0.hasSuffix("|" + symbolFields[0]) ? String($0.prefix { $0 != "|" }) : nil }
+/// The control characters in a stored prefix or suffix. Each one stands for the localized replacement of a special pattern character, such as `minusSign` for `-`. `LocaleNumberData.swift` has a copy of this enum.
+internal enum LocalizedReplacementPlaceholder : UInt8, CaseIterable {
+    case minusSign = 0x01, plusSign = 0x02, percentSign = 0x03, perMille = 0x04
 }
+
+internal let numberSystemFields = symbolsElements + decimalPatternFields

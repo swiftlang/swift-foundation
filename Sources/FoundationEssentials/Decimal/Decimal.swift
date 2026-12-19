@@ -393,6 +393,14 @@ extension Decimal {
             return i
         }
     }
+
+    /// Calls `body` with the ASCII digits of the significand. 
+    package func _withSignificandASCIIDigits<R>(_ body: (_ digits: Span<UInt8>) -> R) -> R {
+        var digits = [39 of UTF8.CodeUnit](repeating: 0x30 /* "0" */)
+        var span = digits.mutableSpan, bytes = span.mutableBytes
+        let range = self._significand._ascii(&bytes)
+        return body(digits.span.extracting(range))
+    }
 }
 
 extension Decimal {

@@ -358,7 +358,7 @@ struct GenerateDateFormatData {
         for group in dateFormatGroups {
             let slots = nameSlots(group)
             groupSlots[group] = slots
-            var table = BlockTable()
+            var table = BlockTable<String?>()
             for locale in sortedLocales {
                 let block: [String?]
                 if group == "capitalization" {
