@@ -82,4 +82,21 @@ private struct BundleSwiftVersionNumberTests {
     func versionNumber(string: String, expected: UInt32) {
         #expect(InfoDictionary.versionNumber(from: string) == expected)
     }
+
+    @Test func processInfoDictionary_numericVersionTypes() {
+        func process(_ input: [String : any Sendable]) -> [String : any Sendable] {
+            InfoDictionary.processInfoDictionary(input, treatAsCompatibleApp: false)
+        }
+
+        // A string is converted
+        #expect(process(["CFBundleNumericVersion": "1.2"])["CFBundleNumericVersion"] as? UInt32 == 0x0120_8000)
+        #expect(process(["CFBundleVersion": "1.2"])["CFBundleNumericVersion"] as? UInt32 == 0x0120_8000)
+        // A number is kept
+        #expect(process(["CFBundleNumericVersion": 5 as Int])["CFBundleNumericVersion"] as? Int == 5)
+        // A Boolean is not a number, so the key is removed
+        #expect(process(["CFBundleNumericVersion": true])["CFBundleNumericVersion"] == nil)
+        #expect(process(["CFBundleNumericVersion": false])["CFBundleNumericVersion"] == nil)
+        // Other types are removed as well
+        #expect(process(["CFBundleNumericVersion": [1, 2] as [Int]])["CFBundleNumericVersion"] == nil)
+    }
 }
