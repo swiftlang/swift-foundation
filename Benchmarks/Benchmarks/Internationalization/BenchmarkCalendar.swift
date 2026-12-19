@@ -837,6 +837,44 @@ func calendarBenchmarks() {
         }
     }
 
+    // MARK: - Hindu calendars
+
+    // The benchmarks measure four of the nine Hindu calendars, one for each kind of code. Tamil is a solar calendar with the modern sun, and Bangla has the Surya Siddhanta sun.
+    // Kannada has months from new moon to new moon, and Vikram from full moon to full moon. The dates depend on the place, so they use Asia/Kolkata.
+    let hinduNewYearComponents = DateComponents(month: 1, day: 1)
+
+    for (name, identifier) in [("Tamil", Calendar.Identifier.tamil), ("Bangla", .bangla), ("Kannada", .kannada), ("Vikram", .vikram)] {
+        let calendar = {
+            var calendar = Calendar(identifier: identifier)
+            calendar.timeZone = TimeZone(identifier: "Asia/Kolkata")!
+            return calendar
+        }()
+
+        Benchmark("\(name)Calendar-nextThousandNewYears") { benchmark in
+            var count = 1000
+            calendar.enumerateDates(startingAfter: arithmeticStart, matching: hinduNewYearComponents, matchingPolicy: .nextTime) { result, exactMatch, stop in
+                count -= 1
+                if count == 0 {
+                    stop = true
+                }
+            }
+        }
+
+        Benchmark("\(name)Calendar-dateComponents-yearMonthDay", configuration: .init(scalingFactor: .mega)) { benchmark in
+            for date in arithmeticTestDates {
+                blackHole(calendar.dateComponents([.year, .month, .day], from: date))
+            }
+        }
+
+        // In the lunisolar calendars the leap month and the repeated day tell apart the days with the same day number.
+        Benchmark("\(name)Calendar-roundTripDateComponents", configuration: .init(scalingFactor: .mega)) { benchmark in
+            for date in arithmeticTestDates {
+                let components = calendar.dateComponents([.era, .year, .month, .day, .isLeapMonth, .isRepeatedDay], from: date)
+                blackHole(calendar.date(from: components))
+            }
+        }
+    }
+
     // MARK: - Gregorian-family calendars (Buddhist, Japanese, ROC)
 
     // These three share one era-table engine over `_CalendarGregorian`, so they are benchmarked against the same dates to make the relabeling cost comparable.
