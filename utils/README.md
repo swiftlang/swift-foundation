@@ -79,6 +79,18 @@ Each kind of data has a schema, an update tool (CLDR XML to JSON), a build tool 
 
 To add a new kind of data, add the same four files. Then add the new table to `update-locale-data`, `build-locale-data`, `CMakeLists.txt`, and `Package.swift`. If the table holds data for each locale, add it to `build-locale-id-data-impl.swift` too.
 
+## Character set bitmaps
+
+`Sources/_FoundationCShims/include/CFUniCharBitmapData.inc.h` has the bitmaps of the built-in character sets, such as `letters` and `punctuationCharacters`. The header is generated outside this repository, with each plane as 8192 bytes. `build-character-set-bitmap-data` packs it: plane 0 of each set stays whole, and each other plane becomes the indexes of its 32-byte pages in one table of distinct pages.
+
+Run the script each time you get a new generated header:
+
+```sh
+utils/build-character-set-bitmap-data --input=path/to/generated/CFUniCharBitmapData.inc.h
+```
+
+The script writes the packed header in `Sources/_FoundationCShims/include`. Use `--output=path` to write it somewhere else. The script stops with an error if the input is already packed.
+
 ## IANA character set names
 
 `update-iana-charset-names` generates `IANACharsetNames.swift`, the list of IANA character sets. See the comments at the top of the script.
