@@ -80,6 +80,13 @@ private final class DataIOTests {
     @Test func basicReadWrite() throws {
         try writeAndVerifyTestData(to: url)
     }
+
+    @Test func overwriteTruncatesFile() throws {
+        try Data("longer".utf8).write(to: url)
+        let replacement = Data("new".utf8)
+        try replacement.write(to: url)
+        #expect(try Data(contentsOf: url) == replacement)
+    }
     
     @Test func slicedReadWrite() throws {
         // Be sure to use progress reporting so we get tests of the chunking

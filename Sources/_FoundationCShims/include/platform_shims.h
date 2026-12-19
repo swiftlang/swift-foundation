@@ -65,26 +65,6 @@ static inline char * _Nonnull _platform_shims_dirent_d_name(struct dirent * _Non
     return entry->d_name;
 }
 
-// Define getter shims for constants because wasi-libc defines them as function-like macros
-// which are not supported by ClangImporter yet.
-
-#include <stdint.h>
-#include <fcntl.h>
-#include <dirent.h>
-
-static inline uint8_t _platform_shims_DT_DIR(void) { return DT_DIR; }
-static inline uint8_t _platform_shims_DT_UNKNOWN(void) { return DT_UNKNOWN; }
-static inline uint8_t _platform_shims_DT_REG(void) { return DT_REG; }
-static inline uint8_t _platform_shims_DT_LNK(void) { return DT_LNK; }
-static inline int32_t _platform_shims_O_CREAT(void) { return O_CREAT; }
-static inline int32_t _platform_shims_O_EXCL(void) { return O_EXCL; }
-static inline int32_t _platform_shims_O_TRUNC(void) { return O_TRUNC; }
-static inline int32_t _platform_shims_O_WRONLY(void) { return O_WRONLY; }
-static inline int32_t _platform_shims_O_NONBLOCK(void) { return O_NONBLOCK; }
-static inline int32_t _platform_shims_O_RDONLY(void) { return O_RDONLY; }
-static inline int32_t _platform_shims_O_DIRECTORY(void) { return O_DIRECTORY; }
-static inline int32_t _platform_shims_O_NOFOLLOW(void) { return O_NOFOLLOW; }
-
 #endif
 
 #endif /* CSHIMS_PLATFORM_SHIMS */
