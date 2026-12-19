@@ -868,34 +868,36 @@ struct _XMLPlistEncodingFormat : PlistEncodingFormat {
         
         mutating func appendEscaped(_ str: String) throws {
             var mutableStr = str
-            try mutableStr.withUTF8 {
-                var ptr = $0.baseAddress!
-                let end = ptr + $0.count
-                while ptr < end {
-                    let subBuffer = UnsafeBufferPointer(start: ptr, count: end - ptr)
-                    let nextToEscapeIdx = try subBuffer.firstIndex {
-                        switch $0 {
-                        case ._openangle, ._closeangle, ._ampersand:
-                            return true
-                        case 0x00:
+            try mutableStr.withUTF8 { buffer in
+                var start = buffer.startIndex
+                for i in buffer.indices {
+                    let byte = buffer[i]
+                    if byte > ._closeangle && byte != 0xEF { continue }
+                    switch byte {
+                    case ._openangle, ._closeangle, ._ampersand:
+                        append(UnsafeBufferPointer(rebasing: buffer[start..<i]))
+                        appendEscaped(byte)
+                        start = i + 1
+                    case 0x00:
+                        throw CocoaError(.propertyListWriteInvalid, userInfo: [
+                            NSDebugDescriptionErrorKey: "Property list strings cannot contain embedded null characters in XML format."
+                        ])
+                    case 0x01...0x08, 0x0B, 0x0C, 0x0E...0x1F:
+                        throw CocoaError(.propertyListWriteInvalid, userInfo: [
+                            NSDebugDescriptionErrorKey: "Property list string contains a control character that XML 1.0 does not allow."
+                        ])
+                    case 0xEF:
+                        // In valid UTF-8, 0xEF always has two continuation bytes. EF BF BE and EF BF BF encode U+FFFE and U+FFFF.
+                        if buffer[i + 1] == 0xBF, (0xBE...0xBF).contains(buffer[i + 2]) {
                             throw CocoaError(.propertyListWriteInvalid, userInfo: [
-                                NSDebugDescriptionErrorKey: "Property list strings cannot contain embedded null characters in XML format."
+                                NSDebugDescriptionErrorKey: "Property list strings cannot contain U+FFFE or U+FFFF in XML format."
                             ])
-                        default:
-                            return false
                         }
-                    }
-                    
-                    if let nextToEscapeIdx {
-                        let bufferToNextEscaped = UnsafeBufferPointer(rebasing: subBuffer[..<nextToEscapeIdx])
-                        append(bufferToNextEscaped)
-                        appendEscaped(subBuffer[nextToEscapeIdx])
-                        ptr = ptr.advanced(by: nextToEscapeIdx + 1)
-                    } else {
-                        append(subBuffer)
-                        ptr = end
+                    default:
+                        break
                     }
                 }
+                append(UnsafeBufferPointer(rebasing: buffer[start...]))
             }
         }
         
