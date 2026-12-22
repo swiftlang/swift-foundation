@@ -385,17 +385,12 @@ extension _CharacterSet {
                     lastChar = UInt16(range.upperBound.value)
                 }
                 
-                // Check if we're removing the entire BMP range
-                if range.lowerBound.value == 0 && range.upperBound.value >= Self.NUMCHARACTERS - 1 {
+                if bitmapBacked.span.count > 0 {
+                    // NOTE: Clear storage to avoid CoW when accessing mutableSpan
                     self.storage = .empty
-                } else {
-                    if bitmapBacked.span.count > 0 {
-                        // NOTE: Clear storage to avoid CoW when accessing mutableSpan
-                        self.storage = .empty
-                        var mutableSpan = bitmapBacked.mutableSpan
-                        Self.removeCharacters(from: &mutableSpan, firstChar: UInt32(firstChar), lastChar: UInt32(lastChar))
-                        self.storage = .bitmap(BitmapBacked(data: bitmapBacked.data))
-                    }
+                    var mutableSpan = bitmapBacked.mutableSpan
+                    Self.removeCharacters(from: &mutableSpan, firstChar: UInt32(firstChar), lastChar: UInt32(lastChar))
+                    self.storage = .bitmap(BitmapBacked(data: bitmapBacked.data))
                 }
             }
         default:
