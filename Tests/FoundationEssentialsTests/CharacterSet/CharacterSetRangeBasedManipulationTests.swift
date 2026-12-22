@@ -129,6 +129,22 @@ private struct CharacterSetRangeBasedManipulationTests {
         #expect(!emptySet.contains(UnicodeScalar(0x0041)!))
     }
     
+    @Test func removeWholeBMPKeepsNonBMPCharacters() {
+        var characterSet = CharacterSet(charactersIn: "a\u{1F600}")
+        characterSet.remove(charactersIn: "\u{0}"..."\u{FFFF}")
+
+        #expect(!characterSet.contains("a"))
+        #expect(characterSet.contains("\u{1F600}"))
+        #expect(!characterSet.isEmpty)
+        #expect(characterSet != CharacterSet())
+        #expect(characterSet.union(CharacterSet(charactersIn: "x")) == CharacterSet(charactersIn: "x\u{1F600}"))
+        #expect(!characterSet.intersection(CharacterSet(charactersIn: "x")).contains("\u{1F600}"))
+
+        characterSet.remove("\u{1F600}")
+        #expect(characterSet.isEmpty)
+        #expect(characterSet == CharacterSet())
+    }
+
     @Test func removeRangeFromUniversalSet() {
         var universalSet = CharacterSet()
         universalSet.invert()
