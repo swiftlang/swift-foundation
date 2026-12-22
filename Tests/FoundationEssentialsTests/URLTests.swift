@@ -1609,7 +1609,7 @@ private struct URLTests {
               isDirectory:      "./",
               inferFromPath:    "./")
         check(base, "//",
-              notDirectory:     "./",
+              notDirectory:     ".//",
               isDirectory:      ".//",
               inferFromPath:    ".//")
         check(base, ".",
@@ -1629,11 +1629,11 @@ private struct URLTests {
               isDirectory:      "./../",
               inferFromPath:    "./..")
         check(base, "./",
-              notDirectory:     "./.",
+              notDirectory:     "././",
               isDirectory:      "././",
               inferFromPath:    "././")
         check(base, "../",
-              notDirectory:     "./..",
+              notDirectory:     "./../",
               isDirectory:      "./../",
               inferFromPath:    "./../")
         check(base, "a",
@@ -1645,11 +1645,11 @@ private struct URLTests {
               isDirectory:      "./a/",
               inferFromPath:    "./a")
         check(base, "a/",
-              notDirectory:     "./a",
+              notDirectory:     "./a/",
               isDirectory:      "./a/",
               inferFromPath:    "./a/")
         check(base, "a//",
-              notDirectory:     "./a",
+              notDirectory:     "./a//",
               isDirectory:      "./a//",
               inferFromPath:    "./a//")
         check(base, "//a",
@@ -1693,11 +1693,11 @@ private struct URLTests {
               isDirectory:      "./../",
               inferFromPath:    "./..")
         check(base, "./",
-              notDirectory:     "./.",
+              notDirectory:     "././",
               isDirectory:      "././",
               inferFromPath:    "././")
         check(base, "../",
-              notDirectory:     "./..",
+              notDirectory:     "./../",
               isDirectory:      "./../",
               inferFromPath:    "./../")
         check(base, "a",
@@ -1709,11 +1709,11 @@ private struct URLTests {
               isDirectory:      "./a/",
               inferFromPath:    "./a")
         check(base, "a/",
-              notDirectory:     "./a",
+              notDirectory:     "./a/",
               isDirectory:      "./a/",
               inferFromPath:    "./a/")
         check(base, "a//",
-              notDirectory:     "./a",
+              notDirectory:     "./a//",
               isDirectory:      "./a//",
               inferFromPath:    "./a//")
         check(base, "//a",
@@ -1757,11 +1757,11 @@ private struct URLTests {
               isDirectory:      "scheme:/../",
               inferFromPath:    "scheme:/..")
         check(base, "./",
-              notDirectory:     "scheme:.",
+              notDirectory:     "scheme:./",
               isDirectory:      "scheme:./",
               inferFromPath:    "scheme:./")
         check(base, "../",
-              notDirectory:     "scheme:..",
+              notDirectory:     "scheme:../",
               isDirectory:      "scheme:../",
               inferFromPath:    "scheme:../")
         check(base, "a",
@@ -1773,11 +1773,11 @@ private struct URLTests {
               isDirectory:      "scheme:/a/",
               inferFromPath:    "scheme:/a")
         check(base, "a/",
-              notDirectory:     "scheme:a",
+              notDirectory:     "scheme:a/",
               isDirectory:      "scheme:a/",
               inferFromPath:    "scheme:a/")
         check(base, "a//",
-              notDirectory:     "scheme:a",
+              notDirectory:     "scheme:a//",
               isDirectory:      "scheme:a//",
               inferFromPath:    "scheme:a//")
         check(base, "//a",
@@ -1801,7 +1801,7 @@ private struct URLTests {
               isDirectory:      "scheme:path/",
               inferFromPath:    "scheme:path/")
         check(base, "//",
-              notDirectory:     "scheme:path/",
+              notDirectory:     "scheme:path//",
               isDirectory:      "scheme:path//",
               inferFromPath:    "scheme:path//")
         check(base, ".",
@@ -1821,11 +1821,11 @@ private struct URLTests {
               isDirectory:      "scheme:path/../",
               inferFromPath:    "scheme:path/..")
         check(base, "./",
-              notDirectory:     "scheme:path/.",
+              notDirectory:     "scheme:path/./",
               isDirectory:      "scheme:path/./",
               inferFromPath:    "scheme:path/./")
         check(base, "../",
-              notDirectory:     "scheme:path/..",
+              notDirectory:     "scheme:path/../",
               isDirectory:      "scheme:path/../",
               inferFromPath:    "scheme:path/../")
         check(base, "a",
@@ -1837,11 +1837,11 @@ private struct URLTests {
               isDirectory:      "scheme:path/a/",
               inferFromPath:    "scheme:path/a")
         check(base, "a/",
-              notDirectory:     "scheme:path/a",
+              notDirectory:     "scheme:path/a/",
               isDirectory:      "scheme:path/a/",
               inferFromPath:    "scheme:path/a/")
         check(base, "a//",
-              notDirectory:     "scheme:path/a",
+              notDirectory:     "scheme:path/a//",
               isDirectory:      "scheme:path/a//",
               inferFromPath:    "scheme:path/a//")
         check(base, "//a",
@@ -1885,11 +1885,11 @@ private struct URLTests {
               isDirectory:      "scheme:path/../",
               inferFromPath:    "scheme:path/..")
         check(base, "./",
-              notDirectory:     "scheme:path/.",
+              notDirectory:     "scheme:path/./",
               isDirectory:      "scheme:path/./",
               inferFromPath:    "scheme:path/./")
         check(base, "../",
-              notDirectory:     "scheme:path/..",
+              notDirectory:     "scheme:path/../",
               isDirectory:      "scheme:path/../",
               inferFromPath:    "scheme:path/../")
         check(base, "a",
@@ -1901,11 +1901,11 @@ private struct URLTests {
               isDirectory:      "scheme:path/a/",
               inferFromPath:    "scheme:path/a")
         check(base, "a/",
-              notDirectory:     "scheme:path/a",
+              notDirectory:     "scheme:path/a/",
               isDirectory:      "scheme:path/a/",
               inferFromPath:    "scheme:path/a/")
         check(base, "a//",
-              notDirectory:     "scheme:path/a",
+              notDirectory:     "scheme:path/a//",
               isDirectory:      "scheme:path/a//",
               inferFromPath:    "scheme:path/a//")
         check(base, "//a",
@@ -1929,7 +1929,7 @@ private struct URLTests {
               isDirectory:      "http://example.com/",
               inferFromPath:    "http://example.com/")
         check(base, "//",
-              notDirectory:     "http://example.com/",
+              notDirectory:     "http://example.com//",
               isDirectory:      "http://example.com//",
               inferFromPath:    "http://example.com//")
         check(base, ".",
@@ -1949,11 +1949,11 @@ private struct URLTests {
               isDirectory:      "http://example.com/../",
               inferFromPath:    "http://example.com/..")
         check(base, "./",
-              notDirectory:     "http://example.com/.",
+              notDirectory:     "http://example.com/./",
               isDirectory:      "http://example.com/./",
               inferFromPath:    "http://example.com/./")
         check(base, "../",
-              notDirectory:     "http://example.com/..",
+              notDirectory:     "http://example.com/../",
               isDirectory:      "http://example.com/../",
               inferFromPath:    "http://example.com/../")
         check(base, "a",
@@ -1965,11 +1965,11 @@ private struct URLTests {
               isDirectory:      "http://example.com/a/",
               inferFromPath:    "http://example.com/a")
         check(base, "a/",
-              notDirectory:     "http://example.com/a",
+              notDirectory:     "http://example.com/a/",
               isDirectory:      "http://example.com/a/",
               inferFromPath:    "http://example.com/a/")
         check(base, "a//",
-              notDirectory:     "http://example.com/a",
+              notDirectory:     "http://example.com/a//",
               isDirectory:      "http://example.com/a//",
               inferFromPath:    "http://example.com/a//")
         check(base, "//a",
@@ -2013,11 +2013,11 @@ private struct URLTests {
               isDirectory:      "http://example.com/../",
               inferFromPath:    "http://example.com/..")
         check(base, "./",
-              notDirectory:     "http://example.com/.",
+              notDirectory:     "http://example.com/./",
               isDirectory:      "http://example.com/./",
               inferFromPath:    "http://example.com/./")
         check(base, "../",
-              notDirectory:     "http://example.com/..",
+              notDirectory:     "http://example.com/../",
               isDirectory:      "http://example.com/../",
               inferFromPath:    "http://example.com/../")
         check(base, "a",
@@ -2029,11 +2029,11 @@ private struct URLTests {
               isDirectory:      "http://example.com/a/",
               inferFromPath:    "http://example.com/a")
         check(base, "a/",
-              notDirectory:     "http://example.com/a",
+              notDirectory:     "http://example.com/a/",
               isDirectory:      "http://example.com/a/",
               inferFromPath:    "http://example.com/a/")
         check(base, "a//",
-              notDirectory:     "http://example.com/a",
+              notDirectory:     "http://example.com/a//",
               isDirectory:      "http://example.com/a//",
               inferFromPath:    "http://example.com/a//")
         check(base, "//a",
@@ -2057,7 +2057,7 @@ private struct URLTests {
               isDirectory:      "http://example.com/path/",
               inferFromPath:    "http://example.com/path/")
         check(base, "//",
-              notDirectory:     "http://example.com/path/",
+              notDirectory:     "http://example.com/path//",
               isDirectory:      "http://example.com/path//",
               inferFromPath:    "http://example.com/path//")
         check(base, ".",
@@ -2077,11 +2077,11 @@ private struct URLTests {
               isDirectory:      "http://example.com/path/../",
               inferFromPath:    "http://example.com/path/..")
         check(base, "./",
-              notDirectory:     "http://example.com/path/.",
+              notDirectory:     "http://example.com/path/./",
               isDirectory:      "http://example.com/path/./",
               inferFromPath:    "http://example.com/path/./")
         check(base, "../",
-              notDirectory:     "http://example.com/path/..",
+              notDirectory:     "http://example.com/path/../",
               isDirectory:      "http://example.com/path/../",
               inferFromPath:    "http://example.com/path/../")
         check(base, "a",
@@ -2093,11 +2093,11 @@ private struct URLTests {
               isDirectory:      "http://example.com/path/a/",
               inferFromPath:    "http://example.com/path/a")
         check(base, "a/",
-              notDirectory:     "http://example.com/path/a",
+              notDirectory:     "http://example.com/path/a/",
               isDirectory:      "http://example.com/path/a/",
               inferFromPath:    "http://example.com/path/a/")
         check(base, "a//",
-              notDirectory:     "http://example.com/path/a",
+              notDirectory:     "http://example.com/path/a//",
               isDirectory:      "http://example.com/path/a//",
               inferFromPath:    "http://example.com/path/a//")
         check(base, "//a",
@@ -2141,11 +2141,11 @@ private struct URLTests {
               isDirectory:      "http://example.com/path/../",
               inferFromPath:    "http://example.com/path/..")
         check(base, "./",
-              notDirectory:     "http://example.com/path/.",
+              notDirectory:     "http://example.com/path/./",
               isDirectory:      "http://example.com/path/./",
               inferFromPath:    "http://example.com/path/./")
         check(base, "../",
-              notDirectory:     "http://example.com/path/..",
+              notDirectory:     "http://example.com/path/../",
               isDirectory:      "http://example.com/path/../",
               inferFromPath:    "http://example.com/path/../")
         check(base, "a",
@@ -2157,11 +2157,11 @@ private struct URLTests {
               isDirectory:      "http://example.com/path/a/",
               inferFromPath:    "http://example.com/path/a")
         check(base, "a/",
-              notDirectory:     "http://example.com/path/a",
+              notDirectory:     "http://example.com/path/a/",
               isDirectory:      "http://example.com/path/a/",
               inferFromPath:    "http://example.com/path/a/")
         check(base, "a//",
-              notDirectory:     "http://example.com/path/a",
+              notDirectory:     "http://example.com/path/a//",
               isDirectory:      "http://example.com/path/a//",
               inferFromPath:    "http://example.com/path/a//")
         check(base, "//a",
@@ -2185,7 +2185,7 @@ private struct URLTests {
               isDirectory:      "http:///",
               inferFromPath:    "http:///")
         check(base, "//",
-              notDirectory:     "http:///",
+              notDirectory:     "http:////",
               isDirectory:      "http:////",
               inferFromPath:    "http:////")
         check(base, ".",
@@ -2205,11 +2205,11 @@ private struct URLTests {
               isDirectory:      "http:///../",
               inferFromPath:    "http:///..")
         check(base, "./",
-              notDirectory:     "http:///.",
+              notDirectory:     "http:///./",
               isDirectory:      "http:///./",
               inferFromPath:    "http:///./")
         check(base, "../",
-              notDirectory:     "http:///..",
+              notDirectory:     "http:///../",
               isDirectory:      "http:///../",
               inferFromPath:    "http:///../")
         check(base, "a",
@@ -2221,11 +2221,11 @@ private struct URLTests {
               isDirectory:      "http:///a/",
               inferFromPath:    "http:///a")
         check(base, "a/",
-              notDirectory:     "http:///a",
+              notDirectory:     "http:///a/",
               isDirectory:      "http:///a/",
               inferFromPath:    "http:///a/")
         check(base, "a//",
-              notDirectory:     "http:///a",
+              notDirectory:     "http:///a//",
               isDirectory:      "http:///a//",
               inferFromPath:    "http:///a//")
         check(base, "//a",
@@ -2269,11 +2269,11 @@ private struct URLTests {
               isDirectory:      "scheme:/../",
               inferFromPath:    "scheme:/..")
         check(base, "./",
-              notDirectory:     "scheme:/.",
+              notDirectory:     "scheme:/./",
               isDirectory:      "scheme:/./",
               inferFromPath:    "scheme:/./")
         check(base, "../",
-              notDirectory:     "scheme:/..",
+              notDirectory:     "scheme:/../",
               isDirectory:      "scheme:/../",
               inferFromPath:    "scheme:/../")
         check(base, "a",
@@ -2285,11 +2285,11 @@ private struct URLTests {
               isDirectory:      "scheme:/a/",
               inferFromPath:    "scheme:/a")
         check(base, "a/",
-              notDirectory:     "scheme:/a",
+              notDirectory:     "scheme:/a/",
               isDirectory:      "scheme:/a/",
               inferFromPath:    "scheme:/a/")
         check(base, "a//",
-              notDirectory:     "scheme:/a",
+              notDirectory:     "scheme:/a//",
               isDirectory:      "scheme:/a//",
               inferFromPath:    "scheme:/a//")
         check(base, "//a",
@@ -2313,7 +2313,7 @@ private struct URLTests {
               isDirectory:      "./?query",
               inferFromPath:    "./?query")
         check(base, "//",
-              notDirectory:     "./?query",
+              notDirectory:     ".//?query",
               isDirectory:      ".//?query",
               inferFromPath:    ".//?query")
         check(base, ".",
@@ -2333,11 +2333,11 @@ private struct URLTests {
               isDirectory:      "./../?query",
               inferFromPath:    "./..?query")
         check(base, "./",
-              notDirectory:     "./.?query",
+              notDirectory:     "././?query",
               isDirectory:      "././?query",
               inferFromPath:    "././?query")
         check(base, "../",
-              notDirectory:     "./..?query",
+              notDirectory:     "./../?query",
               isDirectory:      "./../?query",
               inferFromPath:    "./../?query")
         check(base, "a",
@@ -2349,11 +2349,11 @@ private struct URLTests {
               isDirectory:      "./a/?query",
               inferFromPath:    "./a?query")
         check(base, "a/",
-              notDirectory:     "./a?query",
+              notDirectory:     "./a/?query",
               isDirectory:      "./a/?query",
               inferFromPath:    "./a/?query")
         check(base, "a//",
-              notDirectory:     "./a?query",
+              notDirectory:     "./a//?query",
               isDirectory:      "./a//?query",
               inferFromPath:    "./a//?query")
         check(base, "//a",
@@ -2376,7 +2376,7 @@ private struct URLTests {
               isDirectory:      "https://example.com/more/?q=1#f",
               inferFromPath:    "https://example.com/more?q=1#f")
         check(base, "more/",
-              notDirectory:     "https://example.com/more?q=1#f",
+              notDirectory:     "https://example.com/more/?q=1#f",
               isDirectory:      "https://example.com/more/?q=1#f",
               inferFromPath:    "https://example.com/more/?q=1#f")
 
@@ -2390,7 +2390,7 @@ private struct URLTests {
               isDirectory:      "https://example.com/p/more/?q=1#f",
               inferFromPath:    "https://example.com/p/more?q=1#f")
         check(base, "more/",
-              notDirectory:     "https://example.com/p/more?q=1#f",
+              notDirectory:     "https://example.com/p/more/?q=1#f",
               isDirectory:      "https://example.com/p/more/?q=1#f",
               inferFromPath:    "https://example.com/p/more/?q=1#f")
 
@@ -2436,6 +2436,21 @@ private struct URLTests {
               notDirectory:     "mailto:user@example.com",
               isDirectory:      "mailto:user@example.com/",
               inferFromPath:    "mailto:user@example.com")
+    }
+
+    @Test func appendingNotDirectoryKeepsTrailingSlashForNonFileURLs() throws {
+        let base = try #require(URL(string: "https://example.com/api/"))
+        let expected = "https://example.com/api/v2/token/"
+        #expect(base.appending(path: "v2/token/", directoryHint: .notDirectory).absoluteString == expected)
+        #expect(base.appendingPathComponent("v2/token/", isDirectory: false).absoluteString == expected)
+
+        var url = base
+        url.append(path: "v2/token/", directoryHint: .notDirectory)
+        #expect(url.absoluteString == expected)
+
+        url = base
+        url.appendPathComponent("v2/token/", isDirectory: false)
+        #expect(url.absoluteString == expected)
     }
 
     @Test(.enabled(if: foundation_swift_url_v2_enabled()))
