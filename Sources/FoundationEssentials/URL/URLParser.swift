@@ -177,6 +177,9 @@ package protocol UIDNAHook {
     ) -> Bool
 }
 
+/// Maximum host length in UTF-16 code units, before or after IDNA-encoding.
+package let maxIDNAHostLength = 2048
+
 #if FOUNDATION_FRAMEWORK && ICU
 internal func _uidnaHook() -> UIDNAHook.Type? {
     UIDNAHookICU.self

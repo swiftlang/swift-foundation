@@ -64,7 +64,7 @@ extension UTF8: _URLEncoding {
         return block(input)
     }
 
-    internal static func _withUTF16<R>(
+    package static func _withUTF16<R>(
         input: borrowing Span<UTF8.CodeUnit>,
         block: (borrowing Span<UTF16.CodeUnit>) -> R
     ) -> R {
@@ -75,14 +75,22 @@ extension UTF8: _URLEncoding {
         ) { utf16Buffer in
             var outputSpan = OutputSpan(buffer: utf16Buffer, initializedCount: 0)
             // Need UnsafeBufferPointer to make the iterator for transcoding
-            return input.withUnsafeBufferPointer {
-                _ = Swift.transcode(
-                    $0.makeIterator(),
-                    from: UTF8.self,
-                    to: UTF16.self,
-                    stoppingOnError: false
-                ) { utf16CodeUnit in
-                    outputSpan.append(utf16CodeUnit)
+            return input.withUnsafeBufferPointer { utf8 in
+                // Append any ASCII prefix directly, which is faster, and only transcode the rest.
+                var i = 0
+                while i < utf8.count && utf8[i] < 0x80 {
+                    outputSpan.append(UTF16.CodeUnit(utf8[i]))
+                    i += 1
+                }
+                if i < utf8.count {
+                    _ = Swift.transcode(
+                        UnsafeBufferPointer(rebasing: utf8[i...]).makeIterator(),
+                        from: UTF8.self,
+                        to: UTF16.self,
+                        stoppingOnError: false
+                    ) { utf16CodeUnit in
+                        outputSpan.append(utf16CodeUnit)
+                    }
                 }
                 return block(outputSpan.span)
             }
@@ -912,6 +920,12 @@ extension URL {
         // limit in the first allocation and be left using an invalid range.
 
         assert(!span.isEmpty)
+        let shouldIDNAEncodeHost = (
+            updateRanges
+            && flags.contains([.shouldEncodeHost, .hasSpecialScheme])
+            && !flags.contains(.isIPLiteral)
+            && RFC3986Parser.supportsIDNA
+        )
         if !updateRanges {
             let encoded: String? = withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 2 * span.count) {
                 var os = OutputSpan(buffer: $0, initializedCount: 0)
@@ -925,6 +939,9 @@ extension URL {
         }
 
         var maxLength = 3 * T._maxUTF8BytesPerCharacter * span.count
+        if shouldIDNAEncodeHost {
+            maxLength += maxIDNAHostLength
+        }
         if updateRanges && Impl.maxStringLength < maxLength {
             // If updating ranges in place, the ranges must not go beyond the
             // max string length for the given backing implementation. NSURL
@@ -1144,8 +1161,7 @@ extension URL {
                             guard encode(range: copyEnd..<endBracketIndex, component: .hostIPvFuture) else { return false }
                         }
                         copyEnd += 1 // Include trailing "]"
-                    } else if updateRanges && flags.contains(.hasSpecialScheme) && RFC3986Parser.supportsIDNA {
-                        // Support IDNA-encoding for NSURL (updateRanges: true)
+                    } else if shouldIDNAEncodeHost {
                         guard idnaEncodeHost(range: hostRange) else { return false }
                     } else {
                         // Always percent-encode for CFURL compatibility
