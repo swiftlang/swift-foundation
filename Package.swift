@@ -226,6 +226,7 @@ var package = Package(
             swiftSettings: [
                 .enableExperimentalFeature("AccessLevelOnImport"),
                 .enableExperimentalFeature("Lifetimes"),
+                .enableExperimentalFeature("Extern"),
             ] + availabilityMacros + featureSettings + availabilityCheckingSettings
         ),
         
