@@ -2855,10 +2855,15 @@ private struct URLTests {
         #expect(result.absoluteString == "https://example.com/a%20b/")
         #expect(result.path(percentEncoded: false) == "/a b/")
 
-        // %2E (encoded dot) is treated literally, not as a dot segment
+        // %2E (encoded dot) is a dot segment like "."
         url = try #require(URL(string: "https://example.com/x/%2E"))
         result = url.deletingLastPathComponent()
-        #expect(result.absoluteString == "https://example.com/x/")
+        if foundation_swift_url_strict_validation_enabled() {
+            let literal = try #require(URL(string: "https://example.com/x/."))
+            #expect(result.absoluteString == literal.deletingLastPathComponent().absoluteString)
+        } else {
+            #expect(result.absoluteString == "https://example.com/x/")
+        }
 
         // %2F (encoded slash) is preserved as part of the component, not a separator
         url = try #require(URL(string: "https://example.com/a/b%2Fc"))
@@ -2886,6 +2891,45 @@ private struct URLTests {
         #expect(result.absoluteString == "scheme:a/")
         result = result.deletingLastPathComponent()
         #expect(result.absoluteString == "scheme:")
+    }
+
+    @Test(.enabled(if: foundation_swift_url_strict_validation_enabled()))
+    func deletingLastPathComponentPercentEncodedDotSegment() throws {
+        let encodedDotDot = try #require(URL(string: "https://example.com/x/%2e%2e")).deletingLastPathComponent()
+        let literalDotDot = try #require(URL(string: "https://example.com/x/..")).deletingLastPathComponent()
+        #expect(encodedDotDot.absoluteString == literalDotDot.absoluteString)
+        #expect(encodedDotDot.standardized.absoluteString == literalDotDot.standardized.absoluteString)
+
+        let base = try #require(URL(string: "https://example.com/root/sub/"))
+        let relative = try #require(URL(string: "a/%2E%2E", relativeTo: base)).deletingLastPathComponent()
+        #expect(relative.relativeString == "a/../../")
+        #expect(relative.absoluteString == "https://example.com/root/")
+
+        let encodings = [
+            ".": ["%2e", "%2E"],
+            "..": ["%2e%2e", "%2E%2E", "%2e%2E", ".%2e", ".%2E", "%2e.", "%2E."],
+        ]
+        let prefixes = ["https://example.com/x/", "https://example.com/", "file:///x/", "/x/", "/", "x/", "", "scheme:"]
+        for prefix in prefixes {
+            for suffix in ["", "/", "?query#fragment"] {
+                for (literal, encodedDots) in encodings {
+                    let literalString = prefix + literal + suffix
+                    let expected = try #require(URL(string: literalString, relativeTo: base)).deletingLastPathComponent()
+                    for encoded in encodedDots {
+                        let string = prefix + encoded + suffix
+                        let result = try #require(URL(string: string, relativeTo: base)).deletingLastPathComponent()
+                        #expect(result.relativeString == expected.relativeString, "\(string)")
+                        #expect(result.absoluteString == expected.absoluteString, "\(string)")
+                    }
+                }
+            }
+        }
+
+        // Other components containing an encoded dot are deleted as usual
+        for component in ["%2e%2e%2e", "..%2e", "%2e..", ".%2e.", "a%2e", "%2ea", "%2E%2Ea", "%252e", "%252e%252e"] {
+            let url = try #require(URL(string: "https://example.com/x/\(component)"))
+            #expect(url.deletingLastPathComponent().absoluteString == "https://example.com/x/", "\(component)")
+        }
     }
 
     @Test func deletingLastPathComponentWithBase() throws {

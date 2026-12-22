@@ -1236,6 +1236,21 @@ extension _URL {
             let componentRange = path.urlLastPathComponentRange
 
             if componentRange.count > 2 {
+                if hasEncodedPath, let dotSegment = EncodedDotSegment(path.extracting(componentRange)),
+                   foundation_swift_url_strict_validation_enabled() {
+                    // Same result as the "." and ".." cases below
+                    let replacement: StaticString = switch dotSegment {
+                    case .dot: "../"
+                    case .dotDot: "../../"
+                    }
+                    let info = _info.replacingPath(capacity: componentRange.startIndex + replacement.utf8CodeUnitCount) { newPath in
+                        newPath._append(copying: path.extracting(..<componentRange.startIndex))
+                        newPath._append(copying: replacement)
+                        assert(newPath.isFull)
+                        return .unknown
+                    }
+                    return replacing(info: info).url
+                }
                 // Not a special case like ".." or "." or "/"
                 if componentRange.startIndex == 0 {
                     // Relative path with a single component (e.g. "path").
