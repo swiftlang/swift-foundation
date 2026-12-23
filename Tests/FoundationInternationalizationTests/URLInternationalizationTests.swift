@@ -23,18 +23,18 @@ import Testing
 
 @Suite("URL (Internationalization)")
 private struct URLInternationalizationTests {
-    @Test func urlHostUIDNAEncoding() {
-        let emojiURL = URL(string: "https://i❤️tacos.ws/🏳️‍🌈/冰淇淋")
+    @Test func idnaEncodingHost() throws {
+        let emojiURL = try #require(URL(string: "https://i❤️tacos.ws/🏳️‍🌈/冰淇淋"))
         let emojiURLEncoded = "https://xn--itacos-i50d.ws/%F0%9F%8F%B3%EF%B8%8F%E2%80%8D%F0%9F%8C%88/%E5%86%B0%E6%B7%87%E6%B7%8B"
-        #expect(emojiURL?.absoluteString == emojiURLEncoded)
-        #expect(emojiURL?.host(percentEncoded: false) == "xn--itacos-i50d.ws")
+        #expect(emojiURL.absoluteString == emojiURLEncoded)
+        #expect(emojiURL.host(percentEncoded: false) == "xn--itacos-i50d.ws")
 
-        let chineseURL = URL(string: "http://見.香港/热狗/🌭")
+        let chineseURL = try #require(URL(string: "http://見.香港/热狗/🌭"))
         let chineseURLEncoded = "http://xn--nw2a.xn--j6w193g/%E7%83%AD%E7%8B%97/%F0%9F%8C%AD"
-        #expect(chineseURL?.absoluteString == chineseURLEncoded)
-        #expect(chineseURL?.host(percentEncoded: false) == "xn--nw2a.xn--j6w193g")
+        #expect(chineseURL.absoluteString == chineseURLEncoded)
+        #expect(chineseURL.host(percentEncoded: false) == "xn--nw2a.xn--j6w193g")
     }
-    
+
     @Test func idnaShrinkCanceledByPercentEncoding() throws {
         // IDNA removes U+00AD (-2 UTF-8 bytes), which cancels out " " becoming "%20" (+2). Ranges should still be correct.
         var url = try #require(URL(string: "https://u ser@te\u{AD}st.com/p"))
@@ -76,6 +76,94 @@ private struct URLInternationalizationTests {
         let url = try #require(URL(string: "https://\u{FF41}\u{FF01}b.example/"))
         #expect(url.absoluteString == "https://a!b.example/")
         #expect(url.host() == "a!b.example")
+    }
+
+    @Test func idnaEncodingAllowedErrors() throws {
+        // Test an empty domain label to ensure we allow UIDNA_ERROR_EMPTY_LABEL
+        let emptyLabelURL = try #require(URL(string: "https://🧐..example.com/"))
+        #expect(emptyLabelURL.absoluteString == "https://xn--9u9h..example.com/")
+
+        // Test over 63 bytes in a domain label to ensure we allow UIDNA_ERROR_LABEL_TOO_LONG
+        let bigLabelURL = try #require(URL(string: "https://🧐aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.com/"))
+        #expect(bigLabelURL.absoluteString == "https://xn--aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-98779d.example.com/")
+
+        // Test over 255 bytes in a domain name to ensure we allow UIDNA_ERROR_DOMAIN_NAME_TOO_LONG
+        let bigDomainURL = try #require(URL(string: "https://🧐aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.example.com/"))
+        #expect(bigDomainURL.absoluteString == "https://xn--aaaaaaaaaaaaaaaa-9g90p.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaa.example.com/")
+
+        // Test leading and trailing hyphens in a domain label to ensure we allow UIDNA_ERROR_LEADING_HYPHEN and UIDNA_ERROR_TRAILING_HYPHEN
+        let hyphenURL = try #require(URL(string: "https://-🧐-.example.com/"))
+        #expect(hyphenURL.absoluteString == "https://xn-----b203a.example.com/")
+
+        // Test a domain label with hyphens in positions 3 and 4 to ensure we allow UIDNA_ERROR_HYPHEN_3_4
+        let hyphen34URL = try #require(URL(string: "https://aa--a🧐.example.com/"))
+        #expect(hyphen34URL.absoluteString == "https://xn--aa--a-fv74d.example.com/")
+
+        var comp = URLComponents()
+        comp.scheme = "https"
+        comp.host = "-🧐-..example.com"
+        #expect(comp.string == "https://xn-----b203a..example.com")
+        #expect(comp.host == "-🧐-..example.com")
+
+        // Empty labels are allowed, but an empty result isn't
+        #expect(URL(string: "https://\u{AD}/") == nil)
+        comp.host = "\u{AD}"
+        #expect(comp.string == nil)
+    }
+
+    @Test func idnaEncodingLongHost() throws {
+        // Each "㍿" label encodes to 17 bytes, more than 3x its UTF-8 length
+        let host = String(repeating: "㍿.", count: 100) + "example"
+        var comp = URLComponents()
+        comp.scheme = "http"
+        comp.host = host
+        let encodedHost = try #require(comp.encodedHost)
+
+        let url = try #require(URL(string: "http://\(host)/"))
+        #expect(url.host(percentEncoded: false) == encodedHost)
+
+        let longPathURL = try #require(URL(string: "http://\(host)/" + String(repeating: "a", count: 2000)))
+        #expect(longPathURL.host(percentEncoded: false) == encodedHost)
+
+        #if FOUNDATION_FRAMEWORK
+        let nsURL = try #require(NSURL(string: "http://\(host)/"))
+        #expect(nsURL.host == encodedHost)
+        #endif
+    }
+
+    @Test func idnaDecodingLongHost() throws {
+        // Decodes to 608 UTF-16 code units
+        let host = String(repeating: "🧐", count: 300) + ".example"
+        var comp = URLComponents()
+        comp.scheme = "https"
+        comp.host = host
+        #expect(comp.encodedHost?.hasPrefix("xn--") == true)
+        #expect(comp.host == host)
+    }
+
+    @Test func idnaDecodingHost() throws {
+        // ASCII hosts without Punycode are returned unchanged, preserving case
+        var comp = try #require(URLComponents(string: "https://WWW.Example.com/"))
+        #expect(comp.host == "WWW.Example.com")
+        #expect(comp.percentEncodedHost == "WWW.Example.com")
+
+        comp = try #require(URLComponents(string: "https://-Leading.Trailing-..Example.com./"))
+        #expect(comp.host == "-Leading.Trailing-..Example.com.")
+
+        // Hyphens in positions 3 and 4 aren't Punycode without "xn", but still preserve case
+        comp = try #require(URLComponents(string: "https://AB--C.Example.com/"))
+        #expect(comp.host == "AB--C.Example.com")
+
+        // Punycode labels are decoded, and the "xn--" prefix is case-insensitive
+        comp = try #require(URLComponents(string: "https://xn--bcher-kva.example/"))
+        #expect(comp.host == "bücher.example")
+        comp = try #require(URLComponents(string: "https://XN--BCHER-KVA.Example/"))
+        #expect(comp.host == "bücher.example")
+
+        // Punycode in a later label is still decoded
+        comp = try #require(URLComponents(string: "https://Www.xn--bcher-kva.example/"))
+        #expect(comp.host == "www.bücher.example")
+        #expect(comp.percentEncodedHost == "www.b%C3%BCcher.example")
     }
 
     @Test func componentsUnixDomainSocketOverWebSocketScheme() {

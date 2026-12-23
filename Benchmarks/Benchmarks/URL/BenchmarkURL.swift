@@ -463,4 +463,57 @@ let benchmarks: @Sendable () -> Void = {
             blackHole(URL(filePath: "/Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aliquam aliquam a libero sit amet eleifend. Nulla sapien mi, eleifend quis accumsan id, sollicitudin in nulla. Fusce non sodales dolor. Morbi luctus consequat felis vitae elementum. Nam id ex in sapien congue varius nec quis eros. Proin ut turpis eu nisl efficitur tempus. Donec mattis congue arcu vel convallis. Integer sit amet nunc sagittis, gravida ligula eu, varius quam. Phasellus sodales ut libero id ultrices. Mauris tristique risus quis massa porta, vel ornare libero pharetra. Phasellus id suscipit magna. Etiam porta nunc ut dolor sollicitudin commodo. Praesent consequat elit a ipsum sodales rhoncus. Fusce malesuada sed diam eget rhoncus. Mauris et interdum nulla. Sed egestas egestas turpis nec imperdiet."))
         }
     }
+
+    // MARK: - IDNA
+
+    Benchmark("URL.ParseIDNAHost") { benchmark in
+        for _ in benchmark.scaledIterations {
+            blackHole(URL(string: "https://bücher.example/"))
+        }
+    }
+
+    var idnaComp = URLComponents()
+    idnaComp.scheme = "https"
+
+    Benchmark("URLComponents.IDNAEncodeHost.Simple") { benchmark in
+        for _ in benchmark.scaledIterations {
+            idnaComp.host = "bücher.example"
+            blackHole(idnaComp)
+            idnaComp.host = nil
+        }
+    }
+
+    Benchmark("URLComponents.IDNAEncodeHost.Complex") { benchmark in
+        for _ in benchmark.scaledIterations {
+            idnaComp.host = "😂.⚽️❤️.example"
+            blackHole(idnaComp)
+            idnaComp.host = nil
+        }
+    }
+
+    let idnaCompWithASCIIHost = URLComponents(string: "https://www.example.com")!
+
+    Benchmark("URLComponents.IDNADecodeHost.ASCII") { benchmark in
+        for _ in benchmark.scaledIterations {
+            // ASCII hosts without Punycode labels skip ICU
+            blackHole(idnaCompWithASCIIHost.host)
+        }
+    }
+
+    let idnaCompWithSimpleHost = URLComponents(string: "https://bücher.example")!
+
+    Benchmark("URLComponents.IDNADecodeHost.Simple") { benchmark in
+        for _ in benchmark.scaledIterations {
+            // .host decodes the internal IDNA-encoded (ASCII) host
+            blackHole(idnaCompWithSimpleHost.host)
+        }
+    }
+
+    let idnaCompWithComplexHost = URLComponents(string: "https://😂.⚽️❤️.example")!
+
+    Benchmark("URLComponents.IDNADecodeHost.Complex") { benchmark in
+        for _ in benchmark.scaledIterations {
+            blackHole(idnaCompWithComplexHost.host)
+        }
+    }
 }

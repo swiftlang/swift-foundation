@@ -2,7 +2,7 @@
 //
 // This source file is part of the Swift.org open source project
 //
-// Copyright (c) 2024 Apple Inc. and the Swift project authors
+// Copyright (c) 2024-2026 Apple Inc. and the Swift project authors
 // Licensed under Apache License v2.0 with Runtime Library Exception
 //
 // See https://swift.org/LICENSE.txt for license information
@@ -33,10 +33,6 @@ struct UIDNAHookICU: UIDNAHook {
         var idnaTranscoder: OpaquePointer?
     }
 
-    private static func U_SUCCESS(_ x: Int32) -> Bool {
-        return x <= U_ZERO_ERROR.rawValue
-    }
-
     private static let idnaTranscoder: UIDNAPointer? = {
         var status = U_ZERO_ERROR
         let options = UInt32(
@@ -46,177 +42,185 @@ struct UIDNAHookICU: UIDNAHook {
             UIDNA_NONTRANSITIONAL_TO_ASCII
         )
         let encoder = uidna_openUTS46(options, &status)
-        guard U_SUCCESS(status.rawValue) else {
+        guard status.isSuccess else {
             return nil
         }
         return UIDNAPointer(encoder)
     }()
 
-    private static func shouldAllow(_ errors: UInt32, encodeToASCII: Bool) -> Bool {
-        let allowedErrors: UInt32
-        if encodeToASCII {
-            allowedErrors = 0
-        } else {
-            allowedErrors = UInt32(
-                UIDNA_ERROR_EMPTY_LABEL             |
-                UIDNA_ERROR_LABEL_TOO_LONG          |
-                UIDNA_ERROR_DOMAIN_NAME_TOO_LONG    |
-                UIDNA_ERROR_LEADING_HYPHEN          |
-                UIDNA_ERROR_TRAILING_HYPHEN         |
-                UIDNA_ERROR_HYPHEN_3_4
-            )
-        }
+    /// Returns `true` if `errors` only contains errors that WHATWG URL processing ignores, matching browsers.
+    private static func shouldAllow(_ errors: UInt32) -> Bool {
+        let allowedErrors = UInt32(
+            UIDNA_ERROR_EMPTY_LABEL
+            | UIDNA_ERROR_LABEL_TOO_LONG
+            | UIDNA_ERROR_DOMAIN_NAME_TOO_LONG
+            | UIDNA_ERROR_LEADING_HYPHEN
+            | UIDNA_ERROR_TRAILING_HYPHEN
+            | UIDNA_ERROR_HYPHEN_3_4
+        )
         return errors & ~allowedErrors == 0
     }
 
     /// Type of `uidna_nameToASCII` and `uidna_nameToUnicode` functions
-    private typealias TranscodingFunction<T> = (OpaquePointer?, UnsafePointer<T>?, Int32, UnsafeMutablePointer<T>?, Int32, UnsafeMutablePointer<UIDNAInfo>?, UnsafeMutablePointer<UErrorCode>?) -> Int32
+    private typealias TranscodingFunction = (OpaquePointer?, UnsafePointer<UTF16.CodeUnit>?, Int32, UnsafeMutablePointer<UTF16.CodeUnit>?, Int32, UnsafeMutablePointer<UIDNAInfo>?, UnsafeMutablePointer<UErrorCode>?) -> Int32
 
-    private static func IDNACodedHost<T: FixedWidthInteger>(
-        hostBuffer: UnsafeBufferPointer<T>,
-        transcode: TranscodingFunction<T>,
-        allowErrors: (UInt32) -> Bool,
-        createString: (UnsafeMutablePointer<T>, Int) -> String?
-    ) -> String? {
-        let maxHostBufferLength = 2048
-        if hostBuffer.count > maxHostBufferLength {
+    private static func withTranscodedOutput<R>(
+        input: borrowing Span<UTF16.CodeUnit>,
+        function: TranscodingFunction,
+        _ body: (borrowing Span<UTF16.CodeUnit>) -> R?
+    ) -> R? {
+        guard input.count <= maxIDNAHostLength, let transcoder = idnaTranscoder else {
             return nil
         }
-
-        guard let transcoder = idnaTranscoder else {
-            return nil
-        }
-
-        let result: String? = withUnsafeTemporaryAllocation(of: T.self, capacity: maxHostBufferLength) { outBuffer in
-            var processingDetails = UIDNAInfo(
-                size: Int16(MemoryLayout<UIDNAInfo>.size),
-                isTransitionalDifferent: 0,
-                reservedB3: 0,
-                errors: 0,
-                reservedI2: 0,
-                reservedI3: 0
-            )
-            var error = U_ZERO_ERROR
-
-            let hostBufferPtr = hostBuffer.baseAddress!
-            let outBufferPtr = outBuffer.baseAddress!
-
-            let charsConverted = transcode(
-                transcoder.idnaTranscoder,
-                hostBufferPtr,
-                Int32(hostBuffer.count),
-                outBufferPtr,
-                Int32(outBuffer.count),
-                &processingDetails,
-                &error
-            )
-
-            if U_SUCCESS(error.rawValue), allowErrors(processingDetails.errors), charsConverted > 0 {
-                return createString(outBufferPtr, Int(charsConverted))
+        return input.withUnsafeBufferPointer { inputBuffer in
+            guard let inputPtr = inputBuffer.baseAddress else {
+                return nil
             }
-            return nil
-        }
-        return result
-    }
-
-    private static func IDNACodedHostUTF8(_ utf8Buffer: UnsafeBufferPointer<UInt8>, encodeToASCII: Bool) -> String? {
-        var transcode = uidna_nameToUnicodeUTF8
-        if encodeToASCII {
-            transcode = uidna_nameToASCII_UTF8
-        }
-        return utf8Buffer.withMemoryRebound(to: CChar.self) { charBuffer in
-            return IDNACodedHost(
-                hostBuffer: charBuffer,
-                transcode: transcode,
-                allowErrors: { errors in
-                    shouldAllow(errors, encodeToASCII: encodeToASCII)
-                },
-                createString: { ptr, count in
-                    let outBuffer = UnsafeBufferPointer(start: ptr, count: count).withMemoryRebound(to: UInt8.self) { $0 }
-                    var hostsAreEqual = false
-                    if outBuffer.count == utf8Buffer.count {
-                        hostsAreEqual = true
-                        for i in 0..<outBuffer.count {
-                            if utf8Buffer[i] == outBuffer[i] {
-                                continue
-                            }
-                            guard utf8Buffer[i]._lowercased == outBuffer[i] else {
-                                hostsAreEqual = false
-                                break
-                            }
-                        }
-                    }
-                    if hostsAreEqual {
-                        return String._tryFromUTF8(utf8Buffer)
-                    } else {
-                        return String._tryFromUTF8(outBuffer)
-                    }
+            // Returns the result of `body`, or the required capacity if `outputBuffer` is too small
+            func transcode(into outputBuffer: UnsafeMutableBufferPointer<UTF16.CodeUnit>) -> (result: R?, requiredCapacity: Int?) {
+                guard let outputPtr = outputBuffer.baseAddress else {
+                    return (nil, nil)
                 }
-            )
-        }
-    }
-
-    private static func IDNACodedHostUTF16(_ utf16Buffer: UnsafeBufferPointer<UInt16>, encodeToASCII: Bool) -> String? {
-        var transcode = uidna_nameToUnicode
-        if encodeToASCII {
-            transcode = uidna_nameToASCII
-        }
-        return IDNACodedHost(
-            hostBuffer: utf16Buffer,
-            transcode: transcode,
-            allowErrors: { errors in
-                shouldAllow(errors, encodeToASCII: encodeToASCII)
-            },
-            createString: { ptr, count in
-                let outBuffer = UnsafeBufferPointer(start: ptr, count: count)
-                var hostsAreEqual = false
-                if outBuffer.count == utf16Buffer.count {
-                    hostsAreEqual = true
-                    for i in 0..<outBuffer.count {
-                        if utf16Buffer[i] == outBuffer[i] {
-                            continue
-                        }
-                        guard utf16Buffer[i] < 128,
-                              UInt8(utf16Buffer[i])._lowercased == outBuffer[i] else {
-                            hostsAreEqual = false
-                            break
-                        }
-                    }
+                var info = UIDNAInfo()
+                info.size = Int16(MemoryLayout<UIDNAInfo>.size)
+                var status = U_ZERO_ERROR
+                let outputLength = function(
+                    transcoder.idnaTranscoder,
+                    inputPtr,
+                    Int32(inputBuffer.count),
+                    outputPtr,
+                    Int32(outputBuffer.count),
+                    &info,
+                    &status
+                )
+                if status == U_BUFFER_OVERFLOW_ERROR {
+                    return (nil, Int(outputLength))
                 }
-                if hostsAreEqual {
-                    return String(_utf16: utf16Buffer)
-                } else {
-                    return String(_utf16: outBuffer)
+                // WHATWG fails an empty result, even though EMPTY_LABEL is allowed
+                guard status.isSuccess, shouldAllow(info.errors), outputLength > 0 else {
+                    return (nil, nil)
                 }
+                return (body(Span(_unsafeStart: outputPtr, count: Int(outputLength))), nil)
             }
-        )
+            // First try 512 code units, which should stack-allocate
+            let attempt = withUnsafeTemporaryAllocation(of: UTF16.CodeUnit.self, capacity: 512) {
+                transcode(into: $0)
+            }
+            guard let requiredCapacity = attempt.requiredCapacity else {
+                return attempt.result
+            }
+            guard requiredCapacity <= maxIDNAHostLength else {
+                return nil
+            }
+            return withUnsafeTemporaryAllocation(of: UTF16.CodeUnit.self, capacity: requiredCapacity) {
+                transcode(into: $0).result
+            }
+        }
     }
 
-    private static func IDNACodedHost(_ host: some StringProtocol, encodeToASCII: Bool) -> String? {
-        let fastResult = host.utf8.withContiguousStorageIfAvailable {
-            IDNACodedHostUTF8($0, encodeToASCII: encodeToASCII)
-        }
-        if let fastResult {
-            return fastResult
+    private static func withUTF16<R>(
+        host: some StringProtocol,
+        _ body: (borrowing Span<UTF16.CodeUnit>) -> R?
+    ) -> R? {
+        if let result = host.utf8.withContiguousStorageIfAvailable({ withUTF16(utf8: $0, body) }) {
+            return result
         }
         #if FOUNDATION_FRAMEWORK
-        if let fastCharacters = host._ns._fastCharacterContents() {
-            let charsBuffer = UnsafeBufferPointer(start: fastCharacters, count: host._ns.length)
-            return IDNACodedHostUTF16(charsBuffer, encodeToASCII: encodeToASCII)
+        let nsHost = host._ns
+        if let characters = nsHost._fastCharacterContents() {
+            return withExtendedLifetime(nsHost) {
+                body(Span(_unsafeStart: characters, count: nsHost.length))
+            }
         }
         #endif
         var hostString = String(host)
-        return hostString.withUTF8 {
-            IDNACodedHostUTF8($0, encodeToASCII: encodeToASCII)
+        return hostString.withUTF8 { withUTF16(utf8: $0, body) }
+    }
+
+    private static func withUTF16<R>(
+        utf8: UnsafeBufferPointer<UInt8>,
+        _ body: (borrowing Span<UTF16.CodeUnit>) -> R?
+    ) -> R? {
+        guard utf8.count <= 3 * maxIDNAHostLength else {
+            return nil
+        }
+        // The uidna UTF-8 functions convert to UTF-16 and back internally, so it's faster to transcode the input ourselves and use the UTF-16 functions.
+        return UTF8._withUTF16(input: utf8.span, block: body)
+    }
+
+    private static func equalIgnoringASCIICase(
+        _ a: borrowing Span<UTF16.CodeUnit>,
+        _ b: borrowing Span<UTF16.CodeUnit>
+    ) -> Bool {
+        guard a.count == b.count else {
+            return false
+        }
+        for i in a.indices {
+            let x = a[unchecked: i]
+            let y = b[unchecked: i]
+            guard x == y || (x < 0x80 && y < 0x80 && UInt8(truncatingIfNeeded: x)._lowercased == UInt8(truncatingIfNeeded: y)._lowercased) else {
+                return false
+            }
+        }
+        return true
+    }
+
+    /// Returns `true` if `uidna_nameToUnicode` would succeed and only lowercase `utf8`.
+    ///
+    /// This mirrors ICU's ASCII fast path. If the host is ASCII and no label has hyphens in its 3rd and 4th positions (like the "xn--" Punycode prefix), ICU just lowercases any letters. Any error it might report is already allowed by `shouldAllow(_:)`.
+    private static func isUnchangedByDecoding(_ utf8: UnsafeBufferPointer<UInt8>) -> Bool {
+        // Transcoding fails for these lengths, so let it report the failure.
+        guard !utf8.isEmpty, utf8.count <= maxIDNAHostLength else {
+            return false
+        }
+        var labelStart = 0
+        for i in utf8.indices {
+            let byte = utf8[i]
+            if byte >= 0x80 {
+                return false
+            } else if byte == UInt8(ascii: ".") {
+                labelStart = i + 1
+            } else if byte == UInt8(ascii: "-") && i == labelStart + 3 && utf8[i - 1] == UInt8(ascii: "-") {
+                return false
+            }
+        }
+        return true
+    }
+
+    /// Appends the `uidna_nameToASCII` output, which is ASCII, to `output` as bytes.
+    @_lifetime(output: copy output)
+    private static func appendASCII(
+        _ utf16: borrowing Span<UTF16.CodeUnit>,
+        to output: inout OutputSpan<UInt8>
+    ) {
+        for i in utf16.indices {
+            assert(utf16[i] < 0x80)
+            output.append(UInt8(truncatingIfNeeded: utf16[i]))
         }
     }
 
     static func encode(_ host: some StringProtocol) -> String? {
-        return IDNACodedHost(host, encodeToASCII: true)
+        return withUTF16(host: host) { hostSpan in
+            withTranscodedOutput(input: hostSpan, function: uidna_nameToASCII) { output in
+                String(_capacity: output.count) { appendASCII(output, to: &$0) }
+            }
+        }
     }
 
     static func decode(_ host: some StringProtocol) -> String? {
-        return IDNACodedHost(host, encodeToASCII: false)
+        // Most hosts are plain ASCII, so avoid ICU when it won't change them
+        if host.utf8.withContiguousStorageIfAvailable(isUnchangedByDecoding) == true {
+            return String(host)
+        }
+        return withUTF16(host: host) { hostSpan in
+            withTranscodedOutput(input: hostSpan, function: uidna_nameToUnicode) { output in
+                // Preserve the original case if decoding only lowercased the host
+                if equalIgnoringASCIICase(hostSpan, output) {
+                    return String(host)
+                }
+                return output.withUnsafeBufferPointer { String(validating: $0, as: UTF16.self) }
+            }
+        }
     }
 
     /// IDNA-encodes UTF16 characters from `input`, writing the ASCII result to `output`.
@@ -228,59 +232,13 @@ struct UIDNAHookICU: UIDNAHook {
         input: borrowing Span<UTF16.CodeUnit>,
         output: inout OutputSpan<Unicode.ASCII.CodeUnit>
     ) -> Bool {
-        let maxHostBufferLength = 2048
-        guard !input.isEmpty && input.count <= maxHostBufferLength else {
-            return false
-        }
-        guard !output.isFull else {
-            // No room to encode the non-empty input
-            return false
-        }
-        guard let transcoder = idnaTranscoder else {
-            return false
-        }
-
-        return input.withUnsafeBufferPointer { inBuffer in
-            return withUnsafeTemporaryAllocation(of: UInt16.self, capacity: maxHostBufferLength) { outBuffer in
-                var processingDetails = UIDNAInfo(
-                    size: Int16(MemoryLayout<UIDNAInfo>.size),
-                    isTransitionalDifferent: 0,
-                    reservedB3: 0,
-                    errors: 0,
-                    reservedI2: 0,
-                    reservedI3: 0
-                )
-                var error = U_ZERO_ERROR
-
-                guard let inBufferPtr = inBuffer.baseAddress,
-                      let outBufferPtr = outBuffer.baseAddress else {
-                    return false
-                }
-
-                let convertedLength = uidna_nameToASCII(
-                    transcoder.idnaTranscoder,
-                    inBufferPtr,
-                    Int32(inBuffer.count),
-                    outBufferPtr,
-                    Int32(outBuffer.count),
-                    &processingDetails,
-                    &error
-                )
-
-                guard U_SUCCESS(error.rawValue) && shouldAllow(processingDetails.errors, encodeToASCII: true) && convertedLength > 0 else {
-                    return false
-                }
-
-                // Conversion succeeded and the result is ASCII
-                guard convertedLength <= output.freeCapacity else {
-                    return false
-                }
-                for v in outBuffer[..<Int(convertedLength)] {
-                    output.append(UInt8(truncatingIfNeeded: v))
-                }
-                return true
+        return withTranscodedOutput(input: input, function: uidna_nameToASCII) { result in
+            guard output.freeCapacity >= result.count else {
+                return false
             }
-        }
+            appendASCII(result, to: &output)
+            return true
+        } ?? false
     }
 }
 
