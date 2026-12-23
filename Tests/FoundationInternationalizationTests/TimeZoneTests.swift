@@ -208,10 +208,11 @@ private struct TimeZoneTests {
         try test(["GMT-11"], "GMT-1100", -11*3600, "GMT-11", "GMT-11:00", "GMT-11")
     }
 
-    @Test(arguments: ["GMT+05:60", "GMT+05:99", "GMT+05.99", "UTC-05:60", "GMT+05: 0", "GMT+05:/0", "GMT+05:z0", "GMT+05:\u{E9}0"])
-    func timeZoneGMTOffset_invalidMinutes(identifier: String) {
-        #expect(TimeZone(identifier: identifier) == nil)
-        #expect(TimeZone(abbreviation: identifier) == nil)
+    @Test func timeZoneGMTOffset_invalidMinutes() {
+        for identifier in ["GMT+05:60", "GMT+05:99", "GMT+05.99", "UTC-05:60", "GMT+05: 0", "GMT+05:/0", "GMT+05:z0", "GMT+05:\u{E9}0"] {
+            #expect(TimeZone(identifier: identifier) == nil, "<\(identifier)> should not be a valid identifier")
+            #expect(TimeZone(abbreviation: identifier) == nil, "<\(identifier)> should not be a valid abbreviation")
+        }
     }
 
     @Test func secondsFromGMT_RemoteDates() {
