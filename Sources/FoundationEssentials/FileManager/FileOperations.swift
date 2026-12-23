@@ -673,7 +673,11 @@ enum _FileOperations {
                                                     stack.append((child.fileNameWithPrefix, destination, child.fileName))
                                                 }
                                             } else {
-                                                guard CopyFileW(pwszEntry, pwszDestination, true) else {
+                                                var ExtendedParameters: COPYFILE2_EXTENDED_PARAMETERS = .init()
+                                                ExtendedParameters.dwSize = DWORD(MemoryLayout<COPYFILE2_EXTENDED_PARAMETERS>.size)
+                                                ExtendedParameters.dwCopyFlags = COPY_FILE_FAIL_IF_EXISTS | COPY_FILE_NO_BUFFERING
+
+                                                if FAILED(CopyFile2(pwszEntry, pwszDestination, &ExtendedParameters)) {
                                                     throw CocoaError.moveFileError(GetLastError(), src, dst)
                                                 }
                                             }
