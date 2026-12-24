@@ -51,12 +51,16 @@ extension BufferViewIterator<UInt8> {
         // Consume all leading zeros, parse until we no longer see a digit
         var result = 0
         var count = 0
-        // Cap at 10 digits max to avoid overflow
+        // Cap at 10 digits max
         let max = min(maxDigits ?? 10, 10)
         while let next = peek(), isASCIIDigit(next) {
             let digit = Int(next - UInt8(ascii: "0"))
-            result *= 10
-            result += digit
+            let (shifted, multiplyOverflow) = result.multipliedReportingOverflow(by: 10)
+            let (sum, addOverflow) = shifted.addingReportingOverflow(digit)
+            guard !multiplyOverflow && !addOverflow else {
+                throw parseError(input, exampleFormattedString: onFailure(), extendedDescription: extendedDescription)
+            }
+            result = sum
             advance()
             count += 1
             if count >= max { break }

@@ -286,6 +286,9 @@ result  : \(parsed != nil ? parsed!.debugDescription : "nil") \(parsed != nil ? 
         "0000-01-28T15:35:46Z",
         "144684-01-28T15:35:46Z",
         "1234567890-01-28T15:35:46Z",
+        // 10 digits which overflow a 32-bit Int, first when adding the last digit and then when multiplying
+        "2147483648-01-28T15:35:46Z",
+        "9999999999-01-28T15:35:46Z",
         "-2022-01-28T15:35:46Z",
         // Month
         "2022-00-28T15:35:46Z",
@@ -309,6 +312,7 @@ result  : \(parsed != nil ? parsed!.debugDescription : "nil") \(parsed != nil ? 
         "2022-01-28T15:35:99Z",
         // Fractional seconds - at most 9 digits of precision
         "2022-01-28T15:35:46.1234567890Z",
+        "2022-01-28T15:35:46.9999999999Z",
         // Time zone offset - at most 18 hours from GMT, and the minutes and seconds have the same range as the time
         "2022-01-28T15:35:46+19:00",
         "2022-01-28T15:35:46+25:00",
