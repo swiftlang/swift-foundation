@@ -434,19 +434,20 @@ extension String {
                     
                     var pwszSID: LPWSTR? = nil
                     guard ConvertSidToStringSidW(pSID.baseAddress, &pwszSID) else {
-                        fatalError("unable to convert SID to string for user \(user)")
+                        return nil
                     }
                     
                     return #"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\\#(String(decodingCString: pwszSID!, as: UTF16.self))"#.withCString(encodedAs: UTF16.self) { pwszKeyPath in
                         return "ProfileImagePath".withCString(encodedAs: UTF16.self) { pwszKey in
                             var cbData: DWORD = 0
                             RegGetValueW(HKEY_LOCAL_MACHINE, pwszKeyPath, pwszKey, RRF_RT_REG_SZ, nil, nil, &cbData)
+                            // Groups and accounts that have never signed in (such as Guest) have a SID but no profile.
                             guard cbData > 0 else {
-                                fatalError("unable to query ProfileImagePath for user \(user)")
+                                return nil
                             }
                             return withUnsafeTemporaryAllocation(of: WCHAR.self, capacity: Int(cbData)) { pwszData in
                                 guard RegGetValueW(HKEY_LOCAL_MACHINE, pwszKeyPath, pwszKey, RRF_RT_REG_SZ, nil, pwszData.baseAddress, &cbData) == ERROR_SUCCESS else {
-                                    fatalError("unable to query ProfileImagePath for user \(user)")
+                                    return nil
                                 }
                                 return String(decodingCString: pwszData.baseAddress!, as: UTF16.self)
                             }
