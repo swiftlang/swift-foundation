@@ -211,4 +211,20 @@ private struct HebrewCalendarTests {
         #expect(makeCalendar().date(from: DateComponents(year: Int(Int32.max), month: 1, day: 1)) == Date(timeIntervalSinceReferenceDate: 6.77686585119552e16))
     }
 
+    // Omitting year defaults to year 1 (era 0, Tishri 1), matching ICU and _CalendarChinese.
+    @Test func dateWithOmittedYearDefaultsToYear1() {
+        let cal = makeCalendar()
+        let date = cal.date(from: DateComponents(hour: 10, minute: 30))
+        #expect(date == Date(timeIntervalSinceReferenceDate: -181_778_045_400))
+        if let date {
+            let comps = cal.dateComponents([.era, .year, .month, .day, .hour, .minute], from: date, in: .gmt)
+            #expect(comps.era == 0)
+            #expect(comps.year == 1)
+            #expect(comps.month == 1)
+            #expect(comps.day == 1)
+            #expect(comps.hour == 10)
+            #expect(comps.minute == 30)
+        }
+    }
+
 }
