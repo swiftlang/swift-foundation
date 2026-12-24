@@ -283,6 +283,21 @@ private struct FileManagerTests {
         }
     }
 
+    #if !os(Windows) && !os(WASI) && !os(Emscripten) && !os(Android)
+    @Test func contentsEqualForFIFOs() async throws {
+        try await FilePlayground {
+            Directory("dir1") {}
+            Directory("dir2") {}
+        }.test {
+            try #require(mkfifo("dir1/fifo", 0o600) == 0)
+            try #require(mkfifo("dir2/fifo", 0o600) == 0)
+            #expect($0.contentsEqual(atPath: "dir1/fifo", andPath: "dir1/fifo"))
+            #expect(!$0.contentsEqual(atPath: "dir1/fifo", andPath: "dir2/fifo"))
+            #expect(!$0.contentsEqual(atPath: "dir1", andPath: "dir2"))
+        }
+    }
+    #endif
+
     @Test func isSameFile() async throws {
         let data = randomData()
         try await FilePlayground {

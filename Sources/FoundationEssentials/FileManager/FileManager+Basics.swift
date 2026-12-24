@@ -295,7 +295,8 @@ internal struct _FileManagerImpl {
             return true
         }
         
-        fatalError("Unknown file type 0x\(String(myInfo.st_mode, radix: 16)) for file \(path)")
+        // Different sockets or FIFOs have no stored contents to compare
+        return false
 #endif
     }
     
