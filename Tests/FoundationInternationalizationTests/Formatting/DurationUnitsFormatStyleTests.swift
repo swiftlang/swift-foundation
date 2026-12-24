@@ -489,6 +489,13 @@ private struct DurationUnitsFormatStyleTests {
         assertEqual(duration0, allowedUnits: [.hours, .minutes] , dropZeroUnits: true, expected: ([], []))
     }
 
+    @Test func zeroValueLengthLongerThanValueLength() {
+        for zeroLength in [2, 3, 4] {
+            let style = Duration.UnitsFormatStyle(allowedUnits: [.minutes, .seconds], width: .wide, zeroValueUnits: .show(length: zeroLength), valueLength: 2).locale(enUS)
+            #expect(style.format(.seconds(5)) == "00 minutes, 05 seconds", "zero value length \(zeroLength)")
+        }
+    }
+
     @Test func lengthRangeExpression() {
 
         var duration: Duration
