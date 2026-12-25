@@ -330,6 +330,64 @@ private struct GregorianCalendarRecurrenceRuleTests {
         #expect(results == expectedResults)
     }
     
+    @Test func setPositionsCountOccurrencesBeforeStartDate() {
+        let start = Date(timeIntervalSince1970: 1768485600.0) // 2026-01-15T14:00:00-0000
+        let end   = Date(timeIntervalSince1970: 1775052000.0) // 2026-04-01T14:00:00-0000
+
+        var rule = Calendar.RecurrenceRule(calendar: gregorian, frequency: .monthly)
+        rule.daysOfTheMonth = [2, 10, 20]
+        rule.setPositions = [1]
+
+        // The first position in January is January 2, which is before the start date
+        #expect(Array(rule.recurrences(of: start, in: start..<end)) == [
+            Date(timeIntervalSince1970: 1770040800.0), // 2026-02-02T14:00:00-0000
+            Date(timeIntervalSince1970: 1772460000.0), // 2026-03-02T14:00:00-0000
+        ])
+
+        rule.setPositions = [2]
+        #expect(Array(rule.recurrences(of: start, in: start..<end)) == [
+            Date(timeIntervalSince1970: 1770732000.0), // 2026-02-10T14:00:00-0000
+            Date(timeIntervalSince1970: 1773151200.0), // 2026-03-10T14:00:00-0000
+        ])
+    }
+
+    @Test func setPositionsCountOccurrencesAfterEndDate() {
+        let start = Date(timeIntervalSince1970: 1767276000.0) // 2026-01-01T14:00:00-0000
+
+        var rule = Calendar.RecurrenceRule(calendar: gregorian, frequency: .monthly)
+        rule.end = .afterDate(Date(timeIntervalSince1970: 1773583200.0)) // 2026-03-15T14:00:00-0000
+        rule.daysOfTheMonth = [2, 10, 20]
+        rule.setPositions = [-1]
+
+        // The last position in March is March 20, which is after the end date
+        #expect(Array(rule.recurrences(of: start)) == [
+            Date(timeIntervalSince1970: 1768917600.0), // 2026-01-20T14:00:00-0000
+            Date(timeIntervalSince1970: 1771596000.0), // 2026-02-20T14:00:00-0000
+        ])
+    }
+
+    @Test func setPositionsReturnOrderedUniqueDates() {
+        let start = Date(timeIntervalSince1970: 1767276000.0) // 2026-01-01T14:00:00-0000
+
+        var rule = Calendar.RecurrenceRule(calendar: gregorian, frequency: .monthly)
+        rule.end = .afterOccurrences(4)
+        rule.daysOfTheMonth = [2, 10, 20]
+
+        let expectedResults: [Date] = [
+            Date(timeIntervalSince1970: 1767362400.0), // 2026-01-02T14:00:00-0000
+            Date(timeIntervalSince1970: 1768917600.0), // 2026-01-20T14:00:00-0000
+            Date(timeIntervalSince1970: 1770040800.0), // 2026-02-02T14:00:00-0000
+            Date(timeIntervalSince1970: 1771596000.0), // 2026-02-20T14:00:00-0000
+        ]
+
+        // -3 refers to the same occurrence as 1
+        for setPositions in [[1, -1], [-1, 1], [1, 3, -1, -3]] {
+            rule.setPositions = setPositions
+            let results = Array(rule.recurrences(of: start))
+            #expect(results == expectedResults, "setPositions=\(setPositions)")
+        }
+    }
+
     @Test func monthlyRecurrenceWithWeekdays() {
         // Find the first monday and last friday of each month for a given range
         let start = Date(timeIntervalSince1970: 1641045600.0) // 2022-01-01T14:00:00-0000

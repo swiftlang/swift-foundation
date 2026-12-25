@@ -481,30 +481,29 @@ extension Calendar {
                         dates[idx] += startDateNanoseconds
                     }
                 }
-                dates = dates.filter { $0 >= self.start }
-                
-                if let limit = recurrence.end.date {
-                    let hadDates = !dates.isEmpty
-                    dates = dates.filter { $0 <= limit }
-                    if hadDates && dates.isEmpty {
-                        // In the case that the filter removed all dates, we are
-                        // certain that it'll do the same for future iterations.
-                        // End iteration.
-                        finished = true
-                        return
-                    }
-                }
                 dates.sort()
+
+                if let limit = recurrence.end.date, let earliest = dates.first, earliest > limit {
+                    // All later intervals are also past the end of the recurrence.
+                    finished = true
+                    return
+                }
+
                 if !recurrence.setPositions.isEmpty {
-                    dates = recurrence.setPositions.map { pos in
+                    // Positions also count the occurrences before the start date and after the end date, so apply them before removing those dates.
+                    let positions = Set(recurrence.setPositions.map { pos in
                         if pos < 0 {
                             dates.count + pos
                         } else {
                             pos - 1
                         }
-                    }
-                    .filter(dates.indices.contains)
-                    .map { dates[$0] }
+                    })
+                    dates = dates.indices.filter(positions.contains).map { dates[$0] }
+                }
+
+                dates = dates.filter { $0 >= self.start }
+                if let limit = recurrence.end.date {
+                    dates = dates.filter { $0 <= limit }
                 }
                 currentGroup = dates.reversed()
             }
