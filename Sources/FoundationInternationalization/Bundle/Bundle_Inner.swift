@@ -2212,18 +2212,25 @@ final class BundleInner : Sendable, Hashable, CustomDebugStringConvertible {
     }
          
     func urls(predicate: @escaping (String, inout Bool) -> Bool) -> [URL] {
-        let innerPredicate: ((borrowing BundleQueryTable.DirectoryEntry, borrowing BundleQueryTable.FileEntry, inout Bool) -> Bool) = { directory, file, stop in
-            if let string = try? String(copying: UTF8Span(validating: file.fileName)) {
-                return predicate(string, &stop)
-            } else {
-                return false
+        // The predicate comes from the caller, and it can call back into this bundle (for example, to ask for its localizations), which takes the lock again. So only list the files under the lock, and call the predicate after it is released.
+        let candidates: [(name: String, url: URL)] = mutableState.withLock { state in
+            state.queryTable.entriesByPredicate({ _, file, _ in file.fileNameString != nil }, languageSearchList: .inBundle) { base, directory, entry, stop -> (name: String, url: URL)? in
+                // Predicate searches create absolute URLs
+                guard let name = entry.fileNameString, let url = entry.absoluteURL(at: base, relativeDirectory: directory.path) else {
+                    return nil
+                }
+                return (name, url)
             }
         }
         
-        let filteredResult = mutableState.withLock { state in
-            state.queryTable.entriesByPredicate(innerPredicate, languageSearchList: .inBundle) { base, directory, entry, stop in
-                // Predicate searches create absolute URLs
-                entry.absoluteURL(at: base, relativeDirectory: directory.path)
+        var filteredResult: [URL] = []
+        for candidate in candidates {
+            var stop = false
+            if predicate(candidate.name, &stop) {
+                filteredResult.append(candidate.url)
+                if stop {
+                    break
+                }
             }
         }
         
