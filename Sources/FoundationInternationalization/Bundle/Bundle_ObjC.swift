@@ -1192,7 +1192,7 @@ internal class _NSBundleInfoDictionary : NSMutableDictionary, @unchecked Sendabl
         guard let k = aKey as? String else {
             return nil
         }
-        return storage[k]
+        return storage.bridgedValue(forKey: k)
     }
     
     // Better lookup for String keys from Swift

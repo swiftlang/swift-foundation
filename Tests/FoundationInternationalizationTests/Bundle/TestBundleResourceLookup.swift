@@ -147,6 +147,22 @@ private struct BundleResourceLookupTests {
         }
     }
 
+    /// The predicate of a search by file name comes from the caller, and it can ask the bundle for something while the search runs. That must not take the bundle's lock a second time.
+    @Test(.swiftBundleImplementation)
+    func predicateCanCallBackIntoTheBundle() throws {
+        try urlFormsBundle.test { bundle in
+            var names: [String] = []
+            let urls = bundle.inner.urls { name, stop in
+                _ = bundle.localizations
+                names.append(name)
+                return name.hasSuffix(".txt")
+            }
+            #expect(!urls.isEmpty)
+            #expect(Set(urls.map(\.lastPathComponent)).isSuperset(of: ["a.txt", "loc.txt"]))
+            #expect(names.contains("a.txt"))
+        }
+    }
+
     /// A nil name and an empty name, given with a type, both ask for the first resource of that type.
     @Test
     func emptyNameWithTypeIsTheSameAsNilName() throws {
