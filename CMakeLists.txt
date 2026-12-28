@@ -90,6 +90,21 @@ else()
 endif()
 FetchContent_MakeAvailable(SwiftFoundationICU SwiftCollections)
 
+if (_SwiftSystem_SourceDIR)
+    file(STRINGS ${_SwiftSystem_SourceDIR}/CMakeLists.txt _SwiftFoundation_SystemPrivateModule
+        REGEX SWIFT_SYSTEM_PRIVATE_MODULE_NAME LIMIT_COUNT 1)
+    if (_SwiftFoundation_SystemPrivateModule)
+        message(STATUS "_SwiftSystem_SourceDIR provided, using swift-system checkout at ${_SwiftSystem_SourceDIR}")
+        set(SWIFT_SYSTEM_PRIVATE_MODULE_NAME _FoundationSystem)
+        set(SWIFT_SYSTEM_PRIVATE_MODULE_CLIENTS FoundationEssentials)
+        FetchContent_Declare(SwiftSystem
+            SOURCE_DIR ${_SwiftSystem_SourceDIR})
+        FetchContent_MakeAvailable(SwiftSystem)
+    else()
+        message(WARNING "swift-system at ${_SwiftSystem_SourceDIR} can't build a private module, so FoundationEssentials won't use it")
+    endif()
+endif()
+
 list(APPEND CMAKE_MODULE_PATH ${SwiftFoundation_SOURCE_DIR}/cmake/modules)
 
 # Availability Macros (only applies to FoundationEssentials and FoundationInternationalization)

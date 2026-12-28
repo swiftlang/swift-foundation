@@ -18,6 +18,14 @@ internal import _ForSwiftFoundation
 
 internal import _FoundationCShims
 
+#if FOUNDATION_SWIFT_SYSTEM
+#if canImport(SystemPackage)
+@_implementationOnly import SystemPackage
+#else
+@_implementationOnly import _FoundationSystem
+#endif
+#endif
+
 #if canImport(Darwin)
 import Darwin
 #elseif canImport(Android)
@@ -499,6 +507,22 @@ private func readBytesFromFileDescriptor(_ fd: Int32, path: borrowing some FileS
         }
 
         var numBytesRead: CInt = 0
+#if FOUNDATION_SWIFT_SYSTEM
+        // Retries when interrupted, and reports a failure in errno.
+        inBuffer.withUnsafeMutableBytes { buffer, initializedCount in
+            let unread = UnsafeMutableRawBufferPointer(
+                rebasing: buffer[initializedCount...].prefix(Int(numBytesRequested))
+            )
+            do {
+                let count = try FileDescriptor(rawValue: fd).read(into: unread)
+                numBytesRead = CInt(count)
+                initializedCount += count
+            } catch {
+                numBytesRead = -1
+                errno = (error as? Errno)?.rawValue ?? EIO
+            }
+        }
+#else
         repeat {
             if let localProgress, localProgress.isCancelled {
                 throw CocoaError(.userCancelled)
@@ -516,6 +540,7 @@ private func readBytesFromFileDescriptor(_ fd: Int32, path: borrowing some FileS
                 }
             }
         } while numBytesRead < 0 && errno == EINTR
+#endif
         
         if numBytesRead < 0 {
             // The read failed

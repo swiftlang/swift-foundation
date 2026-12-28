@@ -53,6 +53,12 @@ let featureSettings: [SwiftSetting] = [
 
 let macroSingleModuleSetting: [SwiftSetting] = embeddedLayout ? [.define("FOUNDATION_SINGLE_MODULE")] : []
 
+// FoundationEssentials imports swift-system as @_implementationOnly.
+let systemSettings: [SwiftSetting] = embeddedLayout ? [] : [
+    .define("FOUNDATION_SWIFT_SYSTEM"),
+    .enableExperimentalFeature("CheckImplementationOnly"),
+]
+
 var dependencies: [Package.Dependency] = []
 
 if let useLocalDepsEnv = Context.environment["SWIFTCI_USE_LOCAL_DEPS"], !useLocalDepsEnv.isEmpty {
@@ -74,6 +80,9 @@ if let useLocalDepsEnv = Context.environment["SWIFTCI_USE_LOCAL_DEPS"], !useLoca
                 name: "swift-foundation-icu",
                 path: "\(root)/swift-foundation-icu")
         ]
+    if !embeddedLayout {
+        dependencies.append(.package(name: "swift-system", path: "\(root)/swift-system"))
+    }
 } else {
     // These dependencies should match `update-checkout`
     // See `update-checkout-config.json` for the `main` branch-scheme
@@ -89,6 +98,9 @@ if let useLocalDepsEnv = Context.environment["SWIFTCI_USE_LOCAL_DEPS"], !useLoca
                 url: "https://github.com/apple/swift-foundation-icu",
                 branch: "main")
         ]
+    if !embeddedLayout {
+        dependencies.append(.package(url: "https://github.com/apple/swift-system", from: "1.8.1"))
+    }
 }
 
 let wasiLibcCSettings: [CSetting] = [
@@ -138,6 +150,7 @@ var package = Package(
             .product(name: "_RopeModule", package: "swift-collections"),
             .product(name: "DequeModule", package: "swift-collections"),
             .product(name: "OrderedCollections", package: "swift-collections"),
+            .product(name: "SystemPackage", package: "swift-system"),
           ],
           exclude: [
             "Bytes/CMakeLists.txt",
@@ -174,7 +187,7 @@ var package = Package(
             .enableExperimentalFeature("BuiltinModule"),
             .enableExperimentalFeature("AccessLevelOnImport"),
             .define("DATA_LEGACY_ABI", .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])),
-          ] + availabilityMacros + featureSettings + availabilityCheckingSettings,
+          ] + availabilityMacros + featureSettings + availabilityCheckingSettings + systemSettings,
           linkerSettings: [
             .linkedLibrary("wasi-emulated-getpid", .when(platforms: [.wasi])),
           ]

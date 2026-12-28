@@ -15,6 +15,9 @@
 set(SWIFT_FOUNDATION_EXPORTS_FILE ${CMAKE_CURRENT_BINARY_DIR}/SwiftFoundationExports.cmake)
 set(SWIFT_FOUNDATION_ICU_EXPORTS_FILE ${SwiftFoundationICU_BINARY_DIR}/cmake/modules/SwiftFoundationICUExports.cmake)
 set(SWIFT_COLLECTIONS_EXPORTS_FILE ${SwiftCollections_BINARY_DIR}/cmake/modules/SwiftCollectionsExports.cmake)
+if(TARGET _FoundationSystem)
+    set(SWIFT_SYSTEM_EXPORTS_FILE ${SwiftSystem_BINARY_DIR}/cmake/modules/SwiftSystemExports.cmake)
+endif()
 
 configure_file(SwiftFoundationConfig.cmake.in
     ${CMAKE_CURRENT_BINARY_DIR}/SwiftFoundationConfig.cmake)
