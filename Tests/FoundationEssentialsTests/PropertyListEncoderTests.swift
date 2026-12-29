@@ -1076,19 +1076,48 @@ private struct PropertyListEncoderTests {
         #expect(strings == expectedResults)
     }
 
+    @Test func oldStylePlist_escapedSurrogatePairs() throws {
+        let source = #""\UD800\UDC00" = "Espa\U00F1ol - \UD83D\UDE00\UDBFF\UDFFF!"; "literal" = "\\UD83D\\UDE00";"#
+        let expected = ["\u{10000}": "Español - 😀\u{10FFFF}!", "literal": #"\UD83D\UDE00"#]
+        let decoder = PropertyListDecoder()
+        #expect(try decoder.decode([String: String].self, from: Data(source.utf8)) == expected)
+        #expect(try decoder.decode([String: String].self, from: #require(source.data(using: .utf16))) == expected)
+    }
+
+    @Test func oldStylePlist_arraysWithSurrogates() throws {
+        #expect(try PropertyListDecoder().decode([[String]].self, from: Data(#"(( ), ('\UD83D\UDE00', /* end */),)"#.utf8)) == [[], ["😀"]])
+    }
+
+    @Test func oldStylePlist_malformedArraysWithSurrogates() {
+        for example in [
+            #"(ok, "\UD83D\U0041)"#,
+            #"(ok, "\UD83D\UDE00\UDE00)"#,
+            #"(ok, ")//\UD83D\UDE00"#,
+            #"(ok, { k = "\UD83D\UDE00"; )"#,
+        ] {
+            #expect(throws: DecodingError.self, "\(example)") {
+                try PropertyListDecoder().decode([String].self, from: Data(example.utf8))
+            }
+        }
+    }
+
     @Test func oldStylePlist_getSlashedChars_unicode_invalid() {
-        let examples = [
+        for example in [
             #"'\U"#, // EOF following directive
             #"'\U'"#,
             #"'\Ux'"#,
             #"'\Uxx'"#,
             #"'\Uxxx'"#,
             #"'\Uxxxx'"#,
-        ]
-        for example in examples {
-            let data = example.data(using: .utf8)!
-            #expect(throws: (any Error).self) {
-                try PropertyListDecoder().decode(String.self, from: data)
+            #"'\UDE00'"#,
+            #"'\UD83D'"#,
+            #"'\UD83D\U0041'"#,
+            #"'\UD83D\UD83D'"#,
+            #"'\UD83D\\UDE00'"#,
+            #"'\UD83D\"#,
+        ] {
+            #expect(throws: DecodingError.self, "\(example)") {
+                try PropertyListDecoder().decode(String.self, from: Data(example.utf8))
             }
         }
     }

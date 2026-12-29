@@ -66,7 +66,7 @@ package func __ParseOldStylePropertyList(utf16: String.UTF16View) throws -> Open
         return .dictionary([:])
     }
 
-    var result = parsePlistObject(&parseInfo, requireObject: true, depth: 0)
+    var result = parsePlistObject(&parseInfo, depth: 0)
     if result != nil {
         if advanceToNonSpace(&parseInfo) {
             if case .string = result {
@@ -86,15 +86,9 @@ package func __ParseOldStylePropertyList(utf16: String.UTF16View) throws -> Open
     return result
 }
 
-private func parsePlistObject(_ pInfo: inout _ParseInfo, requireObject: Bool, depth: UInt32) -> OpenStepPlistValue? {
+// The caller has already skipped whitespace and comments.
+private func parsePlistObject(_ pInfo: inout _ParseInfo, depth: UInt32) -> OpenStepPlistValue? {
     guard depthIsValid(&pInfo, depth: depth) else {
-        return nil
-    }
-
-    guard advanceToNonSpace(&pInfo) else {
-        if requireObject {
-            pInfo.err = OpenStepPlistError("Unexpected EOF while parsing plist")
-        }
         return nil
     }
 
@@ -113,9 +107,7 @@ private func parsePlistObject(_ pInfo: inout _ParseInfo, requireObject: Bool, de
         return parseUnquotedPlistString(&pInfo).map { .string($0) }
     } else {
         pInfo.retreat() // Must back off the character we just read
-        if requireObject {
-            pInfo.err = OpenStepPlistError("Unexpected character '0x\(String(ch, radix: 16))' at line \(lineNumberStrings(pInfo))")
-        }
+        pInfo.err = OpenStepPlistError("Unexpected character '0x\(String(ch, radix: 16))' at line \(lineNumberStrings(pInfo))")
         return nil
     }
 }
@@ -146,7 +138,11 @@ private func parsePlistDictContent(_ pInfo: inout _ParseInfo, depth: UInt32, exp
             value = .string(key)
         } else if pInfo.currChar == UInt16(ascii: "=") {
             pInfo.advance()
-            guard let v = parsePlistObject(&pInfo, requireObject: true, depth: depth + 1) else {
+            guard advanceToNonSpace(&pInfo) else {
+                pInfo.err = OpenStepPlistError("Unexpected EOF while parsing plist")
+                return nil
+            }
+            guard let v = parsePlistObject(&pInfo, depth: depth + 1) else {
                 return nil
             }
             value = v
@@ -179,7 +175,11 @@ private func parsePlistDictContent(_ pInfo: inout _ParseInfo, depth: UInt32, exp
 private func parsePlistArray(_ pInfo: inout _ParseInfo, depth: UInt32) -> OpenStepPlistValue? {
     var array = [OpenStepPlistValue]()
 
-    while let obj = parsePlistObject(&pInfo, requireObject: false, depth: depth + 1) {
+    // An empty array or trailing comma has no next element. A failure inside an element must propagate.
+    while advanceToNonSpace(&pInfo), pInfo.currChar != UInt16(ascii: ")") {
+        guard let obj = parsePlistObject(&pInfo, depth: depth + 1) else {
+            return nil
+        }
         array.append(obj)
 
         guard advanceToNonSpace(&pInfo) else {
@@ -194,7 +194,7 @@ private func parsePlistArray(_ pInfo: inout _ParseInfo, depth: UInt32) -> OpenSt
         pInfo.advance()
     }
 
-    guard advanceToNonSpace(&pInfo) && pInfo.currChar == UInt16(ascii: ")") else {
+    guard !pInfo.isAtEnd, pInfo.currChar == UInt16(ascii: ")") else {
         pInfo.err = OpenStepPlistError("Expected terminating ')' for array at line \(lineNumberStrings(pInfo))")
         return nil
     }
@@ -257,7 +257,7 @@ private func parseQuotedPlistString(_ pInfo: inout _ParseInfo, quote: UInt16) ->
                 // Error set by getSlashedChar.
                 return nil
             }
-            guard let scalar = UnicodeScalar(slashedChar) else {
+            guard let scalar = parseEscapedScalar(startingWith: slashedChar, &pInfo) else {
                 pInfo.err = OpenStepPlistError("Invalid character on line \(lineNumberStrings(pInfo))")
                 return nil
             }
@@ -284,6 +284,20 @@ private func parseQuotedPlistString(_ pInfo: inout _ParseInfo, quote: UInt16) ->
     // this is a success path, so clear errors (NOTE: this seems weird, but is historical)
     pInfo.err = nil
     return result
+}
+
+private func parseEscapedScalar(startingWith codeUnit: UInt16, _ parseInfo: inout _ParseInfo) -> Unicode.Scalar? {
+    guard UTF16.isLeadSurrogate(codeUnit) else {
+        return Unicode.Scalar(codeUnit)
+    }
+
+    // Each \U escape encodes one UTF-16 code unit, so a leading surrogate needs a second escape.
+    guard !parseInfo.isAtEnd, parseInfo.currChar == UInt16(ascii: "\\") else { return nil }
+    parseInfo.advance()
+    guard !parseInfo.isAtEnd, parseInfo.currChar == UInt16(ascii: "U") else { return nil }
+    parseInfo.advance()
+    guard let trail = parseU16Scalar(&parseInfo), UTF16.isTrailSurrogate(trail) else { return nil }
+    return UTF16.decode(UTF16.EncodedScalar([codeUnit, trail]))
 }
 
 private func parseUnquotedPlistString(_ pInfo: inout _ParseInfo) -> String? {
