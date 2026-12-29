@@ -42,6 +42,12 @@ final class BundleInfoDictionaryStorage : Sendable {
         var allowMixedLocalizations: Bool?
         var followParentLocalization: Bool?
         var nsExtension: (any Sendable)?
+#if FOUNDATION_FRAMEWORK
+        /// The ObjC objects that `bridgedValue(forKey:)` made, by key.
+        var bridgedValues: [String : any Sendable] = [:]
+        /// Every ObjC object that was returned from `bridgedValue(forKey:)` and then replaced or removed. It is only written, never read: it keeps these objects alive for the lifetime of the dictionary, because a CF "get" caller does not retain the result and can still hold it after the value changes.
+        var replacedBridgedValues: [any Sendable] = []
+#endif
     }
     
     let cache: Mutex<State>
@@ -83,6 +89,26 @@ final class BundleInfoDictionaryStorage : Sendable {
         let result = cache.withLock { $0.info[key] }
         return result
     }
+    
+#if FOUNDATION_FRAMEWORK
+    /// The value for `key` as an ObjC object. A value is bridged once, and the same object is returned on each call.
+    ///
+    /// CF callers of `CFBundleGetValueForInfoDictionaryKey` and `CFBundleGetIdentifier` do not retain the result.
+    func bridgedValue(forKey key: String) -> Any? {
+        let result: (any Sendable)? = cache.withLock { state in
+            if let existing = state.bridgedValues[key] {
+                return existing
+            }
+            guard let value = state.info[key] else {
+                return nil
+            }
+            let object = unsafeAssumeSendable(value as AnyObject)
+            state.bridgedValues[key] = object
+            return object
+        }
+        return result
+    }
+#endif
     
     var info: [String : any Sendable] {
         // Return a copy out of the lock
@@ -162,6 +188,11 @@ final class BundleInfoDictionaryStorage : Sendable {
     func setValue(_ value: any Sendable, forKey key: String) {
         cache.withLock {
             $0.info[key] = value
+#if FOUNDATION_FRAMEWORK
+            if let replaced = $0.bridgedValues.removeValue(forKey: key) {
+                $0.replacedBridgedValues.append(replaced)
+            }
+#endif
             
             // Update the cache.
             switch key {
@@ -208,6 +239,11 @@ final class BundleInfoDictionaryStorage : Sendable {
     func removeValue(forKey key: String) {
         cache.withLock {
             $0.info.removeValue(forKey: key)
+#if FOUNDATION_FRAMEWORK
+            if let replaced = $0.bridgedValues.removeValue(forKey: key) {
+                $0.replacedBridgedValues.append(replaced)
+            }
+#endif
             
             // Update the cache.
             switch key {
@@ -253,6 +289,14 @@ final class BundleInfoDictionaryStorage : Sendable {
 }
 
 #if FOUNDATION_FRAMEWORK
+@inline(__always)
+private func unsafeAssumeSendable(_ object: AnyObject) -> any Sendable {
+    func unsafeCast<T, U>(_ t: T) -> U {
+        t as! U
+    }
+    return unsafeCast(object)
+}
+
 typealias BundleInfoDictionaryContents = _NSBundleInfoDictionary
 #else
 typealias BundleInfoDictionaryContents = BundleInfoDictionaryStorage
