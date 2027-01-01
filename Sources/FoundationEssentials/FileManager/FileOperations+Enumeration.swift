@@ -73,7 +73,9 @@ package struct _Win32DirectoryContentsSequence: Sequence {
         }
 
         deinit {
-            _ = FindClose(hFind)
+            if let hFind {
+                _ = FindClose(hFind)
+            }
         }
 
         package func next() -> Element? {

@@ -32,6 +32,7 @@ import Glibc
 import Musl
 #elseif os(Windows)
 import CRT
+import Synchronization
 import WinSDK
 #elseif os(WASI)
 import WASILibc
@@ -357,6 +358,59 @@ private struct FileManagerTests {
             }
         }
     }
+
+    #if os(Windows)
+    private static let enumerationThread = Atomic<DWORD>(0)
+    private static let enumerationAccessViolations = Atomic<UInt32>(0)
+
+    private static func observeDirectoryContents(atPath path: String, using fileManager: FileManager) throws -> (contents: Result<[String], any Error>, violations: UInt32) {
+        enumerationThread.store(0, ordering: .relaxed)
+        enumerationAccessViolations.store(0, ordering: .relaxed)
+
+        // The handler runs in the faulting thread. Count only access violations from our synchronous directory listing, without allocating or taking locks in the handler.
+        let registration = AddVectoredExceptionHandler(1) { pointers in
+            if let record = pointers?.pointee.ExceptionRecord,
+               record.pointee.ExceptionCode == EXCEPTION_ACCESS_VIOLATION,
+               GetCurrentThreadId() == FileManagerTests.enumerationThread.load(ordering: .relaxed) {
+                _ = FileManagerTests.enumerationAccessViolations.wrappingAdd(1, ordering: .relaxed)
+            }
+            return 0 // EXCEPTION_CONTINUE_SEARCH
+        }
+        let handler = try #require(registration)
+        defer { #expect(RemoveVectoredExceptionHandler(handler) != 0) }
+
+        enumerationThread.store(GetCurrentThreadId(), ordering: .relaxed)
+        let contents = Result { try fileManager.contentsOfDirectory(atPath: path) }
+        enumerationThread.store(0, ordering: .relaxed)
+        return (contents, enumerationAccessViolations.load(ordering: .relaxed))
+    }
+
+    @Test func directoryContentsAtPathDoesNotRaiseAccessViolation() async throws {
+        try await FilePlayground {
+            Directory("directory") {
+                "file.txt"
+            }
+        }.test { fileManager in
+            for path in ["directory", "missing", "directory/file.txt", ""] {
+                let observation = try Self.observeDirectoryContents(atPath: path, using: fileManager)
+                #expect(observation.violations == 0, "contentsOfDirectory(atPath: \(path.debugDescription)) raised an access violation")
+
+                switch (path, observation.contents) {
+                case ("directory", .success(let names)):
+                    #expect(names == ["file.txt"], "path: \(path.debugDescription)")
+                case ("missing", .failure(let error)):
+                    #expect((error as? CocoaError)?.code == .fileReadNoSuchFile, "path: \(path.debugDescription)")
+                case ("directory/file.txt", .failure(let error)):
+                    #expect(error is CocoaError, "path: \(path.debugDescription)")
+                case ("", .failure(let error)):
+                    #expect((error as? CocoaError)?.code == .fileReadInvalidFileName, "path: \(path.debugDescription)")
+                default:
+                    Issue.record("Unexpected contentsOfDirectory result for \(path.debugDescription): \(observation.contents)")
+                }
+            }
+        }
+    }
+    #endif
 
     @Test func subpathsOfDirectoryAtPath() async throws {
         try await FilePlayground {
