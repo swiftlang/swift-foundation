@@ -1451,11 +1451,20 @@ extension URLComponents: Codable {
         self.init()
 
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.scheme = try container.decodeIfPresent(String.self, forKey: .scheme)
+        // The public setters for scheme and port trap on invalid values, so use the throwing ones here.
+        do {
+            try components.setScheme(container.decodeIfPresent(String.self, forKey: .scheme))
+        } catch is InvalidComponentError {
+            throw DecodingError.dataCorruptedError(forKey: .scheme, in: container, debugDescription: "Invalid URL scheme.")
+        }
         self.user = try container.decodeIfPresent(String.self, forKey: .user)
         self.password = try container.decodeIfPresent(String.self, forKey: .password)
         self.host = try container.decodeIfPresent(String.self, forKey: .host)
-        self.port = try container.decodeIfPresent(Int.self, forKey: .port)
+        do {
+            try components.setPort(container.decodeIfPresent(Int.self, forKey: .port))
+        } catch is InvalidComponentError {
+            throw DecodingError.dataCorruptedError(forKey: .port, in: container, debugDescription: "URL port must not be negative.")
+        }
         self.path = try container.decode(String.self, forKey: .path)
         self.query = try container.decodeIfPresent(String.self, forKey: .query)
         self.fragment = try container.decodeIfPresent(String.self, forKey: .fragment)
