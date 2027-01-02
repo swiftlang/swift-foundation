@@ -3745,6 +3745,33 @@ private struct URLTests {
         #expect(comp.path == "/my\u{0}path")
     }
 
+    @Test func componentsDecodingInvalidSchemeOrPortThrows() {
+        let invalid = [
+            (#"{"scheme": "a b", "path": "/"}"#, "scheme"),
+            (#"{"scheme": "1http", "path": "/"}"#, "scheme"),
+            (#"{"scheme": "", "path": "/"}"#, "scheme"),
+            (#"{"port": -1, "path": "/"}"#, "port"),
+        ]
+        for (json, key) in invalid {
+            do {
+                let comp = try JSONDecoder().decode(URLComponents.self, from: Data(json.utf8))
+                Issue.record("\(json) decoded as \(comp)")
+            } catch DecodingError.dataCorrupted(let context) {
+                #expect(context.codingPath.map(\.stringValue) == [key], "\(json)")
+            } catch {
+                Issue.record("\(json) threw \(error)")
+            }
+        }
+    }
+
+    @Test func componentsDecodingValidSchemeAndPort() throws {
+        let json = #"{"scheme": "https", "host": "example.com", "port": 0, "path": "/"}"#
+        let comp = try JSONDecoder().decode(URLComponents.self, from: Data(json.utf8))
+        #expect(comp.scheme == "https")
+        #expect(comp.port == 0)
+        #expect(comp.string == "https://example.com:0/")
+    }
+
     @Test func hostDoesNotDecodeNULL() throws {
         let decodedHost = "front.host\u{0}.example.com"
         let encodedHost = "front.host%00.example.com"
